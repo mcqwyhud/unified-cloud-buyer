@@ -1,0 +1,35 @@
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+config.local.yaml
+config.local.yml
+
+# Local state and databases
+*.db
+*.sqlite
+*.sqlite3
+data/
+
+# Build output
+/bin/
+/dist/
+/build/
+*.exe
+*.test
+coverage.out
+coverage.html
+
+# Go
+/vendor/
+
+# Editor and OS files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
