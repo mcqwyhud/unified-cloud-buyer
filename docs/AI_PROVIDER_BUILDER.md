@@ -1,56 +1,58 @@
-# AI Provider Builder Guide
+# AI 供应商配置生成指南
 
-This document is written for an AI assistant or human contributor preparing a new provider integration. Its purpose is to make supplier onboarding repeatable, auditable, and safe.
+本文档面向 AI 助手或负责接入供应商的开发者，说明如何根据供应商资料编写新的供应商配置。目标是让供应商接入过程可重复、可审计且安全。
 
-> **Important:** AI-generated provider YAML is a draft. It must pass schema validation, static checks, mock tests, and human review. It must never be enabled for real purchases solely because an AI generated it.
+> **重要：** AI 生成的供应商 YAML 只能视为待审核草稿。必须通过 Schema 校验、静态检查、模拟测试和人工审核。不能仅因为配置由 AI 生成，就允许它执行真实采购。
 
-## 1. Inputs to collect
+## 1. 输入资料与阅读顺序
 
-Read these sources in order of authority:
+按以下优先级阅读资料：
 
-1. This repository's README and architecture/security documents.
-2. The current provider format and the exact schema version implemented by the target runtime.
-3. The supplier's official API documentation.
-4. Official OpenAPI/Swagger specifications, if available.
-5. Official examples and changelogs.
-6. Carefully labeled secondary sources only when official documentation is incomplete.
+1. 本仓库的 README、架构文档和安全设计。
+2. 当前供应商配置格式，以及目标运行时实际实现的 Schema 版本。
+3. 供应商官方 API 文档。
+4. 供应商官方 OpenAPI/Swagger 文件（如果提供）。
+5. 官方示例和更新日志。
+6. 仅在官方资料不完整时参考次级来源，并明确标注来源可信度。
 
-Record the source URL, retrieval date, document version, and relevant endpoint/field references in the provider integration notes. Do not copy large portions of copyrighted supplier documentation into this repository.
+在供应商接入说明中记录来源 URL、查阅日期、文档版本，以及相关接口和字段出处。不要将大段受版权保护的供应商文档复制进本仓库。
 
-## 2. Research checklist
+## 2. 资料调研清单
 
-Extract facts; do not guess:
+只提取有依据的事实，不得猜测：
 
-- API base URL and environment (production/sandbox).
-- Authentication flow, token lifetime, refresh behavior, and required scopes.
-- Required headers and content types.
-- Product listing and pagination behavior.
-- Product identifiers and variant identifiers.
-- Availability/stock semantics.
-- Price, currency, billing period, taxes, and renewal behavior.
-- Create-order request and response.
-- Idempotency support or client reference fields.
-- Order status query and status vocabulary.
-- Resource listing and provisioning completion behavior.
-- Rate limits, retry guidance, and error formats.
-- API versioning and deprecation policy.
+- API 基础地址和环境（生产/沙箱）。
+- 认证流程、Token 有效期、刷新方式和所需权限。
+- 必需请求头和 Content-Type。
+- 商品列表和分页行为。
+- 商品 ID、套餐 ID 和变体 ID。
+- 库存或可用性字段的具体含义。
+- 价格、币种、计费周期、税费和续费规则。
+- 创建订单的请求参数与响应结构。
+- 是否支持幂等键或客户端订单引用。
+- 订单状态查询方式和状态枚举。
+- 资源列表接口和开通完成的判断方式。
+- 频率限制、重试建议和错误格式。
+- API 版本和废弃策略。
 
-For every uncertain item, add an explicit open question. Never invent an endpoint, request field, product ID, authentication parameter, or response mapping.
+任何不确定的项目都应列为待确认问题。严禁编造接口地址、请求字段、商品 ID、认证参数或响应映射。
 
-## 3. Normalize product data
+## 3. 商品数据标准化
 
-Map supplier offerings to the project's resource taxonomy:
+将供应商商品映射到项目统一资源分类：
 
 - vps
 - residential_ip
 - isp_static_ip
 - datacenter_ip
 
-Keep the supplier's original product/variant ID. Use explicit units and preserve the original raw value when a safe normalized conversion cannot be made. Do not silently convert monthly pricing into hourly pricing or conflate setup fees with recurring charges.
+必须保留供应商原始商品/套餐 ID。属性使用明确单位；如果无法安全换算，应保留原始值，不得静默转换。
 
-## 4. Draft provider files
+例如，不得擅自将月付价格换算为小时价格，也不得把一次性安装费和周期性费用混为一谈。
 
-Create the directory:
+## 4. 起草供应商文件
+
+创建目录：
 
 ```text
 providers/<provider-id>/
@@ -59,26 +61,26 @@ providers/<provider-id>/
   workflows/
 ```
 
-Create only workflows supported by verified supplier documentation. Common workflows are authentication, product list, stock check, create order, order query, and resource query.
+只创建官方资料能够证明存在的工作流。常见工作流包括认证、商品列表、库存查询、创建订单、订单查询和资源查询。
 
-Use stable step IDs. Transitions must reference IDs, not display labels. Keep product catalog mappings in products.yaml; keep API execution behavior in workflow files.
+步骤必须使用稳定 ID。跳转关系引用步骤 ID，而不是展示名称。商品目录映射放在 products.yaml 中，API 执行行为放在 workflows 文件中。
 
-Use only the exact format version and step types supported by the target runtime. If the runtime schema is not available or a needed capability is unsupported, stop and report the gap rather than inventing new syntax.
+只能使用目标运行时和 Schema 明确支持的格式版本与步骤类型。如果运行时 Schema 尚不可用，或者供应商需要的能力尚未支持，应停止生成可执行配置并报告缺口，不得自行发明语法。
 
-## 5. Security and purchasing safeguards
+## 5. 安全与采购保护
 
-- Put credentials behind secret references; never include real secrets in generated files or examples.
-- Restrict API hosts to verified supplier hosts.
-- Use bounded timeouts, response sizes, retries, polling, and loops.
-- Do not retry create-order blindly.
-- If order submission times out, query by idempotency key/client reference before deciding whether another submission is safe.
-- Preserve an unknown state when the supplier outcome cannot be established.
-- Never bypass budget checks, confirmation policy, or operator approval.
-- Do not add arbitrary shell/JavaScript/Go execution.
+- 凭据使用密钥引用；生成文件和示例中不得出现真实密钥。
+- API 主机限制为已核实的供应商官方主机。
+- 为请求、响应、重试、轮询和循环设置上限。
+- 不得盲目重试创建订单。
+- 如果提交订单时发生超时，应先通过幂等键或客户端订单引用查询状态，再判断是否可以安全重试。
+- 无法确认结果时，必须保留 unknown（结果未知）状态。
+- 不得绕过预算校验、确认策略或操作员审批。
+- 不得添加任意 Shell、JavaScript 或 Go 代码执行能力。
 
-## 6. Validation pipeline
+## 6. 校验流程
 
-Run the project's implemented checks (names are illustrative until commands exist):
+使用项目实际实现的校验命令。以下命令名仅作规划示例，未实现前不能声称可以执行：
 
 ```text
 buyer config validate --provider <provider-id>
@@ -86,46 +88,46 @@ buyer provider test <provider-id> --mock
 buyer workflow test <provider-id>
 ```
 
-The review should include:
+审核至少包括：
 
-1. YAML syntax and duplicate-key checks.
-2. JSON Schema validation.
-3. Missing/duplicate step IDs and invalid transitions.
-4. CEL expression type checking and restricted-environment checks.
-5. URL allowlist and redirect policy checks.
-6. Timeout, retry, payload, loop, and polling bounds.
-7. Response mapping tests using sanitized supplier fixtures.
-8. Mocked authentication and order lifecycle tests.
-9. Negative tests for malformed responses, rate limits, and timeouts.
-10. A test proving that an uncertain create-order outcome is not blindly resubmitted.
+1. YAML 语法和重复键检查。
+2. JSON Schema 校验。
+3. 步骤 ID 重复、缺失及跳转引用检查。
+4. CEL 表达式类型和受限环境检查。
+5. URL 白名单和重定向策略检查。
+6. 超时、重试、载荷、循环和轮询上限检查。
+7. 使用脱敏供应商样例进行响应映射测试。
+8. 模拟认证和订单生命周期测试。
+9. 对畸形响应、频率限制和超时进行负向测试。
+10. 验证创建订单结果不确定时不会盲目再次提交。
 
-If the runtime or schema is not yet implemented, label the provider draft as **unvalidated / not executable**.
+如果运行时或 Schema 尚未实现，必须将供应商配置标记为 **未校验 / 不可执行**。
 
-## 7. Human review checklist
+## 7. 人工审核清单
 
-Before merging:
+合并前逐项确认：
 
-- [ ] All API behavior is traceable to official supplier sources.
-- [ ] Source URLs and retrieval date are recorded.
-- [ ] No credentials, personal data, or live customer/order data are present.
-- [ ] Product type, units, currency, and billing period are explicit.
-- [ ] All workflow references and step IDs are valid.
-- [ ] Host restrictions and execution limits are present.
-- [ ] Order idempotency and unknown-outcome handling are tested.
-- [ ] Mock tests pass.
-- [ ] A maintainer has reviewed the generated YAML and mappings.
-- [ ] Live purchasing is disabled until a separate controlled acceptance test is approved.
+- [ ] 所有 API 行为都有供应商官方资料作为依据。
+- [ ] 已记录来源 URL 和查阅日期。
+- [ ] 文件中不包含凭据、个人信息或真实客户/订单数据。
+- [ ] 商品类型、单位、币种和计费周期明确。
+- [ ] 工作流引用和步骤 ID 均有效。
+- [ ] 主机访问限制和执行资源上限已配置。
+- [ ] 订单幂等与结果未知处理已经测试。
+- [ ] 模拟测试通过。
+- [ ] 维护者已审核 YAML 和字段映射。
+- [ ] 在单独批准并完成受控验收前，真实采购工作流保持禁用。
 
-## 8. Expected AI output
+## 8. AI 应交付的结果
 
-When asked to add a supplier, produce:
+收到新增供应商的任务时，AI 应提供：
 
-1. A short evidence report with official source links and unresolved questions.
-2. A list of verified endpoints and authentication requirements.
-3. The proposed normalized product mapping.
-4. The complete provider YAML files.
-5. Sanitized fixtures and mock test cases where possible.
-6. Validation results, clearly distinguishing executed tests from reasoning-only checks.
-7. A list of assumptions and risks requiring human decisions.
+1. 简短的证据报告，包含官方来源链接和未解决问题。
+2. 已核实的接口列表及认证要求。
+3. 统一商品模型映射方案。
+4. 完整的供应商 YAML 文件。
+5. 可用时提供脱敏样例和模拟测试用例。
+6. 校验结果，并明确区分实际执行过的测试和仅基于分析得出的判断。
+7. 需要人工决策的假设和风险清单。
 
-Do not claim tests passed unless they were actually executed. Do not claim an integration is production-ready without a maintainer's approval and controlled end-to-end verification.
+没有实际执行测试时，不得声称测试通过。没有维护者批准和受控端到端验证时，不得声称集成已经达到生产可用状态。
