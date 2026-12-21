@@ -1,57 +1,57 @@
-# Unified Cloud Buyer
+# 统一云商（Unified Cloud Buyer）
 
-A configuration-driven CLI for purchasing and managing cloud resources such as VPS instances and IP services through provider-specific YAML definitions.
+一个以配置驱动的云资源采购 CLI，旨在通过供应商 YAML 定义接入不同服务商，统一采购和管理 VPS、住宅 IP 等云资源。
 
-> **Project status:** design and documentation baseline. The runtime, provider schema, workflow engine, and JSON Schema validation are not implemented yet. Examples in this repository are illustrative and are not a compatibility guarantee.
+> **项目状态：** 当前仓库处于设计与文档基线阶段。运行时、供应商配置正式规范、工作流引擎和 JSON Schema 尚未实现。本文档中的配置片段仅用于说明设计意图，不代表已实现或稳定兼容的格式。
 
-## Goals
+## 项目目标
 
-- One CLI and one normalized resource model across multiple suppliers.
-- Keep supplier-specific API details in versioned YAML rather than provider-specific branches in core code.
-- Run on demand; no always-on daemon is required.
-- Make purchasing safe through budgets, confirmation, idempotency, and explicit handling of uncertain order outcomes.
-- Let an AI-assisted provider builder draft YAML from supplier documentation, with validation and human review before use.
+- 通过统一 CLI 和资源模型接入多个供应商。
+- 将供应商 API 差异放在可版本管理的 YAML 中，避免在核心代码里堆积供应商专属分支。
+- 按需启动和执行，不要求部署常驻后台进程。
+- 通过预算、人工确认、幂等和订单状态核对机制降低误采购风险。
+- 支持 AI 根据供应商官方文档起草 YAML，但必须经过校验和人工审核后才能使用。
 
-## Non-goals for the first version
+## 第一阶段暂不做
 
-- Microservices or a mandatory web dashboard.
-- Arbitrary code execution inside provider definitions.
-- Automatically placing real orders from AI-generated configuration.
-- Hiding supplier-specific limitations behind misleadingly uniform behavior.
+- 微服务架构或强制依赖 Web 管理后台。
+- 在供应商配置中执行任意代码。
+- 让 AI 生成的配置未经审核就直接执行真实采购。
+- 为了追求统一而掩盖供应商 API 本身的能力差异。
 
-## Proposed technology
+## 拟采用技术
 
-| Area | Proposal |
+| 领域 | 方案 |
 |---|---|
-| Language | Go |
-| CLI | Cobra |
-| Configuration | YAML + JSON Schema |
-| Expressions | CEL, with a restricted environment |
+| 核心语言 | Go |
+| CLI 框架 | Cobra |
+| 配置 | YAML + JSON Schema |
+| 表达式 | CEL，使用受限执行环境 |
 | HTTP | net/http |
-| Local state | SQLite |
-| Logging | slog |
+| 本地状态 | SQLite |
+| 日志 | slog |
 
-These are architectural choices for the initial implementation and may be refined through ADRs.
+以上为初期架构选择，后续可通过 ADR（架构决策记录）调整。
 
-## Design principles
+## 设计原则
 
-1. **CLI-first, on-demand execution.** Each command loads configuration and local state, performs a bounded operation, persists its result, and exits.
-2. **Modular monolith.** Keep domain, application, provider runtime, infrastructure, and CLI boundaries clear without introducing distributed services.
-3. **Reusable application layer.** Future HTTP or other interfaces should call the same application services rather than reimplement business logic.
-4. **Declarative provider integration.** Provider YAML describes endpoints, mappings, and workflow steps. Core code implements a small, reviewed set of capabilities.
-5. **Secrets stay outside YAML.** Use environment variables or an external secret reference mechanism.
-6. **Safe failure semantics.** A timeout after order submission is not proof that the order failed. Query status before considering another submission.
+1. **CLI 优先、按需运行。** 每次命令启动时读取配置和本地状态，执行有边界的操作，保存结果后退出。
+2. **模块化单体。** 清晰划分领域、应用层、供应商运行时和基础设施，不提前引入分布式服务。
+3. **应用层可复用。** 未来增加 HTTP API 或其他入口时，应复用同一套应用服务，而不是重新实现业务逻辑。
+4. **供应商接入声明式。** YAML 描述接口、映射和工作流；核心代码只实现少量经过审查的通用能力。
+5. **密钥与普通配置分离。** 通过环境变量或外部密钥引用注入凭据。
+6. **安全处理失败。** 下单请求超时不代表订单失败；应先查询供应商订单状态，不能盲目重试。
 
-## Documentation
+## 文档导航
 
-- [Architecture](docs/ARCHITECTURE.md)
-- [Provider definition format](docs/PROVIDER_FORMAT.md)
-- [AI provider builder guide](docs/AI_PROVIDER_BUILDER.md)
-- [Security model](docs/SECURITY.md)
+- [系统架构](docs/ARCHITECTURE.md)
+- [供应商定义格式](docs/PROVIDER_FORMAT.md)
+- [AI 供应商配置生成指南](docs/AI_PROVIDER_BUILDER.md)
+- [安全设计](docs/SECURITY.md)
 
-## Planned CLI shape
+## 计划中的 CLI 命令
 
-The exact command names are subject to implementation, but the intended interface is similar to:
+以下命令仅用于表达预期交互，具体名称以实际实现为准：
 
 ```text
 buyer provider list
@@ -64,9 +64,9 @@ buyer resource list
 buyer config validate
 ```
 
-A command should be safe to run repeatedly where possible. Any command that can spend money must expose the relevant price, currency, quantity, and confirmation policy before submission.
+对于可重复执行的操作，应尽可能保证重复运行不会产生额外副作用。任何可能产生费用的命令，都必须在提交前明确展示价格、币种、数量和确认策略。
 
-## Provider directory convention
+## 供应商目录约定
 
 ```text
 providers/
@@ -82,20 +82,20 @@ providers/
       resource-query.yaml
 ```
 
-File names are lowercase kebab-case. Provider identifiers are stable and unique. See the provider format guide for the proposed structure.
+文件名使用小写 kebab-case，供应商 ID 必须稳定且唯一。具体结构见供应商定义格式文档。
 
-## Development status
+## 开发状态与建议顺序
 
-This repository currently defines the design contract. Implementation should proceed in small increments:
+当前仓库定义的是设计约定，尚未包含可运行程序。建议按以下顺序逐步实现：
 
-1. Finalize JSON Schemas and representative fixtures.
-2. Implement configuration loading and validation.
-3. Implement the workflow interpreter with strict resource limits.
-4. Add provider contract tests and a mock HTTP server.
-5. Implement normalized product, quote, order, and resource models.
-6. Add SQLite persistence and CLI commands.
-7. Add a reviewable AI-assisted provider authoring workflow.
+1. 定稿 JSON Schema 和代表性配置样例。
+2. 实现配置加载与校验。
+3. 实现带严格资源限制的工作流解释器。
+4. 增加供应商契约测试和模拟 HTTP 服务。
+5. 实现统一商品、报价、订单和资源模型。
+6. 增加 SQLite 持久化和 CLI 命令。
+7. 建立可审核的 AI 辅助供应商配置编写流程。
 
-## License
+## 开源协议
 
-Apache License 2.0. See [LICENSE](LICENSE).
+本项目采用 Apache License 2.0，详见 [LICENSE](LICENSE)。
