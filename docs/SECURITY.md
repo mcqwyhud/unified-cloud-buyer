@@ -1,86 +1,90 @@
-# Security Model
+# 安全设计
 
-## 1. Security objectives
+## 1. 安全目标
 
-Unified Cloud Buyer can interact with supplier APIs and may initiate purchases. Its design must protect credentials, prevent unintended spending, limit the impact of malicious provider definitions, and preserve an auditable record of order operations.
+统一云商会与供应商 API 交互，并可能发起真实采购。设计必须保护账户凭据，避免意外支出，限制恶意供应商配置造成的影响，并保留可审计的订单操作记录。
 
-## 2. Secrets
+## 2. 密钥管理
 
-- Store credentials outside ordinary YAML and source control.
-- Support environment-variable references initially; consider an OS or external secret manager later.
-- Never print tokens, passwords, cookies, private keys, or full authorization headers.
-- Redact secrets from errors, HTTP traces, SQLite records, and debug logs.
-- Do not commit real supplier credentials, customer information, or live order data.
+- 凭据必须存放在普通 YAML 和源代码仓库之外。
+- 初期支持环境变量引用；后续可考虑操作系统密钥库或外部密钥管理服务。
+- 不得输出 Token、密码、Cookie、私钥或完整认证请求头。
+- 日志、错误信息、HTTP 跟踪和 SQLite 记录中的敏感字段必须脱敏。
+- 不得提交真实供应商凭据、客户信息或真实订单数据。
 
-## 3. Provider definition trust boundary
+## 3. 供应商配置信任边界
 
-Provider YAML is untrusted configuration, even when it comes from a known contributor. It must not execute arbitrary shell commands, scripts, binaries, or dynamically loaded code.
+即使供应商 YAML 来自可信贡献者，也必须将其视为不可信配置。禁止通过 YAML 执行任意 Shell 命令、脚本、二进制程序或动态加载代码。
 
-The workflow interpreter must enforce:
+工作流解释器必须强制实施：
 
-- Verified HTTPS endpoints and explicit host allowlists.
-- TLS certificate validation.
-- Redirect restrictions.
-- Connection, request, and total execution timeouts.
-- Maximum request and response body sizes.
-- Maximum retries, polling duration, delay, and loop iterations.
-- Restricted, type-checked CEL expressions.
-- No access to local files, environment enumeration, internal metadata services, or arbitrary network destinations.
+- 已核实的 HTTPS 地址和明确的主机白名单。
+- TLS 证书校验。
+- 重定向目标限制。
+- 连接、请求和总执行时长限制。
+- 请求体和响应体最大尺寸限制。
+- 重试、轮询时长、延迟和循环次数上限。
+- 受限且经过类型检查的 CEL 表达式。
+- 禁止访问本地文件、枚举环境变量、云元数据服务或任意网络目的地。
 
-## 4. SSRF and network controls
+## 4. SSRF 与网络访问控制
 
-Resolve every request URL against the configured base URL and validate the final destination. Reject loopback, link-local, private, multicast, unspecified, and cloud metadata destinations unless a future explicitly reviewed feature requires a narrowly scoped exception. Revalidate redirects and DNS resolution to reduce rebinding risks.
+每次请求都必须将目标 URL 与配置的基础 URL 解析后再校验最终目的地。默认拒绝访问回环、链路本地、私有、多播、未指定地址以及云厂商元数据地址；除非未来某项经过单独审查的功能确实需要范围严格受限的例外。
 
-## 5. Purchase controls
+必须重新校验重定向目标和 DNS 解析结果，以降低 DNS Rebinding 等风险。
 
-Any operation that can incur cost must be subject to policy checks:
+## 5. 采购保护
 
-- Maximum unit price and total spend.
-- Allowed currency and billing period.
-- Maximum quantity.
-- Provider/product allowlists where configured.
-- Explicit confirmation for real purchases by default.
-- Clear display of supplier, product, quantity, price, currency, billing period, and known recurring charges.
+任何可能产生费用的操作都必须经过策略检查：
 
-Do not interpret a missing price as zero. Fail closed when required price or currency information is unavailable or ambiguous.
+- 单价上限和总支出上限。
+- 允许的币种和计费周期。
+- 最大购买数量。
+- 可配置的供应商/商品白名单。
+- 默认要求真实采购前进行明确确认。
+- 清晰展示供应商、商品、数量、价格、币种、计费周期和已知的周期性费用。
 
-## 6. Idempotency and uncertain outcomes
+价格缺失不能按零处理。如果必需价格或币种信息缺失或存在歧义，应拒绝继续采购。
 
-Use supplier idempotency keys or stable client reference IDs whenever supported. Persist the local intent before submission.
+## 6. 幂等与结果不确定
 
-If a request times out or the connection drops after submission may have occurred:
+供应商支持时，使用其幂等键或稳定的客户端引用 ID。提交请求前，应先持久化本地采购意图。
 
-1. Mark the order outcome as unknown.
-2. Query the supplier using the idempotency key/client reference or another documented lookup.
-3. Reconcile the supplier state with the local record.
-4. Only submit again when evidence establishes that the previous request was not accepted and the retry is safe.
+如果请求超时，或者连接中断，但无法确定供应商是否已经接收请求：
 
-Never automatically repeat a chargeable request merely because the client did not receive a response.
+1. 将订单结果标记为 unknown（未知）。
+2. 使用幂等键、客户端引用或供应商正式支持的查询方式核实订单。
+3. 将供应商状态与本地记录进行同步。
+4. 只有在证据能够确认此前请求未被接受，并且重试安全时，才允许再次提交。
 
-## 7. Data minimization and local state
+不能仅因为客户端没有收到响应，就自动重复可能产生费用的请求。
 
-Persist only fields needed for order reconciliation, resource management, and audit. Sanitize provider responses before storage. Apply retention rules to execution traces. Protect the SQLite database with operating-system file permissions; document backup and deletion behavior.
+## 7. 数据最小化与本地状态
 
-## 8. Logging and audit
+只持久化订单核对、资源管理和审计所必需的字段。供应商响应在保存前必须经过筛选和脱敏。执行记录应设置保留策略。SQLite 数据库应使用操作系统文件权限保护，并明确备份和删除行为。
 
-Record operation ID, provider ID, workflow ID, step ID, timestamps, outcome, and safe correlation identifiers. Do not log full request/response bodies by default. Provide opt-in diagnostic logging with mandatory redaction.
+## 8. 日志与审计
 
-## 9. AI-assisted provider authoring
+记录操作 ID、供应商 ID、工作流 ID、步骤 ID、时间戳、执行结果和安全的关联标识。
 
-AI output is untrusted draft configuration. Required gates:
+默认不记录完整请求体和响应体。即使启用诊断日志，也必须强制执行敏感信息脱敏。
 
-- Schema and static validation.
-- Restricted expression validation.
-- Mock/sandbox contract tests.
-- Human review.
-- Explicit approval before enabling live purchase workflows.
+## 9. AI 辅助供应商配置
 
-AI must not be given live credentials unless a separately reviewed secure workflow explicitly requires it. It must not autonomously place orders as part of provider generation.
+AI 输出属于不可信的待审核配置，必须经过以下关卡：
 
-## 10. Open-source hygiene
+- Schema 和静态校验。
+- 受限表达式校验。
+- 模拟/沙箱契约测试。
+- 人工审核。
+- 启用真实采购工作流前的明确批准。
 
-- Keep secrets and real account/order data out of Git.
-- Use sanitized fixtures.
-- Review dependencies and pin/review versions.
-- Include a vulnerability reporting channel before production adoption.
-- Do not copy supplier documentation wholesale; link to official sources and write original integration notes.
+除非另有经过安全审查的专用流程，否则不得向 AI 提供真实凭据。供应商配置生成过程不得自主发起真实订单。
+
+## 10. 开源项目安全卫生
+
+- 不得将密钥、真实账户数据或真实订单数据提交到 Git。
+- 测试样例必须脱敏。
+- 审查依赖及其版本。
+- 在生产使用前提供漏洞报告渠道。
+- 不得整篇复制供应商文档；应链接官方来源并编写原创接入说明。
