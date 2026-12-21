@@ -1,140 +1,140 @@
-# Architecture
+# 系统架构
 
-## 1. Runtime model
+## 1. 运行模型
 
-Unified Cloud Buyer is a command-oriented program, not a resident service. A CLI invocation:
+统一云商是一个按命令执行的程序，不是常驻服务。一次 CLI 调用的基本流程：
 
-1. Parses arguments and applies command-level policy.
-2. Loads configuration and provider definitions.
-3. Validates configuration and resolves secrets.
-4. Opens local SQLite state when persistence is needed.
-5. Executes an application use case.
-6. Persists order and execution state.
-7. Emits structured logs and a user-facing result, then exits.
+1. 解析参数并应用命令级策略。
+2. 加载配置和供应商定义。
+3. 校验配置并解析密钥引用。
+4. 在需要持久化时打开本地 SQLite。
+5. 执行一个应用层用例。
+6. 保存订单状态和执行记录。
+7. 输出结构化日志与用户可读结果，然后退出。
 
-Supplier-side processing may continue after the CLI exits. A later invocation can query the supplier and reconcile the order state.
+CLI 退出后，供应商侧的订单处理可能仍在继续。后续再次执行命令时，可以查询供应商并同步订单状态。
 
-Cron or systemd timers may invoke the CLI for scheduled checks. The application itself does not need an internal scheduler in the first release.
+定时检查可由 Cron 或 systemd timer 调用 CLI。第一版不需要在应用内部实现常驻调度器。
 
-## 2. Logical layers
+## 2. 逻辑分层
 
 ```text
-CLI
- |
-Application services
- |
-Domain model and policies
- |
-Provider runtime / workflow interpreter
- |
-HTTP client, SQLite, secrets, clock
+CLI 命令入口
+    |
+应用服务层
+    |
+领域模型与业务策略
+    |
+供应商运行时 / 工作流解释器
+    |
+HTTP 客户端、SQLite、密钥解析、时钟
 ```
 
-- **CLI:** argument parsing, presentation, exit codes. It should not contain purchasing rules.
-- **Application:** use cases such as search products, quote, create order, query order, and list resources.
-- **Domain:** normalized resources, money, order states, purchase policies, and invariants.
-- **Provider runtime:** validates and executes declarative workflow definitions.
-- **Infrastructure:** HTTP transport, SQLite repositories, secret resolution, logging, and time.
+- **CLI 层：** 负责参数解析、结果展示和退出码，不应包含采购业务规则。
+- **应用层：** 提供商品搜索、报价、创建订单、查询订单、列出资源等用例。
+- **领域层：** 定义统一资源、金额、订单状态、采购策略和业务不变量。
+- **供应商运行时：** 校验并执行声明式工作流。
+- **基础设施层：** 实现 HTTP 传输、SQLite 仓储、密钥解析、日志和时间服务。
 
-The application layer must not depend on Cobra or terminal output. This allows a future HTTP API to reuse the same services.
+应用层不能依赖 Cobra 或终端输出。这样未来增加 HTTP API 时，可以复用同一组应用服务。
 
-## 3. Core concepts
+## 3. 核心概念
 
-- **Provider:** supplier identity, API base settings, authentication references, capabilities, and workflow references.
-- **Product:** normalized offering, such as VPS or residential IP, plus supplier-specific product identifiers.
-- **Quote:** a time-bounded price and availability observation. A quote is not an order guarantee unless the supplier explicitly guarantees it.
-- **Order:** a purchase request with local identity, supplier order identity, idempotency metadata, and lifecycle state.
-- **Resource:** a provisioned item returned by the supplier, normalized while retaining a safe provider-specific metadata envelope.
-- **Workflow:** a bounded sequence/graph of typed steps that performs a provider operation.
+- **供应商（Provider）：** 供应商身份、API 基础设置、认证引用、能力声明和工作流引用。
+- **商品（Product）：** 统一商品模型，以及供应商侧商品 ID 的映射。
+- **报价（Quote）：** 带有时间信息的价格和可用性观测。除非供应商明确保证，否则报价不等于下单承诺。
+- **订单（Order）：** 一次采购请求，包含本地订单 ID、供应商订单 ID、幂等信息和生命周期状态。
+- **资源（Resource）：** 供应商交付的实例或 IP 资源。统一模型之外，可保留经过筛选的供应商扩展元数据。
+- **工作流（Workflow）：** 由有限种类型步骤组成、执行范围受限的供应商操作流程。
 
-## 4. Resource taxonomy
+## 4. 资源分类
 
-Do not collapse all IP-related products into one category. At minimum distinguish:
+不要将所有 IP 产品混为一类。至少区分：
 
 - VPS
-- Residential IP
-- ISP static IP
-- Datacenter IP
+- 住宅 IP（Residential IP）
+- ISP 静态 IP
+- 数据中心 IP（Datacenter IP）
 
-A normalized product should describe attributes that are meaningful for its resource type. Type-specific attributes should be explicit and validated rather than inferred from display names.
+统一商品模型应包含资源类型对应的有效属性。类型专属属性必须显式定义并校验，不应仅根据商品名称推断。
 
-## 5. Provider configuration boundary
+## 5. 供应商配置边界
 
-Provider YAML may declare:
+供应商 YAML 可以声明：
 
-- API base URL and allowed hosts.
-- Authentication method and secret references.
-- Endpoint method/path/header/query/body templates.
-- Response extraction and normalized field mappings.
-- Workflow steps and transitions.
-- Timeouts, retry policies, polling limits, and validation constraints.
+- API 基础 URL 和允许访问的主机。
+- 认证方式和密钥引用。
+- HTTP 方法、路径、请求头、查询参数和请求体模板。
+- 响应提取规则及统一字段映射。
+- 工作流步骤和步骤跳转关系。
+- 超时、重试策略、轮询上限和数据校验约束。
 
-Provider YAML must not declare or execute arbitrary Go, JavaScript, shell, or dynamically loaded binaries. Expressions use a restricted CEL environment with documented variables and functions.
+供应商 YAML 不允许声明或执行任意 Go、JavaScript、Shell 或动态加载的二进制程序。表达式使用受限 CEL 环境，变量和函数必须有明确文档。
 
-Core code must not contain supplier-name conditionals for ordinary endpoint or field differences. If a supplier requires a genuinely new capability, add a reviewed generic workflow primitive or capability with tests.
+核心代码不应针对普通接口或字段差异编写供应商名称判断。如果某供应商确实需要新的能力，应新增经过审查、带测试的通用工作流步骤或能力定义。
 
-## 6. Workflow execution
+## 6. 工作流执行
 
-Every step has a stable machine identifier. Transitions refer to identifiers, never to display labels. A workflow should declare:
+每个步骤必须有稳定的机器标识。跳转关系只能引用步骤 ID，不能引用展示名称。工作流至少声明：
 
-- Input and output contracts.
-- Step identifiers and step types.
-- Explicit success, failure, and conditional transitions.
-- Per-step timeout and bounded retry behavior.
-- Maximum iterations for loops and polling.
-- Required output validation.
+- 输入和输出契约。
+- 步骤 ID 和步骤类型。
+- 明确的成功、失败和条件跳转。
+- 单步超时及有界重试行为。
+- 循环和轮询的最大次数。
+- 必需的输出校验。
 
-Proposed step types include HTTP request, condition, data transformation, polling, delay, retry, loop, validation, and result mapping. The interpreter must reject unknown step types and invalid references before execution.
+计划支持的步骤类型包括 HTTP 请求、条件判断、数据转换、轮询、延迟等待、重试、循环执行、数据验证和结果映射。解释器必须在执行前拒绝未知步骤类型和无效引用。
 
-## 7. Order lifecycle and uncertain outcomes
+## 7. 订单生命周期与不确定结果
 
-A local order state should distinguish at least:
+本地订单状态至少应区分：
 
-- draft
-- awaiting_confirmation
-- submitting
-- submitted
-- processing
-- succeeded
-- failed
-- unknown
+- draft（草稿）
+- awaiting_confirmation（等待确认）
+- submitting（提交中）
+- submitted（已提交）
+- processing（处理中）
+- succeeded（成功）
+- failed（失败）
+- unknown（结果未知）
 
-If an HTTP request times out after an order may have reached the supplier, mark the outcome as **unknown** and reconcile by querying the supplier using an idempotency key or a supplier order lookup. Never blindly repeat a potentially chargeable create-order request.
+如果下单请求可能已经到达供应商，但客户端发生超时，应将结果标记为 **unknown（未知）**，再通过幂等键或供应商订单查询接口核实。不得直接再次提交可能产生费用的请求。
 
-Persist enough data to resume status checks across separate CLI invocations. Do not persist secrets or unnecessary sensitive response fields.
+需要持久化足够的信息，以便后续 CLI 调用继续查询和对账。不得持久化密钥或不必要的敏感响应字段。
 
-## 8. Persistence
+## 8. 本地持久化
 
-SQLite is the proposed local state store for:
+SQLite 初期用于保存：
 
-- Local order records and supplier order identifiers.
-- Execution history and sanitized step outcomes.
-- Idempotency keys and reconciliation metadata.
-- Optional cached product/quote observations with timestamps.
+- 本地订单记录和供应商订单 ID。
+- 执行历史及脱敏后的步骤结果。
+- 幂等键和订单核对信息。
+- 可选的商品/报价缓存及其采集时间。
 
-Treat supplier responses as untrusted input. Apply retention limits and redact credentials, tokens, personal data, and payment data from logs and stored payloads.
+供应商响应均视为不可信输入。日志和持久化内容必须脱敏，并设置保留期限。
 
-## 9. Error model
+## 9. 错误模型
 
-Errors should be typed by operational meaning, for example:
+建议按实际运维含义定义错误类型，例如：
 
-- configuration or schema error
-- authentication error
-- supplier rejection
-- rate limit
-- network/timeout error
-- response decoding or mapping error
-- policy rejection
-- uncertain order outcome
+- 配置或 Schema 错误
+- 认证错误
+- 供应商拒绝
+- 频率限制
+- 网络或超时错误
+- 响应解码或字段映射错误
+- 采购策略拒绝
+- 订单结果不确定
 
-Expose actionable messages without leaking secret values. Preserve safe diagnostic context such as provider ID, workflow ID, step ID, HTTP status, and correlation ID.
+错误信息应能帮助定位问题，但不能泄露密钥。可以保留供应商 ID、工作流 ID、步骤 ID、HTTP 状态码和安全的关联 ID。
 
-## 10. Testing strategy
+## 10. 测试策略
 
-- Unit tests for domain policies and normalized models.
-- Schema tests for valid and invalid provider fixtures.
-- Workflow interpreter tests for transitions, loops, limits, and errors.
-- HTTP contract tests against a local mock server.
-- Golden tests for response mappings.
-- End-to-end tests that never call live purchasing endpoints.
-- Explicit tests proving that uncertain order outcomes do not trigger blind resubmission.
+- 领域策略和统一模型的单元测试。
+- 合法与非法供应商配置的 Schema 测试。
+- 工作流跳转、循环、执行限制和错误处理测试。
+- 基于本地模拟服务的 HTTP 契约测试。
+- 响应字段映射的 Golden Test。
+- 不调用真实采购接口的端到端测试。
+- 验证订单结果未知时不会盲目重复下单的专项测试。
