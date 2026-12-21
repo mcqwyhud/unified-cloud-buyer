@@ -1,8 +1,8 @@
-# Provider Definition Format (Proposed)
+# 供应商定义格式（提案）
 
-> This document describes the intended format, not a finalized or implemented schema. Do not treat the illustrative YAML as production-ready. The JSON Schemas and interpreter contract must be versioned before provider packs are considered stable.
+> 本文描述的是计划采用的格式，并非已经定稿或实现的 Schema。不要将下方示例视为可直接用于生产的配置。在供应商配置包稳定之前，必须先对 JSON Schema 和解释器契约进行版本化。
 
-## 1. Directory layout
+## 1. 目录结构
 
 ```text
 providers/<provider-id>/
@@ -17,17 +17,17 @@ providers/<provider-id>/
     resource-query.yaml
 ```
 
-Keep provider identity, product catalog mappings, and executable workflow descriptions separate.
+供应商身份信息、商品目录映射和可执行工作流描述应彼此分离。
 
 ## 2. provider.yaml
 
-Contains provider metadata and shared API settings:
+用于描述供应商元信息和通用 API 设置：
 
 ```yaml
 schema_version: "0.1"
 provider:
   id: "example-vps"
-  name: "Example VPS"
+  name: "示例 VPS 供应商"
   website: "https://provider.example"
 api:
   base_url: "https://api.provider.example"
@@ -46,18 +46,18 @@ workflows:
   resource_query: "workflows/resource-query.yaml"
 ```
 
-The example domain is reserved for documentation. Replace it only with a supplier's verified official endpoint.
+示例域名仅用于文档说明。实际接入时，必须替换为经核实的供应商官方 API 地址。
 
 ## 3. products.yaml
 
-Maps supplier product identifiers to the normalized catalog. It does not describe API execution steps.
+将供应商商品 ID 映射到统一商品目录。此文件不负责描述 API 调用步骤。
 
 ```yaml
 schema_version: "0.1"
 products:
   - id: "example-basic-us"
     type: "vps"
-    name: "Example Basic US"
+    name: "示例美国基础型"
     provider_product_id: "sku-123"
     attributes:
       region: "us-west"
@@ -70,11 +70,11 @@ products:
       billing_period: "monthly"
 ```
 
-Use explicit units in attribute names. Do not infer currency, billing period, or resource type from a product name.
+属性名称必须明确单位。不能从商品名称推断币种、计费周期或资源类型。
 
-## 4. Workflow file
+## 4. 工作流文件
 
-A workflow has stable step IDs and explicit transitions. The following is conceptual pseudocode in YAML form:
+工作流使用稳定的步骤 ID 和显式跳转关系。下面是 YAML 形式的概念示例：
 
 ```yaml
 schema_version: "0.1"
@@ -95,7 +95,7 @@ workflow:
 
     - id: "map_products"
       type: "transform"
-      # Mapping syntax is intentionally not standardized yet.
+      # 映射语法尚未标准化。
       on_success: "return_products"
 
     - id: "request_failed"
@@ -105,58 +105,58 @@ workflow:
       type: "return"
 ```
 
-This snippet is illustrative only. Exact field names, expression syntax, transition semantics, and supported step properties must be defined by the future JSON Schema and runtime implementation.
+该片段仅用于说明设计意图。准确字段名、表达式语法、跳转语义和步骤属性，必须以未来发布的 JSON Schema 和运行时实现为准。
 
-## 5. Stable identifiers
+## 5. 稳定标识规则
 
-- Step IDs are unique within a workflow.
-- IDs are machine-facing, lowercase snake_case or kebab-case, and must remain stable across display-name changes.
-- All transitions reference step IDs.
-- No transition may target a missing step.
-- The start step must exist.
-- Unreachable steps should be reported by validation.
-- Loops must declare a finite maximum iteration count.
+- 同一工作流内的步骤 ID 必须唯一。
+- ID 面向机器，使用小写 snake_case 或 kebab-case，并且不应随展示名称变化。
+- 所有跳转都必须引用步骤 ID。
+- 不允许跳转到不存在的步骤。
+- 起始步骤必须存在。
+- 校验器应报告不可达步骤。
+- 循环必须声明有限的最大迭代次数。
 
-## 6. Proposed step types
+## 6. 计划支持的步骤类型
 
-| Type | Purpose | Required safeguards |
+| 类型 | 用途 | 必须具备的安全限制 |
 |---|---|---|
-| http_request | Call a provider API | Host allowlist, timeout, body limit |
-| condition | Branch on validated data | Restricted CEL |
-| transform | Normalize data | Typed input/output |
-| poll | Repeatedly query status | Max attempts and total duration |
-| delay | Wait | Maximum delay |
-| retry | Retry a safe operation | Retryable error allowlist |
-| loop | Iterate over a collection | Max iterations |
-| validate | Check data constraints | Fail closed |
-| return | Return normalized result | Output contract |
-| return_error | Return a typed failure | Secret redaction |
+| http_request | 请求供应商 API | 主机白名单、超时、请求体限制 |
+| condition | 根据已校验数据分支 | 受限 CEL |
+| transform | 数据标准化 | 输入/输出类型约束 |
+| poll | 重复查询状态 | 最大次数和总时长 |
+| delay | 等待 | 最大等待时间 |
+| retry | 重试安全操作 | 可重试错误白名单 |
+| loop | 遍历集合 | 最大迭代次数 |
+| validate | 校验数据 | 校验失败时拒绝继续 |
+| return | 返回标准化结果 | 输出契约 |
+| return_error | 返回类型化错误 | 密钥脱敏 |
 
-The first implementation may support only a subset. Unsupported types must fail validation rather than be ignored.
+第一版可以只实现其中一部分。遇到不支持的步骤类型时必须校验失败，不能静默忽略。
 
-## 7. HTTP and expression rules
+## 7. HTTP 与表达式规则
 
-- HTTP methods and paths must be declared explicitly.
-- Resolve paths against the configured base URL and enforce the host allowlist after resolution.
-- TLS certificate verification remains enabled.
-- Redirects must be restricted to allowed hosts.
-- Do not permit arbitrary file, local-network, metadata-service, or Unix-socket access.
-- CEL variables and functions must be documented and type checked.
-- No dynamic code evaluation, shell execution, filesystem access, or arbitrary network calls from expressions.
+- 必须显式声明 HTTP 方法和路径。
+- 将路径与配置的 base URL 解析后，必须再次执行主机白名单校验。
+- 必须保持 TLS 证书验证开启。
+- 重定向只能指向允许访问的主机。
+- 禁止访问任意文件、本地网络、云厂商元数据服务或 Unix Socket。
+- CEL 变量和函数必须有文档，并进行类型检查。
+- 表达式不允许动态执行代码、调用 Shell、访问文件系统或发起任意网络请求。
 
-## 8. Authentication and secrets
+## 8. 认证与密钥
 
-Use secret references such as environment-variable references. Never put real tokens, passwords, cookies, private keys, or account credentials in provider YAML. Redact authorization headers and secret-bearing fields from logs and persisted execution traces.
+使用环境变量引用等密钥引用方式。真实 Token、密码、Cookie、私钥或账户凭据不得写入供应商 YAML。日志和执行记录必须对认证头及敏感字段进行脱敏。
 
-## 9. Validation and compatibility
+## 9. 校验与兼容性
 
-Before loading a provider:
+加载供应商配置前，至少执行：
 
-1. Validate YAML syntax and reject duplicate keys.
-2. Validate against the schema version's JSON Schema.
-3. Check references, identifiers, transitions, and expression types.
-4. Enforce URL and host policy.
-5. Enforce timeout, retry, polling, loop, and payload limits.
-6. Run provider contract tests with sanitized fixtures or a mock server.
+1. 校验 YAML 语法并拒绝重复键。
+2. 根据 Schema 版本执行 JSON Schema 校验。
+3. 检查引用、标识符、跳转关系和表达式类型。
+4. 执行 URL 与主机访问策略校验。
+5. 执行超时、重试、轮询、循环和载荷大小限制校验。
+6. 使用脱敏样例或模拟服务执行供应商契约测试。
 
-A future release should publish schemas under a versioned path and define compatibility rules. Until then, provider definitions are experimental.
+未来应在版本化目录中发布 Schema，并明确兼容性规则。在正式实现之前，供应商配置均属于实验性格式。
