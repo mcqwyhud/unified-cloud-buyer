@@ -47,3 +47,11 @@ products:
 	if err:=os.WriteFile(filepath.Join(providerDir,"products.yaml"),[]byte(products),0600); err!=nil { t.Fatal(err) }
 	if _,err:=LoadProducts(providerDir,registry); err!=nil { t.Fatal(err) }
 }
+
+func TestRepositoryExampleCatalogLoads(t *testing.T) {
+	registry,err:=LoadRegistry(filepath.Join("..","..","config","capabilities"))
+	if err!=nil { t.Fatal(err) }
+	products,err:=LoadProducts(filepath.Join("..","..","config","providers","example"),registry)
+	if err!=nil { t.Fatal(err) }
+	if len(products.Products)!=1 || products.Products[0].ID!="example-vm-small" { t.Fatalf("unexpected products: %+v",products) }
+}
