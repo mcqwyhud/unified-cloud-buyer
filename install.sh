@@ -2,7 +2,7 @@
 set -eu
 
 REPO="mcqwyhud/unified-cloud-buyer"
-PREFIX=${PREFIX:-/usr/local}
+PREFIX=${PREFIX:-"$HOME/.local"}
 BINDIR=${BINDIR:-"$PREFIX/bin"}
 DATADIR=${DATADIR:-"$PREFIX/share/unified-cloud-buyer"}
 VERSION=${VERSION:-}
@@ -44,3 +44,4 @@ install -m 0755 "$TMP/buyer" "$BINDIR/buyer"
 cp -Rn "$TMP/config/." "$DATADIR/config/"
 printf 'Installed buyer to %s/buyer\n' "$BINDIR"
 printf 'Installed configuration to %s/config\n' "$DATADIR"
+printf 'Ensure %s is in your PATH.\n' "$BINDIR"
