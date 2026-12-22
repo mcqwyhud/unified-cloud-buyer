@@ -50,6 +50,7 @@ schema_version: "1"
 provider:
   id: demo-cloud
   name: Demo Cloud
+  categories: [compute.virtual-machine]
 api:
   base_url: https://api.example.test
   allowed_hosts:
@@ -98,13 +99,14 @@ Operation 可声明以下可选映射：
 - `request_mapping`：JSON 请求体目标字段到输入点路径的映射，例如 `sku: offer.product_id`。
 - `response_mapping`：统一输出字段到供应商响应点路径的映射。
 - `response_collection_path` + `response_item_mapping`：从列表响应中提取 Offer 数组并逐项映射。
+- `response_defaults` / `response_item_defaults`：仅在供应商响应未提供目标字段时补充明确声明的静态默认值。
 - `query_parameter`：兼容简单 API，将整个映射输入 JSON 编码到一个 GET 查询参数中。
 
-路径仅支持安全点路径，不支持任意表达式、数组遍历、脚本或动态 URL。缺失映射源字段会报错，不会猜默认值。
+路径仅支持安全点路径，不支持任意表达式、数组遍历、脚本或动态 URL。缺失映射源字段会报错；只有显式声明的 defaults 才会补充静态字段，不会隐式猜值。
 
 ## 4. products.yaml
 
-商品配置描述该供应商销售的 Offer，以及它们与统一 Product/Capability 的映射，不限定 VPS/IP/存储等具体类别。
+商品配置描述该供应商销售的 Offer，以及它们与统一 Product/Capability 的映射，不限定 VPS/IP/存储等具体类别。对于供应商实时返回、且 SKU 集合会动态变化的目录，允许不提供 products.yaml；此时由 provider.categories 限定可处理的 category，并通过 Offer attributes 与请求 requirements 匹配。若请求指定 capability_id，则仍必须有 products.yaml 和 Capability Registry。
 
 必要概念：
 
