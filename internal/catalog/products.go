@@ -40,6 +40,7 @@ func LoadProducts(providerDir string, registry *Registry) (ProductFile, error) {
 	decoder.KnownFields(true)
 	if err := decoder.Decode(&file); err != nil { return ProductFile{}, err }
 	if file.SchemaVersion != "1" { return ProductFile{}, fmt.Errorf("unsupported products schema_version %q", file.SchemaVersion) }
+	if len(file.Products)==0 { return ProductFile{}, errors.New("products.yaml must define at least one product") }
 	seen := map[string]struct{}{}
 	for _, product := range file.Products {
 		if product.ID == "" || product.Category == "" || product.Name == "" { return ProductFile{}, errors.New("product id, category, and name are required") }
