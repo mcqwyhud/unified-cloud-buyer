@@ -176,7 +176,7 @@ func (c Config) Validate() error {
 		method:=strings.ToUpper(op.Method)
 		if method!=op.Method { return fmt.Errorf("operation %s: method must be uppercase",name) }
 		switch op.Effect {
-		case "read": if method!="GET" { return fmt.Errorf("operation %s: read only supports GET",name) }
+		case "read": if method!="GET" && method!="POST" { return fmt.Errorf("operation %s: read requires GET or POST",name) }
 		case "write": if method!="POST" && method!="PUT" && method!="PATCH" { return fmt.Errorf("operation %s: write requires POST, PUT, or PATCH",name) }
 		case "destructive": if method!="DELETE" && method!="POST" { return fmt.Errorf("operation %s: destructive requires DELETE or POST",name) }
 		}
