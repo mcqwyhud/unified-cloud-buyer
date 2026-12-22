@@ -6,9 +6,9 @@
 
 | 供应商 | 类别 | 配置目录 | 已配置操作 | 认证 | 状态 |
 |---|---|---|---|---|---|
-| Vultr | VPS（`compute.virtual-machine`） | [config/providers/vultr](../config/providers/vultr/) | 套餐发现、创建、实例查询、实例删除 | `VULTR_API_KEY`（Bearer） | YAML 已提供；真实账户端到端验证待完成 |
-| UpCloud | VPS（`compute.virtual-machine`） | [config/providers/upcloud](../config/providers/upcloud/) | 套餐发现、创建、实例查询、实例删除 | `UPCLOUD_API_TOKEN`（Bearer） | 新增配置；CI 配置校验通过后标记，真实账户端到端验证待完成 |
-| Example Provider | 格式示例 | [config/providers/example](../config/providers/example/) | 示例映射 | `EXAMPLE_PROVIDER_TOKEN` | 使用 `.invalid` 地址，不可用于真实采购 |
+| Vultr | VPS（`compute.virtual-machine`） | [config/providers/vultr](../config/providers/vultr/) | 套餐发现、创建、实例查询、实例删除 | 本地 credentials.yaml（Bearer） | YAML 已提供；真实账户端到端验证待完成 |
+| UpCloud | VPS（`compute.virtual-machine`） | [config/providers/upcloud](../config/providers/upcloud/) | 套餐发现、创建、实例查询、实例删除 | 本地 credentials.yaml（Bearer） | 新增配置；CI 配置校验通过后标记，真实账户端到端验证待完成 |
+| Example Provider | 格式示例 | [config/providers/example](../config/providers/example/) | 示例映射 | 示例凭证引用 | 使用 `.invalid` 地址，不可用于真实采购 |
 
 ## Vultr 边界
 
