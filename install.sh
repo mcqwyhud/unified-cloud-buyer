@@ -1,13 +1,13 @@
 #!/bin/sh
 set -eu
 
-REPO="mcqwyhud/unified-cloud-buyer"
+REPO="mcqwyhud/unified-service-tool"
 PREFIX=${PREFIX:-"$HOME/.local"}
 BINDIR=${BINDIR:-"$PREFIX/bin"}
 # Keep the data directory in the standard location relative to BINDIR so the
 # CLI can discover it without requiring shell-profile changes.
 BINDIR_PARENT=$(dirname "$BINDIR")
-DATADIR=${DATADIR:-"$BINDIR_PARENT/share/unified-cloud-buyer"}
+DATADIR=${DATADIR:-"$BINDIR_PARENT/share/unified-service-tool"}
 VERSION=${VERSION:-}
 
 OS=$(uname -s | tr '[:upper:]' '[:lower:]')
@@ -23,7 +23,7 @@ case "$MACHINE" in
   *) echo "Unsupported architecture: $MACHINE" >&2; exit 1 ;;
 esac
 
-ASSET="unified-cloud-buyer_${OS}_${ARCH}.tar.gz"
+ASSET="unified-service-tool_${OS}_${ARCH}.tar.gz"
 if [ -n "$VERSION" ]; then
   URL="https://github.com/$REPO/releases/download/$VERSION/$ASSET"
 else
@@ -42,15 +42,15 @@ else
 fi
 
 tar -xzf "$TMP/package.tar.gz" -C "$TMP"
-if [ ! -f "$TMP/buyer" ] || [ ! -d "$TMP/config" ]; then
-  echo "Downloaded package is missing buyer or config/." >&2
+if [ ! -f "$TMP/ust" ] || [ ! -d "$TMP/config" ]; then
+  echo "Downloaded package is missing ust or config/." >&2
   exit 1
 fi
 
 install -d "$BINDIR" "$DATADIR/config"
-install -m 0755 "$TMP/buyer" "$BINDIR/buyer"
+install -m 0755 "$TMP/ust" "$BINDIR/ust"
 # -n preserves existing user configuration and credentials on upgrades.
 cp -Rn "$TMP/config/." "$DATADIR/config/"
-printf 'Installed buyer to %s/buyer\n' "$BINDIR"
+printf 'Installed ust to %s/ust\n' "$BINDIR"
 printf 'Configuration directory: %s/config\n' "$DATADIR"
 printf 'Ensure %s is in your PATH.\n' "$BINDIR"
