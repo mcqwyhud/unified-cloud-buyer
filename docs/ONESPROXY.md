@@ -55,7 +55,7 @@ headers:
 
 1. `headers` 认证：从凭证文件注入多项自定义 HTTP 请求头。
 2. `success_response`：在 HTTP 状态成功后，继续校验 JSON 业务成功字段；避免 HTTP 200、业务失败被误认为购买成功。
-3. `renewal_period_unit` / `renewal_period_counts`：按配置约束续费单位和可选周期，避免把月份误传为天数。
+
 
 ## 官方文档
 
