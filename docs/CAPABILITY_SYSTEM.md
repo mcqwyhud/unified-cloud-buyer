@@ -93,9 +93,9 @@ ID 一经发布不得改变语义。拼写错误、字段改名或语义调整�
 
 ## 4. Capability Schema\n\n### 4.0 当前 v1 实现\n\n当前运行时采用精简 YAML Schema：schema_version、id、version、properties（type/unit/enum）和 required。支持 string、integer、number、boolean、array、object 类型。它不是完整 JSON Schema 实现，不支持复杂组合约束、格式、单位换算或跨字段规则。能力文件位于 config/capabilities/；products.yaml 引用能力 ID/版本并提供 attributes，加载时执行属性校验。Purchase Request 可选提供 capability_id + capability_version，由 Tool Handler 对 requirements 做同样校验。\n
 
-### 4.1 结构规范
+### 4.1 后续目标规范（尚未实现）
 
-属性结构使用受控 JSON Schema 规范描述，并固定所采用的 JSON Schema 方言/版本。Schema 至少需要明确：
+完整版本计划采用固定方言的 JSON Schema 描述属性结构。Schema 至少需要明确：
 
 - 字段类型、必填性、可空性和额外字段策略。
 - 枚举、数值范围、字符串格式和数组约束。
