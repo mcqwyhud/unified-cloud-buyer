@@ -9,13 +9,16 @@ import (
 	"io"
 
 	"github.com/mcqwyhud/unified-cloud-buyer/internal/purchase"
+	"github.com/mcqwyhud/unified-cloud-buyer/internal/catalog"
 )
 
-type Handler struct { purchases *purchase.Service }
+type Handler struct { purchases *purchase.Service; registry *catalog.Registry }
 
-func New(purchases *purchase.Service) (*Handler,error) {
+func New(purchases *purchase.Service, registries ...*catalog.Registry) (*Handler,error) {
 	if purchases==nil { return nil,errors.New("purchase service is required") }
-	return &Handler{purchases:purchases},nil
+	handler:=&Handler{purchases:purchases}
+	if len(registries)>0 { handler.registry=registries[0] }
+	return handler,nil
 }
 
 // Call is the protocol-neutral entry point used by CLI and future MCP adapters.
@@ -24,6 +27,11 @@ func (h *Handler) Call(ctx context.Context,name string,input json.RawMessage)(an
 	case "purchase":
 		var request purchase.Request
 		if err:=decode(input,&request); err!=nil { return nil,err }
+		if request.CapabilityID!="" && h.registry!=nil {
+			attributes:=map[string]any{}
+			for key,raw:=range request.Requirements { var value any; if err:=json.Unmarshal(raw,&value); err!=nil{return nil,fmt.Errorf("decode requirement %s: %w",key,err)}; attributes[key]=value }
+			if err:=h.registry.Validate(request.CapabilityID,request.CapabilityVersion,attributes); err!=nil{return nil,fmt.Errorf("validate purchase requirements: %w",err)}
+		}
 		return h.purchases.Purchase(ctx,request)
 	case "resource.renew":
 		var request purchase.RenewalRequest
