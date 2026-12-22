@@ -1,0 +1,20 @@
+effect: read
+method: GET
+path: /1.3/server/{uuid}
+path_parameters:
+  uuid: resource_id
+response_mapping:
+  id: server.uuid
+  status: server.state
+  attributes.zone: server.zone
+  attributes.plan: server.plan
+  attributes.title: server.title
+  attributes.hostname: server.hostname
+  attributes.vcpu: server.core_number
+  attributes.memory_mib: server.memory_amount
+  attributes.created: server.created
+response_defaults:
+  provider_id: upcloud
+  category: compute.virtual-machine
+  renewable: false
+auth_profile: main

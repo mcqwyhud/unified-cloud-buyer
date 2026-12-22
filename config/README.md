@@ -30,7 +30,7 @@ config/
 
 ## 已提供供应商配置
 
-- [Vultr](providers/vultr/)：套餐发现、创建、实例查询和实例释放配置；真实 API 端到端验证待完成。
+- [Vultr](providers/vultr/)：套餐发现、创建、实例查询和实例释放配置；真实 API 端到端验证待完成。\n- [UpCloud](providers/upcloud/)：套餐发现、创建、实例查询和实例释放配置；真实 API 端到端验证待完成。
 - [Example](providers/example/)：格式示例，使用 .invalid 域名，不可用于真实采购。
 - 完整清单见 [供应商清单](../docs/SUPPORTED_PROVIDERS.md)。
 

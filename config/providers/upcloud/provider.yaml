@@ -1,0 +1,19 @@
+schema_version: "1"
+
+provider:
+  id: upcloud
+  name: UpCloud
+  categories:
+    - compute.virtual-machine
+  max_quantity: 1
+
+api:
+  base_url: https://api.upcloud.com
+  allowed_hosts:
+    - api.upcloud.com
+  timeout: 30s
+
+auth_profiles:
+  main:
+    type: bearer_env
+    token_env: UPCLOUD_API_TOKEN

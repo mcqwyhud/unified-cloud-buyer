@@ -1,0 +1,15 @@
+effect: read
+method: GET
+path: /1.3/plan
+response_collection_path: plans.plan
+response_item_mapping:
+  id: name
+  product_id: name
+  attributes.vcpu: core_number
+  attributes.memory_mib: memory_amount
+  attributes.storage_gib: storage_size
+  attributes.storage_tier: storage_tier
+response_item_defaults:
+  available: true
+auth_profile: main
+max_response_bytes: 4194304

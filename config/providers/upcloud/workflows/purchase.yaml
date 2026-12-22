@@ -1,0 +1,12 @@
+effect: write
+method: POST
+path: /1.3/server
+body_file: workflows/templates/purchase.json
+response_mapping:
+  id: server.uuid
+  provider_order_id: server.uuid
+response_defaults:
+  status: provisioning
+success_status: [202]
+definitive_failure_status: [400, 403, 404, 409]
+auth_profile: main

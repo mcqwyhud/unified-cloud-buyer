@@ -1,0 +1,26 @@
+{
+  "server": {
+    "title": "{{request.parameters.title}}",
+    "zone": "{{request.parameters.zone}}",
+    "plan": "{{offer.product_id}}",
+    "metadata": "yes",
+    "hostname": "{{request.parameters.hostname?}}",
+    "login_user": {
+      "username": "{{request.parameters.login_username}}",
+      "ssh_keys": {
+        "ssh_key": "{{request.parameters.ssh_keys}}"
+      }
+    },
+    "storage_devices": {
+      "storage_device": [
+        {
+          "action": "clone",
+          "storage": "{{request.parameters.template_storage_uuid}}",
+          "size": "{{request.parameters.storage_size}}",
+          "tier": "{{request.parameters.storage_tier}}",
+          "title": "{{request.parameters.storage_title?}}"
+        }
+      ]
+    }
+  }
+}

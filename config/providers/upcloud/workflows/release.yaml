@@ -1,0 +1,8 @@
+effect: destructive
+method: DELETE
+path: /1.3/server/{uuid}
+path_parameters:
+  uuid: request.resource_id
+success_status: [204]
+definitive_failure_status: [400, 403, 404, 409]
+auth_profile: main
