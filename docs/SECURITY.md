@@ -6,8 +6,11 @@
 
 ## 2. 密钥管理
 
-- 凭据必须存放在普通 YAML 和源代码仓库之外。
-- 初期支持环境变量引用；后续可考虑操作系统密钥库或外部密钥管理服务。
+- 供应商 API 凭据统一保存在 config/credentials.yaml。
+- config/credentials.yaml 已加入 .gitignore；仓库只提供无真实密钥的 credentials.example.yaml。
+- provider.yaml 只保存 credential_ref，不保存 Token、API Key 或密码。
+- 程序不从环境变量读取供应商 API 凭据；缺失凭据时失败关闭。
+- Linux/macOS 建议将凭证文件权限设为 600；不要把真实凭证发给 AI 或提交到 Git。
 - 不得输出 Token、密码、Cookie、私钥或完整认证请求头。
 - API Key 默认优先放在 Header；只有供应商 API 强制要求时才使用 Query。Query Secret 不得写入日志，传输错误必须脱敏，避免完整 URL 回显。
 - Form / XML 请求体和响应体均受大小上限约束；XML 禁止 DTD / Directive、外部实体和自定义处理指令。
@@ -17,7 +20,7 @@
 
 ## 3. 供应商配置信任边界
 
-供应商 YAML 必须视为不可信配置。禁止通过 YAML 执行任意 Shell、脚本、二进制程序或动态加载代码。工作流执行器必须强制实施 HTTPS 主机白名单、TLS 校验、重定向限制、时长和响应体上限、重试/轮询上限及受限 CEL 环境。
+供应商 YAML 必须视为不可信配置。禁止通过 YAML 执行任意 Shell、脚本、二进制程序或动态加载代码。工作流执行器必须强制实施 HTTPS 主机白名单、TLS 校验、重定向限制、时长和响应体上限、重试/轮询上限及当前配置能力。
 
 ## 4. SSRF 与网络访问控制
 
