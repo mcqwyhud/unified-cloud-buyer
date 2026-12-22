@@ -66,6 +66,7 @@ type Auth struct {
 	Password string `yaml:"-" json:"-"`
 	AccessKeyID string `yaml:"-" json:"-"`
 	AccessKeySecret string `yaml:"-" json:"-"`
+	Headers map[string]string `yaml:"-" json:"-"`
 }
 
 type Credential struct {
@@ -75,12 +76,15 @@ type Credential struct {
 	Password string `yaml:"password,omitempty"`
 	AccessKeyID string `yaml:"access_key_id,omitempty"`
 	AccessKeySecret string `yaml:"access_key_secret,omitempty"`
+	Headers map[string]string `yaml:"headers,omitempty"`
 }
 
 type CredentialsFile struct {
 	SchemaVersion string `yaml:"schema_version"`
 	Providers map[string]map[string]Credential `yaml:"providers"`
 }
+
+type ResponseCondition struct { Path string `yaml:"path"`; Equals string `yaml:"equals"` }
 
 type Operation struct {
 	Effect string `yaml:"effect"`
@@ -94,6 +98,7 @@ type Operation struct {
 	RPCVersion string `yaml:"rpc_version,omitempty"`
 	SuccessStatus []int `yaml:"success_status,omitempty"`
 	DefinitiveFailureStatus []int `yaml:"definitive_failure_status,omitempty"`
+	SuccessResponse *ResponseCondition `yaml:"success_response,omitempty"`
 	MaxResponseBytes int64 `yaml:"max_response_bytes,omitempty"`
 	RequestFormat string `yaml:"request_format,omitempty"`
 	ResponseFormat string `yaml:"response_format,omitempty"`
@@ -157,6 +162,7 @@ func (c Config) Validate() error {
 			if auth.KeyLocation!="header" && !validParameterName(auth.KeyName) { return fmt.Errorf("auth profile %q: invalid API key parameter name",name) }
 		case "basic":
 		case "alibaba_rpc":
+		case "headers":
 		default:
 			return fmt.Errorf("auth profile %q: unsupported auth type %q",name,auth.Type)
 		}
@@ -195,6 +201,8 @@ func (c Config) Validate() error {
 		for target:=range op.ResponseDefaults { if !validFieldPath(target) { return fmt.Errorf("operation %s: invalid response_defaults path",name) } }
 		for target,source:=range op.ResponseItemMapping { if !validFieldPath(target) || !validFieldPath(source) { return fmt.Errorf("operation %s: invalid response_item_mapping path",name) } }
 		for target:=range op.ResponseItemDefaults { if !validFieldPath(target) { return fmt.Errorf("operation %s: invalid response_item_defaults path",name) } }
+		if op.SuccessResponse!=nil && (!validFieldPath(op.SuccessResponse.Path) || strings.TrimSpace(op.SuccessResponse.Equals)=="") { return fmt.Errorf("operation %s: success_response requires a valid path and non-empty equals",name) }
+		if op.SuccessResponse!=nil && op.ResponseFormat!="" && op.ResponseFormat!="json" { return fmt.Errorf("operation %s: success_response requires JSON responses",name) }
 		if op.ResponseCollectionPath!="" && (!validFieldPath(op.ResponseCollectionPath) || len(op.ResponseItemMapping)==0) { return fmt.Errorf("operation %s: response_collection_path requires a valid response_item_mapping",name) }
 		if op.ResponseCollectionPath=="" && len(op.ResponseItemMapping)>0 { return fmt.Errorf("operation %s: response_item_mapping requires response_collection_path",name) }
 		if op.AuthProfile!="" {
