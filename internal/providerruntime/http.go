@@ -33,14 +33,20 @@ func New(client *http.Client) *Runtime {
 
 // Do executes a named, prevalidated operation. Callers supply data, never URLs,
 // methods, auth headers, or arbitrary transport settings.
-func (r *Runtime) Do(ctx context.Context, cfg providerconfig.Config, operation string, payload any) (Response, error) {
+func (r *Runtime) Do(ctx context.Context, cfg providerconfig.Config, operation string, payload any) (Response, error) { return r.DoWithQuery(ctx,cfg,operation,payload,nil) }
+
+func (r *Runtime) DoWithQuery(ctx context.Context, cfg providerconfig.Config, operation string, payload any, query map[string]string) (Response, error) {
 	if err := cfg.Validate(); err != nil { return Response{}, err }
 	op, ok := cfg.Operations[operation]
 	if !ok { return Response{}, fmt.Errorf("unknown provider operation %q", operation) }
-	if op.Effect == "read" && payload != nil { return Response{}, errors.New("read operations do not accept a request body") }
+	if op.Effect == "read" && payload != nil && op.QueryParameter=="" { return Response{}, errors.New("read operations do not accept a request body; configure query_parameter to encode a query payload") }
 	base, _ := url.Parse(cfg.API.BaseURL)
 	rel, _ := url.Parse(op.Path)
 	target := base.ResolveReference(rel)
+	values:=target.Query()
+	for key,value:=range query { values.Set(key,value) }
+	if payload!=nil && op.Effect=="read" && op.QueryParameter!="" { encoded,err:=json.Marshal(payload); if err!=nil { return Response{},fmt.Errorf("encode provider query payload: %w",err) }; values.Set(op.QueryParameter,string(encoded)) }
+	target.RawQuery=values.Encode()
 	if !sameHostAllowed(target, cfg.API.AllowedHosts) { return Response{}, errors.New("request target host is not allowed") }
 
 	var body io.Reader
