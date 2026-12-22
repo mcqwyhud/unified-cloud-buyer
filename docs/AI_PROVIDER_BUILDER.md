@@ -84,7 +84,7 @@ config/providers/<provider-id-or-localized-name>/
 - `{{request.parameters.user_data?}}`：可选路径，缺失时省略所在 JSON 对象字段。
 - 完整占位符保留原生 JSON 类型，包括字符串、数字、布尔、数组、对象和 null。
 - 可选占位符暂不允许用于数组元素。
-- 不要给完整占位符手工添加引号，除非目标 API 字段本身要求字符串。
+- 模板文件必须保持合法 JSON，因此完整占位符在文件中写作 JSON 字符串（例如 `"days": "{{request.parameters.days}}"`）；渲染器会保留占位符对应值的原生 JSON 类型，最终发送数字而不是字符串。
 - 不写脚本、表达式、函数、动态 URL 或运行时代码。
 - 不要把 API Key、Secret、Cookie 或真实用户数据写进配置。
 - 不要在模板中虚构空值、默认成功或可续费状态。
