@@ -8,10 +8,10 @@ import (
 	"fmt"
 	"reflect"
 
-	"github.com/mcqwyhud/unified-cloud-buyer/internal/providerconfig"
-	"github.com/mcqwyhud/unified-cloud-buyer/internal/catalog"
-	"github.com/mcqwyhud/unified-cloud-buyer/internal/providerruntime"
-	"github.com/mcqwyhud/unified-cloud-buyer/internal/purchase"
+	"github.com/mcqwyhud/unified-service-tool/internal/providerconfig"
+	"github.com/mcqwyhud/unified-service-tool/internal/catalog"
+	"github.com/mcqwyhud/unified-service-tool/internal/providerruntime"
+	"github.com/mcqwyhud/unified-service-tool/internal/purchase"
 )
 
 // Provider maps configured HTTP operations to the shared purchase and resource
