@@ -1,0 +1,21 @@
+effect: read
+method: POST
+path: /v1/openApi/openApiDynamicGetVersionPrice
+request_format: json
+body_file: workflows/templates/discover.json
+response_collection_path: data.results
+response_item_mapping:
+  id: en_name
+  product_id: en_name
+  attributes.gigabyte: gigabyte
+  attributes.days: days
+  attributes.price_per_proxy: per_proxy_price
+response_item_defaults:
+  available: true
+  attributes.proxy_type: DynamicResidentialProxy
+  attributes.proxy_format: DynamicResidentialF
+auth_profile: main
+success_status: [200]
+success_response:
+  path: code
+  equals: "200"
