@@ -136,6 +136,15 @@
   - 新增供应商优先只增加 YAML；新增类别优先只增加分类/能力定义。
 - **影响：** 需要单独设计统一 HTTP API 的资源路径、JSON Schema、认证授权和版本策略；在该契约确定前，文档中的路径只能作为示意，不能视为已发布接口。
 
+## DEC-017：统一 HTTP API v1 作为第一版公共业务契约
+
+- **状态：** 已采纳（设计基线，尚未实现）
+- **背景：** 架构已确定所有品类共用一套 HTTP 采购入口，但实现前需要固定端点、数据结构、安全和错误语义，避免边写代码边改变边界。
+- **决策：** 第一版公共契约以 `docs/HTTP_API.md` 为唯一字段级基线。所有品类共用 Product/Offer/Quote/Order/Fulfillment/Resource/Entitlement 资源与业务端点；请求通过 Offer、数量、通用参数和版本化 Capability 属性表达差异。
+- **安全约束：** API Key + scope + tenant 隔离；下单必须先预览并显式确认；写请求使用 Idempotency-Key；结果不确定进入 RESULT_UNKNOWN/unknown，禁止盲目重放。
+- **范围约束：** 第一版不做 OAuth/IAM、Webhook、批量采购、通用 CRUD、任意供应商代理或品类专用端点。实现按文档验收，不为未出现的需求增加抽象。
+- **影响：** Go HTTP Handler 只负责协议边界，Application Service 是唯一业务实现；CLI 和业务工具复用同一应用服务。契约如需改变，必须同步更新 HTTP_API.md、测试和本记录。
+
 ## 决策变更流程
 
 1. 描述现有问题和变更动机。
