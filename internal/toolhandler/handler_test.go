@@ -46,3 +46,11 @@ required: [vcpu]
 	input:=json.RawMessage(`{"category":"compute.virtual-machine","capability_id":"compute.virtualization","capability_version":"1.0.0","requirements":{"vcpu":"four"},"quantity":1,"idempotency_key":"bad-capability"}`)
 	if _,err:=handler.Call(context.Background(),"purchase",input); err==nil { t.Fatal("expected capability type validation error") }
 }
+
+func TestHandlerPurchaseStatusQuery(t *testing.T) {
+	service,_:=purchase.NewService(fakeProvider{}); handler,_:=New(service)
+	input:=json.RawMessage(`{"category":"compute","requirements":{"region":"us"},"quantity":1,"idempotency_key":"status-key"}`)
+	if _,err:=handler.Call(context.Background(),"purchase",input); err!=nil { t.Fatal(err) }
+	result,err:=handler.Call(context.Background(),"purchase.get",json.RawMessage(`{"idempotency_key":"status-key"}`)); if err!=nil { t.Fatal(err) }
+	if result.(purchase.PurchaseStatus).Status!="fulfilled" { t.Fatalf("unexpected status: %+v",result) }
+}
