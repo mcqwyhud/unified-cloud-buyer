@@ -132,3 +132,34 @@ go run ./cmd/buyer providers list
 ```
 
 配置校验通过只表示当前 Runtime 能加载配置，不代表供应商 API 已通过真实账户端到端测试。没有真实凭据时必须明确标注未做真实 API 验证。
+
+
+## 购买结果与动态资源映射
+
+购买工作流可通过配置将供应商响应中的资源数组转换为统一订单的 `resources[]`。Runtime 不定义任何产品字段，也不根据 category 分支；产品特有信息必须显式映射到资源的动态 `attributes`。
+
+```yaml
+response_mapping:
+  id: order.id
+  provider_order_id: order.number
+  status: order.state
+response_resources_path: data.instances
+response_resource_mapping:
+  id: instance_id
+  status: state
+  attributes.address: network.ip
+  attributes.port: network.port
+  attributes.credentials.username: auth.user
+  attributes.credentials.password: auth.pass
+response_resource_defaults:
+  renewable: false
+```
+
+- `response_resources_path` 指向供应商响应中的数组；仅用于写操作（通常是 purchase）。
+- `response_resource_mapping` 将每个数组元素映射为通用 Resource 字段。目标路径支持点号嵌套，`attributes.*` 下的字段完全由配置决定。
+- `response_resource_defaults` 只在对应字段没有被映射时补默认值。
+- `response_mapping` 和 `response_defaults` 仍用于订单自身字段；二者可与资源映射同时使用。
+- 映射采用显式白名单，不会把供应商原始响应整体复制到 attributes。敏感字段只有在明确映射时才会返回；调用方应保护结果，日志不得输出凭证或完整资源响应。
+- 数组可以为空，表示本次响应尚未提供资源。异步受理状态应按供应商语义映射为 `accepted` 或 `provisioning`，不能伪装成 `fulfilled`。
+
+如果购买接口只返回任务编号而没有资源数组，先映射订单 ID/状态。后续资源信息需要调用方在合适时机使用已配置的 `resource_get` 工作流查询；当前 Runtime 不内置轮询、等待或后台任务。只有供应商真实支持查询 API 时才创建相应工作流。
