@@ -99,6 +99,25 @@ func renderTemplateValue(value any, source any, inArray bool) (any, error) {
 }
 
 func responsePayload(operation providerconfig.Operation, raw []byte, collection bool)([]byte,error) {
+	if operation.ResponseResourcesPath!="" {
+		var decoded any
+		if err:=json.Unmarshal(raw,&decoded); err!=nil{return nil,err}
+		itemsValue,ok:=getPath(decoded,operation.ResponseResourcesPath)
+		if !ok{return nil,fmt.Errorf("response resources path %q is missing",operation.ResponseResourcesPath)}
+		items,ok:=itemsValue.([]any)
+		if !ok{return nil,errors.New("response resources path is not an array")}
+		resources:=make([]any,0,len(items))
+		for _,item:=range items {
+			entry,err:=mapFields(item,operation.ResponseResourceMapping); if err!=nil{return nil,err}
+			for target,defaultValue:=range operation.ResponseResourceDefaults { if _,exists:=getPath(entry,target); !exists { if err:=setPath(entry,target,defaultValue); err!=nil{return nil,err} } }
+			resources=append(resources,entry)
+		}
+		result:=map[string]any{}
+		if len(operation.ResponseMapping)>0 { mapped,err:=mapFields(decoded,operation.ResponseMapping); if err!=nil{return nil,err}; result=mapped }
+		result["resources"]=resources
+		for target,defaultValue:=range operation.ResponseDefaults { if _,exists:=getPath(result,target); !exists { if err:=setPath(result,target,defaultValue); err!=nil{return nil,err} } }
+		return json.Marshal(result)
+	}
 	if operation.ResponseCollectionPath!="" {
 		var decoded any
 		if err:=json.Unmarshal(raw,&decoded); err!=nil{return nil,err}
