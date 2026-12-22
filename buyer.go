@@ -1,6 +1,6 @@
 // Package buyer exposes the embeddable Go SDK. It is a thin public facade over
 // the same application services used by the CLI and protocol-neutral tool handler.
-package buyer
+package ust
 
 import (
 	"context"
