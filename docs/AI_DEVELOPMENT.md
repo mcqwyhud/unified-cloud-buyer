@@ -15,6 +15,7 @@
 7. `docs/AUTH_PAGINATION_ORDERS.md`：认证、分页与异步订单设计；涉及认证、分页、订单恢复时必须阅读。
 8. `docs/EXAMPLE_PROVIDER_WALKTHROUGH.md`：虚构供应商端到端场景；设计 Schema、样例和测试时必须对照。
 9. 与任务直接相关的架构、供应商格式、安全和 AI Provider Builder 文档。
+10. 涉及 MCP 时必须阅读 `docs/MCP_INTEGRATION.md`，并区分 MCP Client 与 MCP Server；不得把 tool discovery 当作授权，也不得绕过应用层采购策略。
 
 如果文档之间出现冲突，先指出冲突并核对最新决策，不要自行选择方便实现的一份。
 
