@@ -38,6 +38,9 @@
 可配置的内容优先写配置：
 
 - 一次 HTTP 调用：一个 workflow YAML；只读 API 可以使用 GET 或 POST，POST 只读请求通过 body_file 配置请求体
+- 任意命名的只读工作流（如 list、balance、status）由统一 `provider.call` 工具按工作流名称执行，不为每种只读操作增加 Go 分支
+- 通用调用输入放在 `input` 对象中；query_mapping、path_parameters、header_mapping 和 body_file 占位符使用 `input.*` 路径
+- 响应数组通过 response_collection_path 提取，并用 response_collection_name 指定返回 JSON 的集合字段名
 - 请求体：独立的 JSON 模板文件，通过 body_file 引用
 - API 字段与统一输入/输出字段的差异：通过 mapping 和 defaults 表达
 - 可选请求字段：使用可选占位符，缺失时省略字段
