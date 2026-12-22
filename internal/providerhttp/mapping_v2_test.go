@@ -3,7 +3,7 @@ package providerhttp
 import (
 	"testing"
 
-	"github.com/mcqwyhud/unified-cloud-buyer/internal/providerconfig"
+	"github.com/mcqwyhud/unified-service-tool/internal/providerconfig"
 )
 
 func TestPathAndHeaderParameterMappings(t *testing.T) {
