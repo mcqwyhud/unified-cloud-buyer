@@ -20,8 +20,6 @@ operations:
     effect: read
     method: GET
     path: /plans
-    query_mapping:
-      per_page: request.parameters.per_page
     response_collection_path: plans
     response_item_mapping:
       id: id
@@ -51,6 +49,8 @@ operations:
     response_mapping:
       id: instance.id
       provider_order_id: instance.id
+    response_defaults:
+      status: provisioning
     success_status: [200, 201, 202]
     definitive_failure_status: [400, 401, 403, 404, 409, 422]
     auth_profile: main
