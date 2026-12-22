@@ -9,7 +9,7 @@ providers/<provider-id>/
   provider.yaml
   products.yaml
   workflows/
-    authentication.yaml
+    认证 profile 配置（provider.yaml）
     product-list.yaml
     stock-check.yaml
     create-order.yaml
@@ -128,7 +128,7 @@ HTTP 请求必须使用相对路径，并由运行时校验最终目标地址。
 - 分页仅用于只读请求，且必须设置页数、条目数和总请求预算。
 - 不允许对创建订单等有副作用请求自动重放。
 
-## 9. 校验与兼容性
+## 8. 校验与兼容性
 
 加载供应商配置前，至少执行：
 
@@ -142,6 +142,6 @@ HTTP 请求必须使用相对路径，并由运行时校验最终目标地址。
 未来应在版本化目录中发布 Schema，并明确兼容性规则。在正式实现之前，供应商配置均属于实验性格式。
 
 
-## 10. 工作流规范状态
+## 9. 工作流规范状态
 
 工作流 DSL 的独立规范提案见 [WORKFLOW_DSL.md](WORKFLOW_DSL.md)。在该提案通过代表性供应商场景验证、正式 JSON Schema 发布且运行时实现之前，所有工作流 YAML 均为设计样例，不可用于真实采购。不得自行扩展步骤类型或表达式能力。
