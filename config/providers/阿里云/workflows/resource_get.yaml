@@ -43,3 +43,30 @@ response_mapping:
   attributes.operation_locks: OperationLocks.LockReason
   attributes.enable_jumbo_frame: EnableJumboFrame
 auth_profile: main
+enrichments:
+  - method: GET
+    path: /
+    rpc_action: DescribeDisks
+    rpc_version: "2014-05-26"
+    query_mapping:
+      RegionId: resource.attributes.region
+      InstanceId: resource_id
+    response_collection_path: Disks.Disk
+    response_item_mapping:
+      id: DiskId
+      status: Status
+      attributes.name: DiskName
+      attributes.type: Type
+      attributes.category: Category
+      attributes.size_gib: Size
+      attributes.performance_level: PerformanceLevel
+      attributes.encrypted: Encrypted
+      attributes.portable: Portable
+      attributes.delete_with_instance: DeleteWithInstance
+      attributes.device: Device
+      attributes.created_at: CreationTime
+      attributes.attached_at: AttachedTime
+      attributes.detached_at: DetachedTime
+      attributes.iops_read: IOPSRead
+      attributes.iops_write: IOPSWrite
+    target_path: attributes.disks
