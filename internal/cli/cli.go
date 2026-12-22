@@ -84,7 +84,7 @@ func newHandler() (*toolhandler.Handler,func(),error) {
 	for _,cfg:=range configs {
 		productFile,err:=catalog.LoadProducts(filepath.Join(configDir,"providers",cfg.Provider.ID),registry)
 		if err!=nil { return nil,func(){},fmt.Errorf("load provider %s products: %w",cfg.Provider.ID,err) }
-		provider,err:=providerhttp.New(cfg,providerruntime.New(nil),providerhttp.Options{Products:&productFile})
+		provider,err:=providerhttp.New(cfg,providerruntime.New(nil),providerhttp.Options{Products:&productFile,Registry:registry})
 		if err!=nil{return nil,func(){},err}
 		providers=append(providers,provider)
 	}
