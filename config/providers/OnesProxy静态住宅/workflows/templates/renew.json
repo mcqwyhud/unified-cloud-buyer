@@ -1,0 +1,4 @@
+{
+  "proxy_id": "{{resource.id}}",
+  "days": "{{request.period.count}}"
+}
