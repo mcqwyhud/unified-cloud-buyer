@@ -100,7 +100,7 @@ func matchesType(value any, expected string) bool {
 	case "boolean": _, ok := value.(bool); return ok
 	case "object": _, ok := value.(map[string]any); return ok
 	case "array": _, ok := value.([]any); return ok
-	case "integer": number, ok := value.(float64); return ok && number == float64(int64(number))
+	case "integer": switch number := value.(type) { case int: return true; case int64: return true; case float64: return number == float64(int64(number)); default: return false }
 	case "number": _, ok := value.(float64); return ok
 	}
 	return false
