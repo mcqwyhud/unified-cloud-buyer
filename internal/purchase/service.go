@@ -189,7 +189,10 @@ func (s *Service) Renew(ctx context.Context, req RenewalRequest) (RenewalResult,
 	if renewal.ProviderID=="" { renewal.ProviderID=req.ProviderID }
 	if renewal.Resource.ID=="" { renewal.Resource=resource }
 	if renewal.PreviousExpiresAt=="" { renewal.PreviousExpiresAt=resource.ExpiresAt }
+	if renewal.ExpiresAt=="" { renewal.ExpiresAt=renewal.Resource.ExpiresAt }
+	if renewal.Resource.ExpiresAt=="" { renewal.Resource.ExpiresAt=renewal.ExpiresAt }
 	if renewal.Status=="" { renewal.Status=OrderResultUnknown }
+	if renewal.Status==OrderFulfilled && (renewal.ExpiresAt=="" || renewal.ExpiresAt==resource.ExpiresAt) { renewal.Status=OrderResultUnknown }
 	result:=RenewalResult{RenewalID:req.IdempotencyKey,Renewal:renewal}
 	payload,err:=json.Marshal(result)
 	if err!=nil { _=s.store.Complete(context.Background(),storeKey,record.OwnerToken,"result_unknown",nil,"unable to persist renewal result"); return RenewalResult{},fmt.Errorf("%w: unable to persist renewal result",ErrPurchaseOutcomeUnknown) }
