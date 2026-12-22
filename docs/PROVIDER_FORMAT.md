@@ -64,9 +64,12 @@ providers/<provider-id>/
 
 Provider、Product mapping、Workflow、Capability mapping 均应有 schema_version。加载时执行结构和语义校验。能力 Schema 的版本与供应商配置版本分开管理。正式 Schema 发布前，所有示例均属提案。
 
+供应商映射必须引用明确的 capability_id、schema_version 和 mapping_version；单位转换、缺失值语义和扩展命名空间遵循 [CAPABILITY_SYSTEM.md](CAPABILITY_SYSTEM.md)。供应商配置不得自行定义或覆盖标准能力语义。
+
 ## 8. 参考文档
 
 - [通用领域模型](DOMAIN_MODEL.md)
+- [分类与能力体系](CAPABILITY_SYSTEM.md)
 - [工作流 DSL](WORKFLOW_DSL.md)
 - [工作流字段契约](WORKFLOW_CONTRACT.md)
 - [认证、分页与异步订单](AUTH_PAGINATION_ORDERS.md)
