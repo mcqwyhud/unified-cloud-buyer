@@ -190,18 +190,9 @@ Offer 是可购买项；Inventory/Availability 表示可用性观测；Quote 表
 
 ### 6.3 PricingModel
 
-建议支持逐步扩展的模型：
-- one_time：一次性费用。
-- recurring：按周期固定收费。
-- usage_based：按实际使用量收费。
-- tiered：按阶梯/区间计价。
-- volume：按数量区间计价。
-- package：套餐固定价，内部可含多个计费项。
-- custom_quote：需供应商单独报价。
+统一计费模型采用小核心：第一版标准化 one_time（一次性）、recurring（周期固定）和 usage_based（按量）三种模型；复杂阶梯价、折扣、套餐和区域组合价由供应商报价工作流计算，核心只校验和保存标准化 Quote。无法准确归一化时使用 custom_quote，不猜测、不伪造月价。
 
-PriceComponent 需说明计价维度、单价、单位、周期、最低消费、免费额度、阶梯规则和是否预估。第一版可只实现 one_time、recurring、usage_based 的基础子集；未实现的模型必须显式标记 UNSUPPORTED，不得用固定月价近似。
-
-计费周期使用明确结构（单位 + 数量），避免只用字符串 "monthly"；可提供 day/week/month/year 等标准周期，特殊周期使用版本化扩展。
+完整字段、单位、比较、预算和 YAML 约定见 [PRICING_MODEL.md](PRICING_MODEL.md)。不要在核心增加通用定价 DSL 或公式解释器。
 
 ## 7. Order 与 OrderLine
 
