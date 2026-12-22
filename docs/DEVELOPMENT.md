@@ -47,13 +47,13 @@
 - [ ] Sui MCP 跨仓库适配协作。
 - [ ] AI 配置生成后的校验和人工审核流程。
 
-## 建议下一步
+## 下一步实现顺序
 
-1. 冻结 HTTP API v1 设计基线；实现中只处理阻断性问题，不再反复扩展设计范围。
-2. 评审 [DOMAIN_MODEL.md](DOMAIN_MODEL.md)、[CAPABILITY_SYSTEM.md](CAPABILITY_SYSTEM.md) 与 [PRICING_MODEL.md](PRICING_MODEL.md)，确定核心交易模型、能力发布规则和第一版计费子集。
-3. 将 compute.virtual-machine、network.ip-address、storage.object-storage 三类虚构商品放进同一目录/报价/订单契约中验证；它们是测试数据，不是三套系统。
-4. 定稿工作流 DSL、Provider YAML Schema 和统一 HTTP Runtime 的最小步骤集。
-5. 从最小领域对象与应用服务开始，逐步打通统一 HTTP API、fake provider、通用供应商 HTTP Runtime 和测试。
+1. 先实现最小领域值对象：Money、Quantity、Quote；不扩展成计费引擎。
+2. 实现一组最小应用用例：查询商品/Offer、获取报价。
+3. 用一个 fake provider 打通同一套应用服务与 HTTP API。
+4. 再根据真实供应商 API 需求实现 YAML 加载和通用 HTTP Runtime。
+5. 每完成一个纵向切片就补测试、更新进度；没有真实需求的能力暂不实现。
 
 ## 待评审风险
 
