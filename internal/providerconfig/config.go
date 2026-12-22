@@ -33,11 +33,11 @@ func (d *Duration) UnmarshalYAML(node *yaml.Node) error {
 }
 
 type Config struct {
-	SchemaVersion string               `yaml:"schema_version"`
-	Provider Provider                  `yaml:"provider"`
-	API API                            `yaml:"api"`
-	AuthProfiles map[string]Auth       `yaml:"auth_profiles,omitempty"`
-	Operations map[string]Operation   `yaml:"operations"`
+	SchemaVersion string `yaml:"schema_version"`
+	Provider Provider `yaml:"provider"`
+	API API `yaml:"api"`
+	AuthProfiles map[string]Auth `yaml:"auth_profiles,omitempty"`
+	Operations map[string]Operation `yaml:"operations"`
 }
 
 type Provider struct {
@@ -55,7 +55,12 @@ type API struct {
 
 type Auth struct {
 	Type string `yaml:"type"`
-	TokenEnv string `yaml:"token_env"`
+	TokenEnv string `yaml:"token_env,omitempty"`
+	KeyEnv string `yaml:"key_env,omitempty"`
+	KeyLocation string `yaml:"key_location,omitempty"`
+	KeyName string `yaml:"key_name,omitempty"`
+	UsernameEnv string `yaml:"username_env,omitempty"`
+	PasswordEnv string `yaml:"password_env,omitempty"`
 }
 
 type Operation struct {
@@ -67,6 +72,9 @@ type Operation struct {
 	SuccessStatus []int `yaml:"success_status,omitempty"`
 	DefinitiveFailureStatus []int `yaml:"definitive_failure_status,omitempty"`
 	MaxResponseBytes int64 `yaml:"max_response_bytes,omitempty"`
+	RequestFormat string `yaml:"request_format,omitempty"`
+	ResponseFormat string `yaml:"response_format,omitempty"`
+	XMLRoot string `yaml:"xml_root,omitempty"`
 	QueryParameter string `yaml:"query_parameter,omitempty"`
 	QueryMapping map[string]string `yaml:"query_mapping,omitempty"`
 	RequestMapping map[string]string `yaml:"request_mapping,omitempty"`
@@ -113,7 +121,20 @@ func (c Config) Validate() error {
 	}
 	if _,ok:=allowed[strings.ToLower(base.Hostname())]; !ok { return errors.New("api.base_url host must appear in api.allowed_hosts") }
 	for name,auth:=range c.AuthProfiles {
-		if !idPattern.MatchString(name) || auth.Type!="bearer_env" || strings.TrimSpace(auth.TokenEnv)=="" { return fmt.Errorf("auth profile %q must use bearer_env and specify token_env",name) }
+		if !idPattern.MatchString(name) { return fmt.Errorf("invalid auth profile name %q",name) }
+		switch auth.Type {
+		case "bearer_env":
+			if strings.TrimSpace(auth.TokenEnv)=="" { return fmt.Errorf("auth profile %q: token_env is required",name) }
+		case "api_key_env":
+			if strings.TrimSpace(auth.KeyEnv)=="" || strings.TrimSpace(auth.KeyName)=="" { return fmt.Errorf("auth profile %q: key_env and key_name are required",name) }
+			if auth.KeyLocation!="header" && auth.KeyLocation!="query" && auth.KeyLocation!="form" { return fmt.Errorf("auth profile %q: key_location must be header, query, or form",name) }
+			if auth.KeyLocation=="header" && !validHeaderName(auth.KeyName) { return fmt.Errorf("auth profile %q: invalid API key header name",name) }
+			if auth.KeyLocation!="header" && !validParameterName(auth.KeyName) { return fmt.Errorf("auth profile %q: invalid API key parameter name",name) }
+		case "basic_env":
+			if strings.TrimSpace(auth.UsernameEnv)=="" || strings.TrimSpace(auth.PasswordEnv)=="" { return fmt.Errorf("auth profile %q: username_env and password_env are required",name) }
+		default:
+			return fmt.Errorf("auth profile %q: unsupported auth type %q",name,auth.Type)
+		}
 	}
 	if len(c.Operations)==0 { return errors.New("at least one operation is required") }
 	for name,op:=range c.Operations {
@@ -130,6 +151,10 @@ func (c Config) Validate() error {
 		if op.Timeout<0 || time.Duration(op.Timeout)>time.Duration(c.API.Timeout) { return fmt.Errorf("operation %s: timeout exceeds API timeout",name) }
 		if op.MaxResponseBytes<0 || op.MaxResponseBytes>16<<20 { return fmt.Errorf("operation %s: max_response_bytes must be <= 16 MiB",name) }
 		if op.AuthProfile!="" { if _,ok:=c.AuthProfiles[op.AuthProfile]; !ok { return fmt.Errorf("operation %s: unknown auth_profile",name) } }
+		if op.RequestFormat!="" && op.RequestFormat!="json" && op.RequestFormat!="form" && op.RequestFormat!="xml" { return fmt.Errorf("operation %s: unsupported request_format",name) }
+		if op.ResponseFormat!="" && op.ResponseFormat!="json" && op.ResponseFormat!="xml" { return fmt.Errorf("operation %s: unsupported response_format",name) }
+		if op.XMLRoot!="" && !validXMLRoot(op.XMLRoot) { return fmt.Errorf("operation %s: invalid xml_root",name) }
+		if op.XMLRoot!="" && op.RequestFormat!="xml" { return fmt.Errorf("operation %s: xml_root requires request_format xml",name) }
 		if op.QueryParameter!="" && (op.Effect!="read" || strings.TrimSpace(op.QueryParameter)!=op.QueryParameter) { return fmt.Errorf("operation %s: query_parameter is allowed only for read operations",name) }
 		if op.QueryParameter!="" && len(op.QueryMapping)>0 { return fmt.Errorf("operation %s: use query_parameter or query_mapping, not both",name) }
 		if len(op.QueryMapping)>0 && len(op.RequestMapping)>0 { return fmt.Errorf("operation %s: use query_mapping or request_mapping, not both",name) }
@@ -143,6 +168,10 @@ func (c Config) Validate() error {
 		for target:=range op.ResponseItemDefaults { if !validFieldPath(target) { return fmt.Errorf("operation %s: invalid response_item_defaults path",name) } }
 		if op.ResponseCollectionPath!="" && (!validFieldPath(op.ResponseCollectionPath) || len(op.ResponseItemMapping)==0) { return fmt.Errorf("operation %s: response_collection_path requires a valid response_item_mapping",name) }
 		if op.ResponseCollectionPath=="" && len(op.ResponseItemMapping)>0 { return fmt.Errorf("operation %s: response_item_mapping requires response_collection_path",name) }
+		if op.AuthProfile!="" {
+			auth:=c.AuthProfiles[op.AuthProfile]
+			if auth.Type=="api_key_env" && auth.KeyLocation=="form" && (op.RequestFormat!="form" || op.Effect=="read") { return fmt.Errorf("operation %s: form API key requires a non-read operation with request_format form",name) }
+		}
 		seen:=map[int]struct{}{}
 		for _,status:=range op.SuccessStatus { if status<200 || status>299 { return fmt.Errorf("operation %s: invalid success status",name) }; seen[status]=struct{}{} }
 		for _,status:=range op.DefinitiveFailureStatus { if status<400 || status>499 { return fmt.Errorf("operation %s: definitive failure status must be 4xx",name) }; if _,ok:=seen[status]; ok { return fmt.Errorf("operation %s: status appears in multiple classes",name) }; seen[status]=struct{}{} }
@@ -169,5 +198,22 @@ func isLoopbackHost(host string) bool {
 func validFieldPath(value string) bool {
 	if value=="" || strings.HasPrefix(value,".") || strings.HasSuffix(value,".") || strings.Contains(value,"..") { return false }
 	for _,r:=range value { if !(r>='a'&&r<='z') && !(r>='A'&&r<='Z') && !(r>='0'&&r<='9') && r!='_' && r!='-' && r!='.' { return false } }
+	return true
+}
+
+func validParameterName(value string) bool {
+	if strings.TrimSpace(value)=="" || strings.ContainsAny(value,"&=?#\r\n") { return false }
+	return true
+}
+
+func validHeaderName(value string) bool {
+	if value=="" { return false }
+	for _,r:=range value { if !(r>='a'&&r<='z') && !(r>='A'&&r<='Z') && !(r>='0'&&r<='9') && !strings.ContainsRune("!#$%&'*+-.^_`|~",r) { return false } }
+	return true
+}
+
+func validXMLRoot(value string) bool {
+	if value=="" { return false }
+	for i,r:=range value { if !(r=='_' || r>='A'&&r<='Z' || r>='a'&&r<='z' || i>0&&(r>='0'&&r<='9'||r=='-'||r=='.')) { return false } }
 	return true
 }

@@ -2,7 +2,7 @@
 
 一个按需执行、配置驱动的通用自动采购工具。所有商品类别共用统一业务入口、Provider Runtime、订单与资源生命周期模型。
 
-> **当前状态：** 采购/续费核心、SQLite 幂等、协议无关 Tool Handler、CLI 和 Provider HTTP Runtime V1 已实现。V1 仅支持受限 JSON 映射与 Bearer 认证，不能宣称任意供应商均可仅靠 YAML 接入。当前正在进行 Provider Runtime V2 升级；设计见 [Runtime V2 架构方案](docs/PROVIDER_RUNTIME_V2.md)。
+> **当前状态：** 采购/续费核心、SQLite 幂等、协议无关 Tool Handler、CLI 已实现。Provider Runtime V2 第一批基础能力已加入代码：JSON / Form / XML 请求编码、JSON / XML 响应解码，以及 Bearer、Basic、API Key（Header / Query / Form）认证。路径参数模板、完整 Header/Body 字段模板、CEL 和 Workflow DAG 尚未实现；请以 [开发进度](docs/DEVELOPMENT.md) 为准。
 
 ## 设计原则
 

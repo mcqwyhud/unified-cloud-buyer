@@ -17,7 +17,17 @@
 - [x] 协议无关 Tool Handler 与按需 CLI。
 - [x] Makefile / install.sh 安装二进制和 config/。
 
-## Runtime V2 设计已确定，尚未实现
+## Runtime V2 实施进度
+
+### 第一批：HTTP Codec 与认证（代码已提交，等待 CI 验证）
+
+- [x] JSON / Form / XML 请求体编码器（Form 支持嵌套点路径与标量数组；XML 为受限结构化编码）。
+- [x] JSON / XML 响应解码为统一 JSON 数据结构；XML 禁止 DTD / Directive，并限制深度和节点数量。
+- [x] Bearer、Basic、API Key（Header / Query / Form）环境变量认证。
+- [x] 请求体 2 MiB 硬限制；响应体沿用每操作上限。
+- [x] API Key Query 认证的传输错误脱敏，避免错误信息泄漏完整 URL。
+
+### 尚未实现的 V2 能力
 
 设计文档：[PROVIDER_RUNTIME_V2.md](PROVIDER_RUNTIME_V2.md)。
 

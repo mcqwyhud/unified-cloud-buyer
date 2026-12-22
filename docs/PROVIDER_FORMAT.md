@@ -1,6 +1,6 @@
 # 供应商定义格式（提案）
 
-> 已实现 provider.yaml 严格加载、products.yaml 能力映射校验、统一 HTTP Runtime、Provider Adapter 和受限 JSON 字段映射。完整控制流 Workflow DSL、分页和异步轮询尚未实现。示例配置不可用于真实采购。
+> 已实现 provider.yaml 严格加载、products.yaml 能力映射校验、统一 HTTP Runtime、Provider Adapter、JSON/Form/XML 基础编解码，以及 Bearer/Basic/API Key 环境变量认证。完整控制流 Workflow DSL、动态 Path/Header 字段模板、CEL、分页和异步轮询尚未实现。示例配置不可用于真实采购。
 
 ## 1. 核心原则
 
@@ -85,7 +85,7 @@ operations:
 - `api.base_url` 必须为绝对 HTTPS URL；仅 loopback 测试地址允许 HTTP。
 - `allowed_hosts` 必须显式包含 API 主机名；不允许 URL 中嵌入用户名/密码。
 - timeout 使用 Go duration 字符串，API 总超时最多 2 分钟。
-- 首版认证只支持从环境变量读取 Bearer Token；YAML 不得存放密钥。
+- 认证 Secret 只能从环境变量读取；当前支持 Bearer、Basic、API Key（Header / Query / Form）。YAML 不得存放密钥。Query API Key 仅用于供应商强制要求的场景，运行时会对传输错误脱敏。
 - operation 的 effect 为 read/write/destructive；read 只允许 GET，write 只允许 POST/PUT/PATCH，destructive 只允许 DELETE/POST。
 - path 必须是规范化的相对 API 路径，拒绝绝对 URL、路径穿越、反斜杠和 query/fragment。
 - write/destructive 默认 2xx 为成功；只有显式列出的 4xx 才可认定为确定拒绝。其他非成功状态、传输错误、超时和响应解析不确定均归为 RESULT_UNKNOWN。
@@ -98,6 +98,9 @@ operations:
 
 Operation 可声明以下可选映射。请求源对象包含 `request`、`offer`、`resource` 等标准对象；采购请求中的供应商专用下单参数位于 `request.parameters`，不得与用于筛选商品的 `request.requirements` 混淆：
 
+- `request_format`：请求体编码格式，可选 `json`（默认）、`form`、`xml`。Form 将嵌套对象编码为点分隔字段，标量数组编码为重复字段；不支持对象数组。XML 使用受限对象结构和 `xml_root` 根节点，不支持任意 XML 模板或脚本。
+- `response_format`：响应解码格式，可选 `json`（默认）或 `xml`。XML 会转换为统一 JSON 数据树；属性映射为 `@属性名`，混合文本映射为 `#text`，重复子元素映射为数组。DTD / Directive 被拒绝。
+- `xml_root`：请求格式为 XML 时可选的根元素名。
 - `query_mapping`：GET 查询参数名到输入点路径的映射，例如 `region: request.requirements.region`。
 - `request_mapping`：JSON 请求体目标字段到输入点路径的映射，例如 `sku: offer.product_id`。
 - `response_mapping`：统一输出字段到供应商响应点路径的映射。
