@@ -1,0 +1,17 @@
+effect: write
+method: POST
+path: /v1/openApi/openApiStaticPurchaseNewIp
+request_format: json
+body_file: workflows/templates/purchase.json
+response_mapping:
+  id: data.results.order_no
+  provider_order_id: data.results.order_no
+response_defaults:
+  status: accepted
+auth_profile: main
+success_status: [200]
+definitive_failure_status: [400, 401, 403, 404, 409, 422]
+success_response:
+  path: code
+  equals: "200"
+max_response_bytes: 4194304
