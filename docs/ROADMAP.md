@@ -17,6 +17,7 @@
 - [ ] 评审并定稿工作流 DSL 的步骤、变量作用域、HTTP 输出契约和错误语义。
 - [ ] 评审 `WORKFLOW_CONTRACT.md` 中的首版限制，尤其是只读 GET、5xx unknown 和控制流静态分析规则。
 - [ ] 定稿统一商品和资源模型。
+- [x] 明确统一云商作为 MCP Client 接入现有 Sui MCP，复用其 Master 管理和工具发现能力。
 
 ## 阶段 1：配置基础设施
 
@@ -75,17 +76,18 @@
 - [ ] 人工审核后纳入正式供应商目录。
 - [ ] 将接入经验沉淀为 AI Provider Builder 参考规范。
 
-## 阶段 6：MCP 与其他扩展入口
+## 阶段 6：Sui MCP Client 接入
 
-**目标：** 在核心应用服务稳定后，增加受控的 MCP 双向接入。
+**目标：** 复用组织已有 Sui MCP 的 Master 管理和 MCP Tools，不在统一云商重复造轮子。
 
-- [x] 建立 MCP Client/Server 架构与安全设计提案。
-- [ ] 评审 MCP 双向接入范围、传输方式和权限模型。
-- [ ] 实现 MCP Client 的 stdio/Streamable HTTP 连接、工具发现和只读白名单。
-- [ ] 实现外部 MCP tool 到统一能力模型的显式映射。
-- [ ] 实现 MCP Server stdio 只读工具。
-- [ ] 完成采购确认、幂等和 unknown 对账测试后，再评估开放 order_create。
-- [ ] 评估远程 MCP Server 的认证、授权和部署安全。
+- [x] 阅读并确认 `mcqwyhud/sui-mcp` 的现有职责和 STDIO 接入方式。
+- [x] 明确统一云商只实现 MCP Client，不实现 MCP Server。
+- [ ] 实现 MCP STDIO 子进程生命周期管理和协议握手。
+- [ ] 实现 Sui MCP 连接配置、健康诊断和工具发现。
+- [ ] 实现工具白名单、Schema 校验和能力清单。
+- [ ] 根据真实 Master 工具清单建立显式业务映射。
+- [ ] 完成模拟 MCP Server 和测试 Master 契约测试。
+- [ ] 对有副作用工具完成确认、幂等和 unknown 对账验证后，再决定是否接入。
 
 ## 阶段 7：其他扩展能力
 
