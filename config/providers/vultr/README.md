@@ -1,10 +1,16 @@
 # Vultr Provider
 
-凭证通过环境变量注入，不写入 YAML：
+凭证保存在仓库根目录的 config/credentials.yaml，不写入 provider.yaml，也不提交真实密钥：
 
-\`\`\`sh
-export VULTR_API_KEY="your-vultr-api-key"
-\`\`\`
+```yaml
+schema_version: "1"
+providers:
+  vultr:
+    main:
+      token: "your-vultr-api-key"
+```
+
+config/credentials.yaml 已加入 .gitignore。程序不从环境变量读取 API 凭证。
 
 ## 配置文件
 
