@@ -47,6 +47,7 @@
 - 每个步骤的 `id` 在同一工作流内唯一。
 - `start` 必须引用一个存在的步骤。
 - `on_success` 和 `on_failure` 只能引用存在的步骤 ID，或使用明确的终止标记。
+- 对 `operation: write|destructive` 的 HTTP 步骤，必须单独声明 `on_unknown`，用于处理请求可能已被供应商接收但客户端无法确认的结果。
 - 条件步骤通过有序分支选择下一步骤。
 - `return` 和 `fail` 是终止步骤。
 - 不允许隐式 fall-through。
@@ -92,12 +93,13 @@
 
 | 类型 | 职责 | 主要配置 | 输出 |
 |---|---|---|---|
-| http_request | 调用供应商相对路径 API | method、path、query、headers、body_expr、timeout | status、body 及允许保留的响应头 |
+| http_request | 调用供应商相对路径 API | operation、method、path、query、headers、body_expr、auth_profile、pagination、timeout | status、body 及允许保留的响应头 |
 | transform | 将已有数据转换为新结构 | output_expr | 标准化数据 |
 | condition | 根据布尔表达式选择分支 | branches、default | 分支结果 |
 | validate | 对数据执行声明式约束检查 | assertions | 校验结果或失败 |
 | return | 返回工作流结果 | output_expr | 最终结果 |
 | fail | 以类型化错误结束 | code、message | 失败结果 |
+| return_unknown | 返回无法确认的副作用结果 | code、message、correlation_id_expr（可选） | 未知结果，禁止自动重试 |
 
 第一版暂不开放通用 `loop`、任意 `retry` 和任意 `delay`。轮询和安全重试应在明确其次数、总时长、可重试错误与副作用语义后，通过专用受限能力加入。
 
@@ -118,7 +120,10 @@ HTTP 请求必须遵循以下约束：
 - 只将明确允许的响应头放入步骤输出，不保留认证相关头。
 - 错误响应也必须遵循响应体上限和脱敏规则。
 - 默认不自动重试。只有被运行时明确认定为安全的只读操作，才可使用受限重试策略。
-- 创建订单等有副作用的请求不得由通用 HTTP 步骤自动重试。
+- 每个 HTTP 请求必须声明 `operation: read|write|destructive`。
+- 只有 `operation: read` 可启用分页和认证失败后的有限重放。
+- `write` 和 `destructive` 请求不得由通用 HTTP 步骤自动重试或重放。
+- `write` 和 `destructive` 请求必须定义 `on_unknown`；传输中断、超时等无法证明请求未生效的情况必须走该路径。
 
 认证信息由运行时的认证配置注入，不允许在工作流表达式中读取 Secret。认证 profile、Token 生命周期和认证失败重放规则见[认证、分页与异步订单设计提案](AUTH_PAGINATION_ORDERS.md)。
 
@@ -155,7 +160,7 @@ HTTP 请求可通过 `request.pagination` 启用受限分页。分页由运行�
 - 解码错误：响应格式不符合预期。
 - 结果未知：副作用请求可能已被供应商接收，但客户端无法确认结果。
 
-`on_failure` 只负责将可处理的步骤错误路由到后续步骤，不得抹除原始错误类别。结果未知必须作为独立状态传递，不能被普通失败分支转换为可安全重试。
+`on_failure` 只负责将可处理的步骤错误路由到后续步骤，不得抹除原始错误类别。结果未知必须作为独立状态传递，不能被普通失败分支转换为可安全重试。副作用请求的 `on_unknown` 不能与 `on_failure` 指向同一路径，且必须最终进入 `return_unknown` 或调用方明确支持的未知状态处理路径。
 
 ## 10. 工作流输入输出契约
 
