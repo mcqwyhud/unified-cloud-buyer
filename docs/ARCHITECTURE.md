@@ -6,7 +6,7 @@
 
 ## 共享业务层
 
-\`\`\`text
+```text
 Go SDK / CLI / 外部协议适配器
               |
        Tool Handler（可选）
@@ -20,13 +20,13 @@ Go SDK / CLI / 外部协议适配器
        HTTP Adapter + Runtime
               |
         Provider APIs
-\`\`\`
+```
 
 SDK、CLI 和协议无关 Tool Handler 复用同一业务服务。本项目不实现 MCP 协议。
 
 ## 配置驱动供应商
 
-\`\`\`text
+```text
 config/\n├── credentials.yaml             # 本地凭证，Git 忽略\n├── credentials.example.yaml\n└── providers/<provider-id>/
 ├── provider.yaml
 ├── products.yaml                 # 可选
@@ -37,7 +37,7 @@ config/\n├── credentials.yaml             # 本地凭证，Git 忽略\n├
     ├── renew.yaml                # 可选
     ├── release.yaml              # 可选
     └── templates/*.json
-\`\`\`
+```
 
 - provider.yaml：供应商身份、API 基础设置和凭证引用；真实凭证由 config/credentials.yaml 提供。
 - products.yaml：可选的静态 SKU / Capability 映射。
