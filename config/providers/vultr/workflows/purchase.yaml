@@ -1,0 +1,12 @@
+effect: write
+method: POST
+path: /instances
+body_file: workflows/templates/purchase.json
+response_mapping:
+  id: instance.id
+  provider_order_id: instance.id
+response_defaults:
+  status: provisioning
+success_status: [200, 201, 202]
+definitive_failure_status: [400, 401, 403, 404, 409, 422]
+auth_profile: main

@@ -1,30 +1,62 @@
 package providerconfig
 
 import (
-	"fmt"
-	"os"
-	"path/filepath"
-	"sort"
+    "fmt"
+	"encoding/json"
+    "os"
+    "path/filepath"
+    "sort"
+    "strings"
+
+    "gopkg.in/yaml.v3"
 )
 
-// LoadDirectory loads each providers/<id>/provider.yaml in deterministic order.
+// LoadDirectory loads provider metadata and discovers one workflow YAML per
+// supported operation. Missing workflow files mean the operation is unsupported.
 func LoadDirectory(configDir string) ([]Config, error) {
-	root:=filepath.Join(configDir,"providers")
-	entries,err:=os.ReadDir(root)
-	if err!=nil { return nil,fmt.Errorf("read provider directory: %w",err) }
-	configs:=make([]Config,0,len(entries))
-	for _,entry:=range entries {
-		if !entry.IsDir() { continue }
-		filename:=filepath.Join(root,entry.Name(),"provider.yaml")
-		if _,err:=os.Stat(filename); err!=nil {
-			if os.IsNotExist(err) { continue }
-			return nil,err
-		}
-		cfg,err:=LoadFile(filename)
-		if err!=nil { return nil,fmt.Errorf("load provider %s: %w",entry.Name(),err) }
-		if cfg.Provider.ID!=entry.Name() { return nil,fmt.Errorf("provider directory %q does not match provider.id %q",entry.Name(),cfg.Provider.ID) }
-		configs=append(configs,cfg)
-	}
-	sort.Slice(configs,func(i,j int)bool{return configs[i].Provider.ID<configs[j].Provider.ID})
-	return configs,nil
+    root := filepath.Join(configDir, "providers")
+    entries, err := os.ReadDir(root)
+    if err != nil { return nil, fmt.Errorf("read provider directory: %w", err) }
+    configs := make([]Config, 0, len(entries))
+    for _, entry := range entries {
+        if !entry.IsDir() { continue }
+        providerDir := filepath.Join(root, entry.Name())
+        filename := filepath.Join(providerDir, "provider.yaml")
+        if _, err := os.Stat(filename); err != nil {
+            if os.IsNotExist(err) { continue }
+            return nil, err
+        }
+        cfg, err := LoadFile(filename)
+        if err != nil { return nil, fmt.Errorf("load provider %s: %w", entry.Name(), err) }
+        if cfg.Provider.ID != entry.Name() { return nil, fmt.Errorf("provider directory %q does not match provider.id %q", entry.Name(), cfg.Provider.ID) }
+        cfg.ProviderDir = providerDir
+        workflowsDir := filepath.Join(providerDir, "workflows")
+        workflows, err := os.ReadDir(workflowsDir)
+        if err != nil && !os.IsNotExist(err) { return nil, fmt.Errorf("read workflows for %s: %w", entry.Name(), err) }
+        for _, workflow := range workflows {
+            if workflow.IsDir() || !strings.HasSuffix(workflow.Name(), ".yaml") { continue }
+            name := strings.TrimSuffix(workflow.Name(), ".yaml")
+            if !operationPattern.MatchString(name) { return nil, fmt.Errorf("provider %s: invalid workflow filename %q", entry.Name(), workflow.Name()) }
+            if _, exists := cfg.Operations[name]; exists { return nil, fmt.Errorf("provider %s: duplicate operation %q", entry.Name(), name) }
+            data, err := os.ReadFile(filepath.Join(workflowsDir, workflow.Name()))
+            if err != nil { return nil, err }
+            decoder := yaml.NewDecoder(strings.NewReader(string(data)))
+            decoder.KnownFields(true)
+            var operation Operation
+            if err := decoder.Decode(&operation); err != nil { return nil, fmt.Errorf("provider %s workflow %s: %w", entry.Name(), name, err) }
+            cfg.Operations[name] = operation
+        }
+        if len(cfg.Operations) == 0 { return nil, fmt.Errorf("provider %s has no workflow files", entry.Name()) }
+        if err := cfg.Validate(); err != nil { return nil, fmt.Errorf("validate provider %s workflows: %w", entry.Name(), err) }
+        for name, operation := range cfg.Operations {
+            if operation.BodyFile == "" { continue }
+            bodyPath := filepath.Join(providerDir, filepath.Clean(operation.BodyFile))
+            body, err := os.ReadFile(bodyPath)
+            if err != nil { return nil, fmt.Errorf("provider %s workflow %s body_file: %w", entry.Name(), name, err) }
+            if !json.Valid(body) { return nil, fmt.Errorf("provider %s workflow %s body_file is not valid JSON", entry.Name(), name) }
+        }
+        configs = append(configs, cfg)
+    }
+    sort.Slice(configs, func(i,j int) bool { return configs[i].Provider.ID < configs[j].Provider.ID })
+    return configs, nil
 }

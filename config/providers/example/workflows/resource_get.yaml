@@ -1,0 +1,14 @@
+effect: read
+method: GET
+path: /v1/resources
+query_mapping:
+  resource_id: resource_id
+response_mapping:
+  id: id
+  provider_id: provider_id
+  category: category
+  status: status
+  expires_at: expires_at
+  renewable: renewable
+  attributes: attributes
+auth_profile: main

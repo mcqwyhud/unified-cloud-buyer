@@ -1,0 +1,7 @@
+{
+  "product_id": "{{offer.product_id}}",
+  "quantity": "{{request.quantity}}",
+  "requirements": "{{request.requirements}}",
+  "metadata": "{{request.parameters.metadata?}}",
+  "callback_url": "{{request.parameters.callback_url?}}"
+}

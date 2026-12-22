@@ -28,7 +28,7 @@ func (p *Provider) Release(ctx context.Context, request purchase.ReleaseRequest,
 	var payload any
 	var err error
 	if len(operation.RequestMapping) > 0 || len(operation.OptionalRequestMapping) > 0 {
-		payload, err = requestPayload(operation, source)
+		payload, err = requestPayloadWithConfig(p.config, operation, source)
 		if err != nil { return purchase.Release{}, err }
 	}
 	query, err := queryParameters(operation, source); if err != nil { return purchase.Release{}, err }

@@ -1,0 +1,25 @@
+effect: read
+method: GET
+path: /instances/{instance_id}
+path_parameters:
+  instance_id: resource_id
+response_mapping:
+  id: instance.id
+  status: instance.status
+  attributes.os: instance.os
+  attributes.ram: instance.ram
+  attributes.disk: instance.disk
+  attributes.vcpu_count: instance.vcpu_count
+  attributes.region: instance.region
+  attributes.plan: instance.plan
+  attributes.main_ip: instance.main_ip
+  attributes.v6_main_ip: instance.v6_main_ip
+  attributes.os_id: instance.os_id
+  attributes.label: instance.label
+  attributes.tag: instance.tag
+  attributes.date_created: instance.date_created
+response_defaults:
+  provider_id: vultr
+  category: compute.virtual-machine
+  renewable: false
+auth_profile: main

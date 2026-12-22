@@ -1,0 +1,4 @@
+{
+  "resource_id": "{{resource.id}}",
+  "period": "{{request.period}}"
+}

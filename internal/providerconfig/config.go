@@ -7,6 +7,7 @@ import (
 	"net"
 	"net/url"
 	"os"
+	"path/filepath"
 	"path"
 	"regexp"
 	"strings"
@@ -33,6 +34,7 @@ func (d *Duration) UnmarshalYAML(node *yaml.Node) error {
 }
 
 type Config struct {
+	ProviderDir string `yaml:"-"`
 	SchemaVersion string `yaml:"schema_version"`
 	Provider Provider `yaml:"provider"`
 	API API `yaml:"api"`
@@ -81,6 +83,7 @@ type Operation struct {
 	QueryMapping map[string]string `yaml:"query_mapping,omitempty"`
 	RequestMapping map[string]string `yaml:"request_mapping,omitempty"`
 	OptionalRequestMapping map[string]string `yaml:"optional_request_mapping,omitempty"`
+	BodyFile string `yaml:"body_file,omitempty"`
 	ResponseMapping map[string]string `yaml:"response_mapping,omitempty"`
 	ResponseDefaults map[string]any `yaml:"response_defaults,omitempty"`
 	ResponseCollectionPath string `yaml:"response_collection_path,omitempty"`
@@ -139,7 +142,7 @@ func (c Config) Validate() error {
 			return fmt.Errorf("auth profile %q: unsupported auth type %q",name,auth.Type)
 		}
 	}
-	if len(c.Operations)==0 { return errors.New("at least one operation is required") }
+	
 	for name,op:=range c.Operations {
 		if !operationPattern.MatchString(name) { return fmt.Errorf("invalid operation name %q",name) }
 		if op.Effect!="read" && op.Effect!="write" && op.Effect!="destructive" { return fmt.Errorf("operation %s: invalid effect",name) }
@@ -151,6 +154,7 @@ func (c Config) Validate() error {
 		case "destructive": if method!="DELETE" && method!="POST" { return fmt.Errorf("operation %s: destructive requires DELETE or POST",name) }
 		}
 		if err:=validatePath(op.Path); err!=nil { return fmt.Errorf("operation %s: %w",name,err) }
+		if op.BodyFile!="" { clean:=filepath.Clean(op.BodyFile); if filepath.IsAbs(clean) || clean=="." || clean==".." || strings.HasPrefix(clean,".."+string(filepath.Separator)) { return fmt.Errorf("operation %s: body_file must stay inside provider directory",name) } }
 		if err:=validatePathParameters(op.Path, op.PathParameters); err!=nil { return fmt.Errorf("operation %s: %w",name,err) }
 		for header,source:=range op.HeaderMapping { if !validHeaderName(header) || !validFieldPath(source) { return fmt.Errorf("operation %s: invalid header_mapping",name) } }
 		if op.Timeout<0 || time.Duration(op.Timeout)>time.Duration(c.API.Timeout) { return fmt.Errorf("operation %s: timeout exceeds API timeout",name) }

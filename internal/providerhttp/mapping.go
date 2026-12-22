@@ -5,13 +5,28 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 
 	"github.com/mcqwyhud/unified-cloud-buyer/internal/providerconfig"
 )
 
-func requestPayload(operation providerconfig.Operation, source any)(any,error) {
+func requestPayloadWithConfig(config providerconfig.Config, operation providerconfig.Operation, source any)(any,error) {
+    if operation.BodyFile != "" {
+        if config.ProviderDir == "" { return nil, errors.New("provider directory is unavailable for body template") }
+        filename := filepath.Join(config.ProviderDir, filepath.Clean(operation.BodyFile))
+        raw, err := os.ReadFile(filename)
+        if err != nil { return nil, fmt.Errorf("read request body template: %w", err) }
+        var template any
+        if err := json.Unmarshal(raw, &template); err != nil { return nil, fmt.Errorf("decode request body template %s: %w", operation.BodyFile, err) }
+        encoded, err := json.Marshal(source); if err != nil { return nil, err }
+        var decoded any
+        if err := json.Unmarshal(encoded, &decoded); err != nil { return nil, err }
+        return renderTemplateValue(template, decoded, false)
+    }
 	if len(operation.RequestMapping)==0 && len(operation.OptionalRequestMapping)==0 { return source,nil }
 	var decoded any
 	encoded,err:=json.Marshal(source); if err!=nil{return nil,err}
@@ -26,6 +41,61 @@ func requestPayload(operation providerconfig.Operation, source any)(any,error) {
 		if err:=setPath(result,target,value); err!=nil{return nil,err}
 	}
 	return result,nil
+}
+
+
+func requestPayload(operation providerconfig.Operation, source any) (any, error) { return requestPayloadWithConfig(providerconfig.Config{}, operation, source) }
+
+
+var placeholderPattern = regexp.MustCompile("^\\{\\{([a-zA-Z0-9_.-]+)(\\?)?\\}\\}$")
+var embeddedPlaceholderPattern = regexp.MustCompile("\\{\\{([a-zA-Z0-9_.-]+)\\}\\}")
+
+// renderTemplateValue resolves JSON placeholders without evaluating code.
+func renderTemplateValue(value any, source any, inArray bool) (any, error) {
+    switch typed := value.(type) {
+    case string:
+        if match := placeholderPattern.FindStringSubmatch(typed); match != nil {
+            resolved, ok := getPath(source, match[1])
+            if !ok {
+                if match[2] == "?" && !inArray { return nil, nil }
+                return nil, fmt.Errorf("request template value %q is missing", match[1])
+            }
+            return resolved, nil
+        }
+        unresolved := false
+        result := embeddedPlaceholderPattern.ReplaceAllStringFunc(typed, func(token string) string {
+            match := embeddedPlaceholderPattern.FindStringSubmatch(token)
+            resolved, ok := getPath(source, match[1])
+            if !ok { unresolved = true; return token }
+            if text, ok := resolved.(string); ok { return text }
+            encoded, _ := json.Marshal(resolved)
+            return string(encoded)
+        })
+        if unresolved { return nil, fmt.Errorf("request template contains an unresolved placeholder: %s", result) }
+        return result, nil
+    case map[string]any:
+        output := make(map[string]any, len(typed))
+        for key, child := range typed {
+            rendered, err := renderTemplateValue(child, source, false)
+            if err != nil { return nil, fmt.Errorf("template field %s: %w", key, err) }
+            if rendered == nil {
+                if text, ok := child.(string); ok && placeholderPattern.MatchString(text) && strings.HasSuffix(text, "?") { continue }
+            }
+            output[key] = rendered
+        }
+        return output, nil
+    case []any:
+        output := make([]any, 0, len(typed))
+        for _, child := range typed {
+            rendered, err := renderTemplateValue(child, source, true)
+            if err != nil { return nil, err }
+            if rendered == nil { return nil, errors.New("optional placeholders are not allowed in arrays") }
+            output = append(output, rendered)
+        }
+        return output, nil
+    default:
+        return value, nil
+    }
 }
 
 func responsePayload(operation providerconfig.Operation, raw []byte, collection bool)([]byte,error) {

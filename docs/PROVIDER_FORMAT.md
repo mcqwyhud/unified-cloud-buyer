@@ -1,16 +1,35 @@
-# 供应商配置格式（当前版本）
+# 供应商配置格式
 
-本文档描述当前加载器与 HTTP Adapter 实际支持的 provider.yaml 格式。所有 YAML 必须放在 `config/` 目录中。未知字段会被拒绝。
+所有供应商 YAML 和请求体模板统一放在 config/providers/<provider-id>/。一个供应商目录由基础信息、可选商品目录和若干操作工作流组成。
 
-## Provider 示例
+## 目录结构
 
-```yaml
+\`\`\`text
+config/providers/<provider-id>/
+├── provider.yaml
+├── products.yaml                 # 可选
+└── workflows/
+    ├── discover.yaml             # 支持发现时才创建
+    ├── purchase.yaml             # 支持购买时才创建
+    ├── resource_get.yaml         # 支持查询时才创建
+    ├── renew.yaml                # 支持续费时才创建
+    ├── release.yaml              # 支持释放时才创建
+    └── templates/
+        └── purchase.json
+\`\`\`
+
+**文件存在即表示支持该操作，文件不存在即表示不支持。** 不需要在 provider.yaml 中声明 supports_xxx，也不需要为空操作写配置。
+
+## provider.yaml
+
+只保存供应商身份、API 基础设置和认证信息：
+
+\`\`\`yaml
 schema_version: "1"
 provider:
   id: demo
   name: Demo
   categories: [compute.virtual-machine]
-  max_quantity: 1
 api:
   base_url: https://api.example.com/v1
   allowed_hosts: [api.example.com]
@@ -19,70 +38,52 @@ auth_profiles:
   main:
     type: bearer_env
     token_env: DEMO_API_TOKEN
-operations:
-  discover:
-    effect: read
-    method: GET
-    path: /plans
-    auth_profile: main
-  purchase:
-    effect: write
-    method: POST
-    path: /instances
-    auth_profile: main
-    success_status: [200, 201, 202]
-    definitive_failure_status: [400, 401, 403, 404, 409, 422]
-```
+\`\`\`
 
-## 全局约束
+Secret 只能通过环境变量注入。base_url 必须为 HTTPS（仅 loopback 测试允许 HTTP），allowed_hosts 必须包含 base_url 主机。
 
-- schema_version 当前为字符串 `"1"`。
-- Provider ID 为小写 slug；API base_url 必须为绝对 HTTPS URL。HTTP 仅允许 loopback 测试。
-- allowed_hosts 必须显式包含 base_url 主机；请求重定向不自动跟随。
-- API timeout 必须大于 0 且不超过 2 分钟；响应体默认最多 2 MiB，配置值不超过 16 MiB。
-- 认证 Secret 只能通过环境变量注入，不能写入 YAML。
-- 认证类型：`bearer_env`、`basic_env`、`api_key_env`。API Key 位置支持 header/query/form。
-- Operation effect：`read`、`write`、`destructive`。read 仅 GET；write 支持 POST/PUT/PATCH；destructive 支持 DELETE/POST。
-- write/destructive 默认 2xx 成功；仅显式列出的 4xx 视为确定拒绝。传输错误、超时及其他不确定响应进入 result_unknown。
-- Path 必须是相对路径；拒绝路径穿越。Path 占位符必须通过 path_parameters 显式映射。
+## 操作工作流
 
-## Operation 字段
+每个工作流只描述一次 HTTP API 调用，不是 DAG 或多步骤编排：
 
-| 字段 | 用途 |
-|---|---|
-| effect / method / path | 操作副作用、HTTP 方法和相对路径 |
-| path_parameters | URL 路径占位符到输入点路径的映射 |
-| query_mapping | GET 查询参数到输入点路径的映射 |
-| header_mapping | 请求 Header 到输入点路径的映射；受保护 Header 不可覆盖 |
-| request_format | json（默认）、form、xml |
-| response_format | json（默认）、xml |
-| xml_root | XML 请求根元素 |
-| request_mapping | 必填请求体字段映射；源路径缺失时报错 |
-| optional_request_mapping | 可选请求体字段映射；源路径缺失时跳过该字段 |
-| response_mapping | 统一输出字段到供应商响应字段的映射 |
-| response_defaults | 响应缺失字段时补充的静态默认值 |
-| response_collection_path | 从列表响应提取集合的点路径 |
-| response_item_mapping | 集合每个元素的字段映射 |
-| response_item_defaults | 列表元素缺失字段时的静态默认值 |
-| success_status | 写操作成功状态码 |
-| definitive_failure_status | 明确拒绝的 4xx 状态码 |
-| auth_profile | 引用认证配置 |
-| timeout / max_response_bytes | 操作级超时和响应体上限 |
+\`\`\`yaml
+effect: write
+method: POST
+path: /instances
+body_file: workflows/templates/purchase.json
+response_mapping:
+  id: data.id
+success_status: [200, 201, 202]
+definitive_failure_status: [400, 401, 403, 404, 422]
+auth_profile: main
+\`\`\`
 
-字段映射只支持安全点路径，不支持 CEL、数组遍历、条件表达式、脚本或任意 URL。请求体映射保留 JSON 原生类型（字符串、数字、布尔、数组、对象和 null）；可选字段应放入 `optional_request_mapping`，缺失时直接省略，不会自动填入空字符串或 null。必填与可选映射不能使用相同目标字段。Form 不支持对象数组；XML 是基础对象编解码，不是任意 XML 模板系统。
+支持 path_parameters、query_mapping、header_mapping、body_file、request_format、response_format、response_mapping、response_defaults、response_collection_path、response_item_mapping、response_item_defaults、success_status、definitive_failure_status、auth_profile、timeout 和 max_response_bytes。路径参数必须显式映射，拒绝路径穿越。
 
-## 统一操作名称
+## JSON 请求体模板
 
-Adapter 识别以下操作名：
+工作流通过 body_file 引用独立 JSON 文件。模板中的占位符使用输入对象路径：
 
-- `discover`：读取并映射 Offer 集合。
-- `purchase`：提交新购。
-- `resource_get`：读取单个 Resource。
-- `renew`：续费已有 Resource。
-- `release`：破坏性释放已有 Resource，必须使用 `effect: destructive`。
+\`\`\`json
+{
+  "region": "{{request.requirements.region}}",
+  "plan": "{{offer.product_id}}",
+  "enable_ipv6": "{{request.parameters.enable_ipv6?}}",
+  "user_data": "{{request.parameters.user_data?}}"
+}
+\`\`\`
 
-供应商可不声明不支持的操作。Vultr 的 `release` 使用 DELETE 并以 HTTP 204 确认成功；不要将 stop/halt 映射为 release。
+- 完整占位符保留原生 JSON 类型：字符串、数字、布尔、数组、对象和 null。
+- 普通占位符是必填值，缺失时执行前报错。
+- 末尾带 ? 的占位符是可选值；缺失时从所在对象中省略整个字段。
+- 可选占位符暂不允许用于数组元素。
+- 字符串内可嵌入占位符；最终 JSON 由编码器安全转义。
+- 只支持路径引用，不执行脚本、函数、表达式或动态 URL。
 
-## 不属于当前能力的设计
+旧版 request_mapping / optional_request_mapping 仍为兼容保留；新供应商配置应优先使用 body_file 模板。
 
-当前不执行 Workflow DAG、CEL、通用分页 DSL、异步轮询工作流、OAuth 自动换 Token、HMAC 或 AWS SigV4。只有真实 API 接入需求证明必要时，才评估最小通用扩展。
+## 操作发现与安全
+
+运行时自动读取 workflows 目录中的 YAML。标准名称为 discover、purchase、resource_get、renew、release。供应商只需提供其真实支持的文件。不要猜测 API 端点，也不要把 stop/halt 映射成 release。
+
+HTTPS、主机白名单、超时、响应体上限和环境变量认证是基础安全边界。写操作遇到传输错误、超时或未明确分类的响应时，结果保持未知，不自动重放。当前不支持任意代码、CEL、Workflow DAG、通用分页 DSL、OAuth 自动换 Token、HMAC 或 AWS SigV4。

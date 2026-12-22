@@ -1,0 +1,14 @@
+effect: write
+method: POST
+path: /v1/renewals
+body_file: workflows/templates/renew.json
+response_mapping:
+  id: renewal_id
+  provider_order_id: order_id
+  status: status
+  resource: resource
+  previous_expires_at: previous_expires_at
+  expires_at: expires_at
+auth_profile: main
+success_status: [200, 201, 202]
+definitive_failure_status: [400, 401, 403, 404, 409, 422]

@@ -1,0 +1,14 @@
+effect: read
+method: GET
+path: /v1/catalog
+query_mapping:
+  category: request.category
+  region: request.requirements.region
+  quantity: request.quantity
+response_collection_path: data.items
+response_item_mapping:
+  id: sku
+  product_id: sku
+  available: enabled
+  attributes: attributes
+auth_profile: main

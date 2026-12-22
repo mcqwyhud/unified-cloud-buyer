@@ -2,11 +2,11 @@
 
 ## 运行模型
 
-统一云商是按需执行的轻量采购 SDK/CLI。每次调用加载配置、校验输入、执行一次业务用例、持久化状态并退出。不提供对外 HTTP Server，不监听端口，不运行常驻 worker。
+统一云商是按需执行的 Go SDK / CLI。调用时加载配置、执行一次业务操作、持久化必要状态后退出。不提供对外 HTTP Server，不监听端口，不运行常驻 Worker。
 
 ## 共享业务层
 
-```text
+\`\`\`text
 Go SDK / CLI / 外部协议适配器
               |
        Tool Handler（可选）
@@ -20,31 +20,39 @@ Go SDK / CLI / 外部协议适配器
        HTTP Adapter + Runtime
               |
         Provider APIs
-```
+\`\`\`
 
-SDK 和 CLI 直接使用同一 Application Service；外部 MCP 等协议适配器可调用协议无关 Tool Handler。本项目不实现 MCP 协议。
+SDK、CLI 和协议无关 Tool Handler 复用同一业务服务。本项目不实现 MCP 协议。
 
-## 生命周期
+## 配置驱动供应商
 
-- `purchase`：发现 Offer、匹配需求、选择并创建资源。
-- `resource.get`：按供应商和资源 ID 查询资源。
-- `resource.renew`：查询并验证资源后续费。
-- `resource.release`：查询并验证资源后执行破坏性释放。
+\`\`\`text
+config/providers/<provider-id>/
+├── provider.yaml
+├── products.yaml                 # 可选
+└── workflows/
+    ├── discover.yaml             # 可选
+    ├── purchase.yaml             # 可选
+    ├── resource_get.yaml         # 可选
+    ├── renew.yaml                # 可选
+    ├── release.yaml              # 可选
+    └── templates/*.json
+\`\`\`
 
-所有写操作使用 SQLite 幂等记录，并在发出外部请求前持久化 `submitting`。结果未知时进入 `result_unknown`，不自动重放。
+- provider.yaml：供应商身份、API 基础设置、认证。
+- products.yaml：可选的静态 SKU / Capability 映射。
+- 每个 workflow YAML 描述一次 HTTP 操作。
+- body_file 指向独立 JSON 请求体模板。
+- 文件存在即声明能力；没有对应文件即不支持该操作。
 
-## 配置驱动
+运行时只实现通用配置加载、模板渲染、HTTP、安全校验和响应映射。模板仅支持安全路径占位符，不执行脚本或任意表达式。新增供应商原则上只新增配置。
 
-- `config/capabilities/`：品类标准能力。
-- `config/providers/<id>/provider.yaml`：API、认证、操作和受限字段映射。
-- `config/providers/<id>/products.yaml`：需要静态 SKU/Capability 映射时使用。
+## 生命周期与安全
 
-新增品类优先新增 Capability 与 YAML，不增加品类专用 Go 实现。字段映射只支持受限点路径，不执行任意表达式或脚本。
+Purchase、Renew、Release 等写操作使用 SQLite 幂等记录，并在发出外部请求前持久化 submitting。结果未知时进入 result_unknown，不自动重放。
 
-## 安全边界
-
-HTTPS、主机白名单、超时、响应体上限、受限认证、路径参数校验和 SQLite 文件权限是基础边界。释放操作必须显式调用并指定精确资源 ID；不能将停止实例等同于释放。
+HTTPS、主机白名单、超时、响应体上限、受限认证、路径参数校验和 SQLite 文件权限是基础安全边界。释放必须显式指定精确资源 ID，不能将停止实例等同于释放。
 
 ## 扩展原则
 
-只因真实供应商 API 的必要差异增加通用原语。当前不建设 CEL、Workflow DAG、通用分页 DSL、常驻 worker 或低代码执行引擎。
+优先通过供应商配置表达 API 差异。只有官方 API 的真实需求超出现有通用 Runtime 能力时，才增加可复用原语；不增加供应商专属 Go 分支，不建设 DAG、CEL 或通用低代码平台。

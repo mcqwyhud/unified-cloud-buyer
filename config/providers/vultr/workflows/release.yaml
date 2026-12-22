@@ -1,0 +1,8 @@
+effect: destructive
+method: DELETE
+path: /instances/{instance_id}
+path_parameters:
+  instance_id: request.resource_id
+success_status: [204]
+definitive_failure_status: [400, 401, 403, 404, 409, 422]
+auth_profile: main
