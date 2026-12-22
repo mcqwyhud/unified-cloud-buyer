@@ -42,7 +42,7 @@ auth_profiles:
     credential_ref: main
 ```
 
-认证类型支持 bearer、api_key（header/query/form）、basic，以及通用 `alibaba_rpc`（RPC HMAC-SHA1）。`alibaba_rpc` 凭证字段为 `access_key_id` 和 `access_key_secret`，每个操作还必须配置 `rpc_action` 与 `rpc_version`；写操作使用 `request_format: form`。签名由 Runtime 统一完成，不在 YAML 中存储签名或密钥。credential_ref 指向 config/credentials.yaml 中该供应商的凭证名称。真实密钥只放在该凭证文件，不得放入 provider.yaml 或提交到 Git。base_url 必须为 HTTPS（仅 loopback 测试允许 HTTP），allowed_hosts 必须包含 base_url 主机。
+认证类型支持 bearer、api_key（header/query/form）、basic、`headers`（从凭证文件注入多个自定义 HTTP 头），以及通用 `alibaba_rpc`（RPC HMAC-SHA1）。`headers` 凭证使用 `headers` 映射，例如 `Userid` 和 `Token`；这些值只允许存在于 `config/credentials.yaml`。`alibaba_rpc` 凭证字段为 `access_key_id` 和 `access_key_secret`，每个操作还必须配置 `rpc_action` 与 `rpc_version`；写操作使用 `request_format: form`。签名由 Runtime 统一完成，不在 YAML 中存储签名或密钥。credential_ref 指向 config/credentials.yaml 中该供应商的凭证名称。真实密钥只放在该凭证文件，不得放入 provider.yaml 或提交到 Git。base_url 必须为 HTTPS（仅 loopback 测试允许 HTTP），allowed_hosts 必须包含 base_url 主机。
 
 凭证文件示例：
 
@@ -72,7 +72,7 @@ definitive_failure_status: [400, 401, 403, 404, 422]
 auth_profile: main
 ```
 
-支持的字段以当前配置结构和校验器为准，包含 path_parameters、query_mapping、header_mapping、body_file、request_format、response_format、response_mapping、response_defaults、response_collection_path、response_item_mapping、response_item_defaults、success_status、definitive_failure_status、auth_profile、timeout 和 max_response_bytes。路径参数必须显式映射，拒绝路径穿越。
+支持的字段以当前配置结构和校验器为准，包含 path_parameters、query_mapping、header_mapping、body_file、request_format、response_format、response_mapping、response_defaults、response_collection_path、response_item_mapping、response_item_defaults、success_status、definitive_failure_status、success_response（JSON 业务成功条件）、auth_profile、timeout 和 max_response_bytes。路径参数必须显式映射，拒绝路径穿越。
 
 ### 请求体模板
 
