@@ -57,7 +57,7 @@ try {
         [Environment]::SetEnvironmentVariable("Path", $newPath, "User")
     }
 
-    Write-Host "Installed buyer to $InstallDir"
+    Write-Host "Installed ust to $InstallDir"
     Write-Host "Configuration directory: $destinationConfig"
     Write-Host "Open a new terminal to use: ust version"
 }
