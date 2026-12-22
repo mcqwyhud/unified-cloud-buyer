@@ -9,6 +9,8 @@ import (
 
 type Request struct {
 	Category       string                     `json:"category"`
+	CapabilityID string `json:"capability_id,omitempty"`
+	CapabilityVersion string `json:"capability_version,omitempty"`
 	Requirements   map[string]json.RawMessage `json:"requirements"`
 	Constraints    Constraints                `json:"constraints,omitempty"`
 	Selection      Selection                  `json:"selection,omitempty"`
@@ -58,6 +60,7 @@ var (
 )
 
 func (r Request) Validate() error {
+	if (r.CapabilityID=="") != (r.CapabilityVersion=="") { return errors.New("capability_id and capability_version must be provided together") }
 	if strings.TrimSpace(r.Category) == "" {
 		return errors.New("category is required")
 	}
