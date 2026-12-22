@@ -109,6 +109,43 @@ func (p *Provider) Purchase(ctx context.Context,request purchase.Request,offer p
 	return order,nil
 }
 
+// CallWorkflow executes a configured read workflow without adding a provider-specific Go method.
+func (p *Provider) CallWorkflow(ctx context.Context, operationName string, input json.RawMessage) (json.RawMessage, error) {
+	if operationName == "discover" || operationName == "resource_get" {
+		return nil, fmt.Errorf("operation %q uses a dedicated business tool", operationName)
+	}
+	operation, ok := p.config.Operations[operationName]
+	if !ok {
+		return nil, fmt.Errorf("provider %s does not define workflow %q", p.ID(), operationName)
+	}
+	if operation.Effect != "read" {
+		return nil, fmt.Errorf("generic workflow calls only allow read operations; %q has effect %q", operationName, operation.Effect)
+	}
+	var inputValue any = map[string]any{}
+	if len(input) > 0 && string(input) != "null" {
+		if err := json.Unmarshal(input, &inputValue); err != nil {
+			return nil, fmt.Errorf("decode workflow input: %w", err)
+		}
+	}
+	source := map[string]any{"input": inputValue}
+	query, err := queryParameters(operation, source)
+	if err != nil { return nil, err }
+	pathValues, err := pathParameters(operation, source)
+	if err != nil { return nil, err }
+	headers, err := headerParameters(operation, source)
+	if err != nil { return nil, err }
+	var payload any
+	if operation.QueryParameter != "" || operation.BodyFile != "" || len(operation.RequestMapping) > 0 || len(operation.OptionalRequestMapping) > 0 {
+		payload, err = requestPayloadWithConfig(p.config, operation, source)
+		if err != nil { return nil, err }
+	}
+	response, err := p.runtime.DoWithOptions(ctx, p.config, operationName, payload, providerruntime.RequestOptions{Query: query, Path: pathValues, Headers: headers})
+	if err != nil { return nil, err }
+	body, err := normalizeResponse(operation, response.Body, true)
+	if err != nil { return nil, fmt.Errorf("map workflow %s response: %w", operationName, err) }
+	return json.RawMessage(body), nil
+}
+
 func (p *Provider) GetResource(ctx context.Context,resourceID string)(purchase.Resource,error) {
 	if _,ok:=p.config.Operations["resource_get"]; !ok { return purchase.Resource{},errors.New("provider does not define resource_get operation") }
 	operation:=p.config.Operations["resource_get"]
