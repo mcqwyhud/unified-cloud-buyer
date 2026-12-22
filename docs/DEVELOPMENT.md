@@ -9,7 +9,7 @@
 - [x] SQLite 持久化幂等、跨进程原子 claim、写请求前持久化 submitting。
 - [x] 写请求不确定时保存 result_unknown，不自动重放。
 - [x] Provider YAML 严格加载、主机白名单、请求超时、响应体限制。
-- [x] JSON / Form / XML 基础编解码和环境变量认证。
+- [x] JSON / Form / XML 基础编解码和本地 YAML 凭证文件认证。
 - [x] 按供应商目录自动发现独立 workflow YAML；缺少操作文件即表示不支持。
 - [x] workflow 可引用独立 JSON 请求体模板。
 - [x] 模板占位符支持必填、可选字段省略和 JSON 原生类型保留。
@@ -18,7 +18,7 @@
 - [x] Example 配置拆分为 discover、purchase、resource_get、renew。
 - [x] UpCloud 新供应商通过 provider.yaml、4 个 workflow YAML 和 1 个 JSON 模板接入；没有新增供应商专属 Go Runtime 代码。
 - [x] CI 同时执行 Go 单元测试和供应商配置校验。
-- [x] AI 供应商配置生成规范改为官方 API 文档到 YAML/JSON 模板。
+- [x] AI 供应商配置生成规范改为官方 API 文档到 YAML/JSON 模板。\n- [x] API Token、API Key、Basic 凭据统一从 config/credentials.yaml 读取；不支持环境变量认证。
 
 ## 仍未验证/未实现
 
