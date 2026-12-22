@@ -77,6 +77,7 @@ func configsSummary(configs []providerconfig.Config) []providerSummary {
 func newHandler() (*toolhandler.Handler,func(),error) {
 	configDir,err:=resolveConfigDir(); if err!=nil{return nil,func(){},err}
 	configs,err:=providerconfig.LoadDirectory(configDir); if err!=nil{return nil,func(){},err}
+	if len(configs)==0 { return nil,func(){},errors.New("no provider configurations are installed") }
 	providers:=make([]purchase.Provider,0,len(configs))
 	for _,cfg:=range configs { provider,err:=providerhttp.New(cfg,providerruntime.New(nil)); if err!=nil{return nil,func(){},err}; providers=append(providers,provider) }
 	dbPath,err:=resolveDatabasePath(); if err!=nil{return nil,func(){},err}
@@ -105,7 +106,7 @@ func resolveDatabasePath()(string,error) {
 
 func readInput(stdin io.Reader,filename string)(json.RawMessage,error) {
 	var data []byte; var err error
-	if filename=="-" { data,err=io.ReadAll(io.LimitReader(stdin,1<<20+1)) } else { data,err=os.ReadFile(filename) }
+	if filename=="-" { data,err=io.ReadAll(io.LimitReader(stdin,(1<<20)+1)) } else { data,err=os.ReadFile(filename) }
 	if err!=nil{return nil,err}
 	if len(data)==0 || len(data)>1<<20 { return nil,errors.New("input must be between 1 byte and 1 MiB") }
 	if !json.Valid(data) { return nil,errors.New("input is not valid JSON") }
