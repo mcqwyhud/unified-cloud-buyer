@@ -100,7 +100,7 @@ HTTP 步骤公共跳转：
 - `operation: write` 不得使用 DELETE；删除/取消/释放等破坏性操作必须标为 destructive。
 - `operation: destructive` 允许 DELETE，也允许供应商契约明确属于破坏性的其他方法。
 - pagination 仅允许 operation=read 且 method=GET。
-- path 必须以单个 `/` 开始，不得以 `//` 开始；拒绝绝对 URL、反斜杠、片段标记和路径中用于绕过基路径的危险编码形式。运行时仍必须再次校验解析后的最终 URL。
+- path 必须以单个 `/` 开始，不得以 `//` 开始；拒绝绝对 URL、反斜杠、片段标记、`.`/`..` 路径段和路径中用于绕过基路径的危险编码形式。运行时仍必须再次校验解析后的最终 URL。
 - headers 不得与认证 profile 的保留头冲突。
 - request.body_expr 的 CEL 静态类型必须为 JSON 可序列化类型。
 - `success_status`、`ambiguous_status`、`definitive_failure_status` 三组状态不得重叠。对于 write/destructive，只有明确列入 `definitive_failure_status` 的非成功状态才能进入 `on_failure`；未列入任何集合的非成功状态默认进入 `on_unknown`。`definitive_failure_status` 必须有供应商接口契约依据，不得仅按 4xx/5xx 类别自动填充。
@@ -191,12 +191,24 @@ condition 是控制流步骤，不产生业务数据 output；不得声明 on_su
 |---|---|---|
 | input | 所有步骤表达式 | 调用方输入，只读，类型来自 workflow.inputs |
 | provider | 所有步骤表达式 | 经过筛选的公开供应商元数据；不得含 Secret |
-| steps | 所有步骤表达式 | 当前执行中已完成且控制流可达的步骤输出映射 |
+| steps | 所有步骤表达式 | 当前执行中已完成且控制流可达的步骤记录；成功步骤有 output，失败步骤有 error |
+| response | 仅分页的 items_expr、has_more_expr、next_cursor_expr | 当前分页请求的临时响应对象 |
 | response | 仅分页的 items_expr、has_more_expr、next_cursor_expr | 当前分页请求的临时响应对象 |
 
 `response` 仅在分页运行时表达式字段中可见，其他字段引用它必须报静态错误。不得暴露环境变量、Secret、文件、数据库、HTTP 客户端或进程对象。
 
-### 5.2 步骤输出类型
+### 5.2 步骤输出与错误类型
+
+每个步骤执行记录是以下二选一结构，不允许同时包含 output 和 error：
+
+- 成功：`{output: <该步骤类型的输出>}`。
+- 失败：`{error: {kind, code, message, http_status?, retryable, request_may_have_been_applied}}`。
+
+`error.kind` 使用稳定枚举：`transport`、`http_status`、`decode`、`expression`、`validation`、`policy`、`result_unknown`。`message` 必须脱敏；不得把完整响应体、认证头或 Secret 放入 error。`http_status` 仅在收到 HTTP 响应时存在；`request_may_have_been_applied` 为布尔值。未知结果错误的 kind 必须为 `result_unknown`，且 `request_may_have_been_applied=true`。
+
+失败步骤的错误记录可通过 `steps.<step_id>.error` 在该失败路径上读取；成功步骤可通过 `steps.<step_id>.output` 读取。静态校验必须确保当前路径上对应的分支状态已确定，禁止读取其他互斥分支产生的 output/error。
+
+### 5.3 步骤输出类型
 
 - http_request 非分页：`{status: int, body: JSON, headers: map<string,string>}`。
 - http_request 分页：`{items: list<JSON>, page_count: int, item_count: int, truncated: bool}`。
@@ -207,7 +219,7 @@ condition 是控制流步骤，不产生业务数据 output；不得声明 on_su
 
 响应 headers 只包含运行时白名单字段，名称小写化；不得包含认证、Cookie 或 Set-Cookie 等敏感头。
 
-### 5.3 类型检查与引用检查
+### 5.4 类型检查与引用检查
 
 - 引用的字段必须存在于静态类型中；动态 JSON 字段必须通过显式存在性检查或安全访问方式处理。
 - 不允许把 nullable 值直接用于要求非空的字段。
@@ -230,7 +242,7 @@ condition 是控制流步骤，不产生业务数据 output；不得声明 on_su
 8. on_unknown 与 on_failure 不得指向同一节点，且两条路径不得在到达各自终止语义前合流。
 9. read 请求不得声明 on_unknown；write/destructive 必须声明 on_unknown。
 10. condition 的所有分支和 default 均必须可达，且每条路径都满足终止要求。
-11. 每个表达式只能引用当前控制流支配关系下已完成步骤；禁止引用只在其他分支中产生、当前路径不保证存在的输出。
+11. 每个表达式只能引用当前控制流支配关系下已完成步骤；禁止引用只在其他分支中产生、当前路径不保证存在的 output/error。
 12. 每条路径的步骤数和 HTTP 请求数上界不得超过 workflow.limits；分页请求按 max_pages 计入请求上界，401 只读重放也计入请求预算。
 
 ## 7. 分页契约引用
@@ -264,6 +276,7 @@ JSON Schema 通过不代表工作流可安全执行；运行前必须同时通�
 2. 是否接受 write/destructive 默认将 5xx 归入 unknown，并要求供应商明确契约才能把特定状态归入 failure。
 3. 是否接受首版拒绝所有控制流环和不可达步骤。
 4. 是否接受每条路径都必须静态计算步骤数与 HTTP 请求数上界。
+5. 是否接受失败步骤通过 `steps.<id>.error` 暴露脱敏错误对象，成功步骤通过 `steps.<id>.output` 暴露结果。
 5. 是否接受 condition 只负责分支、不产生 output，validate 只负责断言、不产生 output。
 
 在上述事项评审通过前，不发布正式 JSON Schema，不把示例标记为可执行配置。
