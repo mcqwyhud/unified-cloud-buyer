@@ -84,3 +84,17 @@ func TestDeclarativePurchaseResourceMappingSupportsDynamicAttributesAndMultipleR
 	credentials:=attrs["credentials"].(map[string]any)
 	if credentials["username"]!="u1" || credentials["password"]!="p1" { t.Fatalf("nested attributes were not mapped: %s",got) }
 }
+
+func TestDeclarativeResponseCollectionUsesConfiguredOutputName(t *testing.T) {
+	op := providerconfig.Operation{
+		ResponseCollectionPath: "instances",
+		ResponseCollectionName: "resources",
+		ResponseItemMapping: map[string]string{"id": "id", "status": "state"},
+	}
+	got, err := normalizeResponse(op, []byte(`{"instances":[{"id":"i-1","state":"active"}]}`), true)
+	if err != nil { t.Fatal(err) }
+	var result map[string]json.RawMessage
+	if err := json.Unmarshal(got, &result); err != nil { t.Fatal(err) }
+	if _, ok := result["resources"]; !ok { t.Fatalf("configured collection name missing: %s", got) }
+	if _, ok := result["offers"]; ok { t.Fatalf("hard-coded offers key should not be present: %s", got) }
+}
