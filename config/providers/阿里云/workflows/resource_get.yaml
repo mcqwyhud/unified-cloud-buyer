@@ -46,6 +46,21 @@ auth_profile: main
 enrichments:
   - method: GET
     path: /
+    rpc_action: DescribeInstances
+    rpc_version: "2014-05-26"
+    query_mapping:
+      RegionId: resource.attributes.region
+    query_templates:
+      InstanceIds: '["{{resource_id}}"]'
+    response_collection_path: Instances.Instance
+    response_item_mapping:
+      id: InstanceId
+      attributes.os.name: OSName
+      attributes.os.name_en: OSNameEn
+      attributes.os.type: OSType
+    target_path: attributes.os
+  - method: GET
+    path: /
     rpc_action: DescribeDisks
     rpc_version: "2014-05-26"
     query_mapping:
