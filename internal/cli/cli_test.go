@@ -31,5 +31,5 @@ func TestProvidersValidateShippedConfiguration(t *testing.T) {
 	t.Setenv("BUYER_CONFIG_DIR",configDir)
 	var stdout,stderr bytes.Buffer
 	if err:=Run(context.Background(),[]string{"providers","validate"},strings.NewReader(""),&stdout,&stderr); err!=nil { t.Fatal(err) }
-	if !strings.Contains(stdout.String(),"validated 1 provider") { t.Fatalf("unexpected output: %q",stdout.String()) }
+	if !strings.Contains(stdout.String(),"validated 2 provider") { t.Fatalf("unexpected output: %q",stdout.String()) }
 }
