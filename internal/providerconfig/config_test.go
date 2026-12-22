@@ -18,8 +18,8 @@ api:
   timeout: 10s
 auth_profiles:
   main:
-    type: bearer_env
-    token_env: DEMO_CLOUD_TOKEN
+    type: bearer
+    credential_ref: main
 operations:
   discover:
     effect: read
