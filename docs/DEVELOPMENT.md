@@ -27,6 +27,7 @@
 - [x] 建立工作流 DSL 规范提案，明确第一版步骤集合、控制流、数据作用域和安全边界。
 - [x] 建立认证、分页与异步订单设计提案，明确 Secret 边界、Token 生命周期、分页上限和跨 CLI 进程恢复原则。
 - [x] 建立虚构 VPS 供应商端到端场景，覆盖商品、库存、下单、异步开通和结果未知恢复。
+- [x] 统一工作流 HTTP 请求字段层级、分页表达式作用域、步骤输出结构和 unknown 终止结果的文档契约（仍属提案，尚未实现）。
 
 ### 尚未实现
 
@@ -46,7 +47,8 @@
 
 ## 建议下一步
 
-1. 评审 [WORKFLOW_DSL.md](WORKFLOW_DSL.md) 与 [AUTH_PAGINATION_ORDERS.md](AUTH_PAGINATION_ORDERS.md)，明确第一版认证类型、分页语义和操作类别。
+1. 评审 [WORKFLOW_DSL.md](WORKFLOW_DSL.md) 与 [AUTH_PAGINATION_ORDERS.md](AUTH_PAGINATION_ORDERS.md)，确认已补充的字段层级、表达式作用域、输出结构和 unknown 路由是否满足首版需求。
+2. 评审并定稿第一版认证类型、分页语义和操作类别。
 2. 明确 Go 项目目录结构和模块边界。
 3. 根据定稿规范定义版本化 JSON Schema。
 4. 将 [虚构供应商端到端场景](EXAMPLE_PROVIDER_WALKTHROUGH.md) 转换为正式 YAML 样例和模拟服务契约。
