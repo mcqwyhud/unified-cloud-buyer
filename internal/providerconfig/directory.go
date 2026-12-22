@@ -31,7 +31,7 @@ func LoadDirectory(configDir string) ([]Config, error) {
         }
         cfg, err := LoadFile(filename)
         if err != nil { return nil, fmt.Errorf("load provider %s: %w", entry.Name(), err) }
-        if cfg.Provider.ID != entry.Name() { return nil, fmt.Errorf("provider directory %q does not match provider.id %q", entry.Name(), cfg.Provider.ID) }
+        if cfg.Provider.ID != entry.Name() && cfg.Provider.Name != entry.Name() { return nil, fmt.Errorf("provider directory %q must match provider.id %q or provider.name %q", entry.Name(), cfg.Provider.ID, cfg.Provider.Name) }
         cfg.ProviderDir = providerDir
         providerCredentials, hasProviderCredentials := credentials.Providers[cfg.Provider.ID]
         usedCredentials := map[string]bool{}
@@ -43,6 +43,7 @@ func LoadDirectory(configDir string) ([]Config, error) {
             case "bearer": auth.Token = credential.Token
             case "api_key": auth.APIKey = credential.APIKey
             case "basic": auth.Username, auth.Password = credential.Username, credential.Password
+            case "alibaba_rpc": auth.AccessKeyID, auth.AccessKeySecret = credential.AccessKeyID, credential.AccessKeySecret
             }
             cfg.AuthProfiles[profileName] = auth
         }
