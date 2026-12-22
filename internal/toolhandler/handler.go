@@ -45,6 +45,14 @@ func (h *Handler) Call(ctx context.Context,name string,input json.RawMessage)(an
 		var request struct { IdempotencyKey string `json:"idempotency_key"` }
 		if err:=decode(input,&request); err!=nil{return nil,err}
 		return h.purchases.GetRelease(ctx,request.IdempotencyKey)
+	case "provider.call":
+		var request struct {
+			ProviderID string          `json:"provider_id"`
+			Operation  string          `json:"operation"`
+			Input      json.RawMessage `json:"input,omitempty"`
+		}
+		if err := decode(input, &request); err != nil { return nil, err }
+		return h.purchases.CallWorkflow(ctx, request.ProviderID, request.Operation, request.Input)
 	case "resource.get":
 		var request struct { ProviderID string `json:"provider_id"`; ResourceID string `json:"resource_id"` }
 		if err:=decode(input,&request); err!=nil{return nil,err}
