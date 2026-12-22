@@ -50,7 +50,7 @@ func (p *Provider) Discover(ctx context.Context,request purchase.Request)([]purc
 	pathValues,err:=pathParameters(operation,source); if err!=nil{return nil,err}
 	headers,err:=headerParameters(operation,source); if err!=nil{return nil,err}
 	var payload any
-	if operation.QueryParameter!="" { payload,err=requestPayloadWithConfig(p.config,operation,source); if err!=nil{return nil,err} }
+	if operation.QueryParameter!="" || operation.BodyFile!="" { payload,err=requestPayloadWithConfig(p.config,operation,source); if err!=nil{return nil,err} }
 	response,err:=p.runtime.DoWithOptions(ctx,p.config,"discover",payload,providerruntime.RequestOptions{Query:query,Path:pathValues,Headers:headers})
 	if err!=nil { return nil,err }
 	body,err:=normalizeResponse(operation,response.Body,true); if err!=nil{return nil,err}
@@ -113,7 +113,7 @@ func (p *Provider) GetResource(ctx context.Context,resourceID string)(purchase.R
 	pathValues,err:=pathParameters(operation,source); if err!=nil{return purchase.Resource{},err}
 	headers,err:=headerParameters(operation,source); if err!=nil{return purchase.Resource{},err}
 	var payload any
-	if operation.QueryParameter!="" { payload,err=requestPayloadWithConfig(p.config,operation,source); if err!=nil{return purchase.Resource{},err} }
+	if operation.QueryParameter!="" || operation.BodyFile!="" { payload,err=requestPayloadWithConfig(p.config,operation,source); if err!=nil{return purchase.Resource{},err} }
 	response,err:=p.runtime.DoWithOptions(ctx,p.config,"resource_get",payload,providerruntime.RequestOptions{Query:query,Path:pathValues,Headers:headers})
 	if err!=nil { return purchase.Resource{},err }
 	body,err:=normalizeResponse(operation,response.Body,false); if err!=nil{return purchase.Resource{},err}
