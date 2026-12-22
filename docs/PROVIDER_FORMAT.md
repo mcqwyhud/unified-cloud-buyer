@@ -38,11 +38,23 @@ api:
   timeout: 30s
 auth_profiles:
   main:
-    type: bearer_env
-    token_env: DEMO_API_TOKEN
+    type: bearer
+    credential_ref: main
 ```
 
-Secret 只能通过环境变量注入。base_url 必须为 HTTPS（仅 loopback 测试允许 HTTP），allowed_hosts 必须包含 base_url 主机。
+认证类型支持 bearer、api_key（header/query/form）和 basic。credential_ref 指向 config/credentials.yaml 中该供应商的凭证名称。真实密钥只放在该凭证文件，不得放入 provider.yaml 或提交到 Git。base_url 必须为 HTTPS（仅 loopback 测试允许 HTTP），allowed_hosts 必须包含 base_url 主机。
+
+凭证文件示例：
+
+```yaml
+schema_version: "1"
+providers:
+  demo:
+    main:
+      token: "your-token"
+```
+
+API Key 使用 api_key 类型及 api_key 字段；Basic 使用 username 和 password 字段。
 
 ## 操作工作流
 
@@ -97,7 +109,7 @@ auth_profile: main
 
 ## 安全和失败语义
 
-HTTPS、主机白名单、超时、响应体上限和环境变量认证是基础安全边界。
+HTTPS、主机白名单、超时、响应体上限和本地凭证文件认证是基础安全边界。
 
 写操作遇到传输错误、超时或未明确分类的响应时，结果保持未知，不自动重放。只有官方明确说明为确定拒绝的状态码才可列入 definitive_failure_status。
 
