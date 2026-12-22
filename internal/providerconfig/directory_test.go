@@ -39,3 +39,33 @@ func TestLoadDirectoryDiscoversOnlyPresentWorkflowFiles(t *testing.T) {
     if _, ok := configs[0].Operations["resource_get"]; !ok { t.Fatal("resource_get workflow was not discovered") }
     if _, ok := configs[0].Operations["release"]; ok { t.Fatal("missing release.yaml must mean unsupported") }
 }
+
+
+func TestLoadDirectoryInjectsCredentialsFromFile(t *testing.T) {
+	root := t.TempDir()
+	dir := filepath.Join(root, "providers", "sample")
+	workflows := filepath.Join(dir, "workflows")
+	if err := os.MkdirAll(workflows, 0700); err != nil { t.Fatal(err) }
+	provider := `schema_version: "1"
+provider: {id: sample, name: Sample}
+api:
+  base_url: https://api.sample.invalid
+  allowed_hosts: [api.sample.invalid]
+  timeout: 5s
+auth_profiles:
+  main: {type: bearer, credential_ref: main}
+`
+	if err := os.WriteFile(filepath.Join(dir, "provider.yaml"), []byte(provider), 0600); err != nil { t.Fatal(err) }
+	workflow := "effect: read\\nmethod: GET\\npath: /resource\\nauth_profile: main\\n"
+	if err := os.WriteFile(filepath.Join(workflows, "discover.yaml"), []byte(workflow), 0600); err != nil { t.Fatal(err) }
+	credentials := `schema_version: "1"
+providers:
+  sample:
+    main:
+      token: "test-token"
+`
+	if err := os.WriteFile(filepath.Join(root, "credentials.yaml"), []byte(credentials), 0600); err != nil { t.Fatal(err) }
+	configs, err := LoadDirectory(root)
+	if err != nil { t.Fatal(err) }
+	if got := configs[0].AuthProfiles["main"].Token; got != "test-token" { t.Fatalf("credential was not injected: %q", got) }
+}
