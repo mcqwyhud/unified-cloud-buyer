@@ -36,6 +36,7 @@
 - [系统架构](docs/ARCHITECTURE.md)
 - [通用领域模型（提案）](docs/DOMAIN_MODEL.md)
 - [分类与能力体系（提案）](docs/CAPABILITY_SYSTEM.md)
+- [统一计费模型（提案）](docs/PRICING_MODEL.md)
 - [Go 工程结构（提案）](docs/GO_PROJECT_STRUCTURE.md)
 - [业务工具接口契约（提案）](docs/TOOL_CONTRACT.md)
 - [供应商定义格式](docs/PROVIDER_FORMAT.md)
@@ -74,7 +75,7 @@
 
 ## 开发状态
 
-当前没有可运行程序。下一步先评审通用领域模型、分类/能力 Schema、Money/Quantity 和计费模型，再初始化 Go 工程并实现最小领域类型和测试。
+当前没有可运行程序。下一步先评审通用领域模型、分类/能力 Schema、Money/Quantity 和计费模型，再初始化 Go 工程并实现最小领域类型和测试。复杂计价由供应商报价工作流处理，避免在核心实现通用定价引擎。
 
 ## 开源协议
 
