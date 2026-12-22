@@ -12,7 +12,7 @@ func TestVersion(t *testing.T) {
 	if err := Run(context.Background(), []string{"version"}, strings.NewReader(""), &stdout, &stderr); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(stdout.String(), "0.1.0-dev") {
+	if !strings.Contains(stdout.String(), "0.2.0-dev") {
 		t.Fatalf("unexpected version output: %q", stdout.String())
 	}
 }
