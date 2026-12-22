@@ -11,22 +11,23 @@
 - [x] 协议无关业务工具与未来 Sui MCP 适配边界。
 - [x] 幂等与 RESULT_UNKNOWN 安全原则。
 
-## 阶段 1：自动采购核心（下一阶段）
+## 阶段 1：自动采购核心
 
-- [x] PurchaseRequest / PurchasePolicy / Offer 初始类型。
+- [x] PurchaseRequest / Policy / Offer 初始类型。
+- [x] 通用候选约束过滤和 best_match / lowest_price 选择策略。
+- [x] 统一 Provider Discover / Purchase 接口。
+- [x] Purchase Application Service 和统一订单结果。
+- [x] 进程内幂等与 RESULT_UNKNOWN 结果复用。
+- [x] Fake Provider 覆盖 compute、network、storage 及关键异常路径。
 - [ ] Capability Schema 驱动的需求校验。
-- [ ] Provider / Offer 接口。
-- [x] 通用候选约束过滤和 best_match / lowest_price 选择策略（初始纯函数实现）。
-- [ ] purchase Tool Handler / Application Service。
-- [ ] Fake Provider 覆盖 compute、network、storage。
-- [ ] 自动下单、统一结果和错误语义。
+- [ ] CLI / Tool Handler 接入应用服务。
 
 ## 阶段 2：安全与状态恢复
 
 - [ ] 幂等键和采购尝试持久化。
+- [ ] 跨进程并发去重。
 - [ ] RESULT_UNKNOWN 状态和供应商订单核实。
 - [ ] 异步履约状态恢复。
-- [ ] 并发调用与重复提交测试。
 
 ## 阶段 3：供应商配置与运行时
 
@@ -59,4 +60,4 @@
 
 ## 排序原则
 
-优先跑通统一采购闭环，再扩展供应商和品类。新增品类优先增加 Capability Schema 和商品映射，不修改采购主流程。
+优先完成统一采购核心，再扩展供应商配置与通用 Runtime。新增品类优先增加 Capability Schema 和商品映射，不修改采购主流程。
