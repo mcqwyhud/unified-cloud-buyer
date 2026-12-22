@@ -17,7 +17,46 @@ import (
 
 const MaxConfigBytes = 1 << 20
 
-var idPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,62}$`)
+var idPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,62}package providerconfig
+
+import (
+	"errors"
+	"fmt"
+	"io"
+	"net"
+	"net/url"
+	"os"
+	"path"
+	"regexp"
+	"strings"
+	"time"
+
+	"gopkg.in/yaml.v3"
+)
+
+const MaxConfigBytes = 1 << 20
+
+)
+var operationPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,62}package providerconfig
+
+import (
+	"errors"
+	"fmt"
+	"io"
+	"net"
+	"net/url"
+	"os"
+	"path"
+	"regexp"
+	"strings"
+	"time"
+
+	"gopkg.in/yaml.v3"
+)
+
+const MaxConfigBytes = 1 << 20
+
+)
 
 type Duration time.Duration
 
@@ -122,7 +161,7 @@ func (c Config) Validate() error {
 	}
 	if len(c.Operations) == 0 { return errors.New("at least one operation is required") }
 	for name, op := range c.Operations {
-		if !idPattern.MatchString(name) { return fmt.Errorf("invalid operation name %q", name) }
+		if !operationPattern.MatchString(name) { return fmt.Errorf("invalid operation name %q", name) }
 		if op.Effect != "read" && op.Effect != "write" && op.Effect != "destructive" {
 			return fmt.Errorf("operation %s: invalid effect", name)
 		}
