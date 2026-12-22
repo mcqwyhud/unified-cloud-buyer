@@ -56,6 +56,21 @@ func (s *SQLiteStore) Claim(ctx context.Context, key, hash string) (IdempotencyR
 	if err != nil { return IdempotencyRecord{}, false, err }
 	if inserted == 1 { return record, true, nil }
 	if record.RequestHash != hash { return IdempotencyRecord{}, false, ErrIdempotencyConflict }
+	if record.Status == "reserved" {
+		now = time.Now().UTC().Format(time.RFC3339Nano)
+		takeover, updateErr := s.db.ExecContext(ctx, `UPDATE purchases SET owner_token=?,updated_at=?
+			WHERE idempotency_key=? AND request_hash=? AND status='reserved' AND owner_token=?`,
+			token, now, key, hash, record.OwnerToken)
+		if updateErr != nil { return IdempotencyRecord{}, false, updateErr }
+		n, rowsErr := takeover.RowsAffected()
+		if rowsErr != nil { return IdempotencyRecord{}, false, rowsErr }
+		if n == 1 {
+			record, err = s.Get(ctx,key)
+			return record, true, err
+		}
+		record, err = s.Get(ctx,key)
+		if err != nil { return IdempotencyRecord{}, false, err }
+	}
 	return record, false, nil
 }
 
