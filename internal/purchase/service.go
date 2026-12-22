@@ -121,11 +121,6 @@ func (s *Service) Purchase(ctx context.Context, req Request) (Result, error) {
 		return Result{},fmt.Errorf("%w: %s",ErrPurchaseOutcomeUnknown,message)
 	}
 	if order.ProviderID=="" { order.ProviderID=provider.ID() }
-	if order.ID=="" && order.ProviderOrderID=="" {
-		message:="provider response did not include an order identifier"
-		_ = s.store.Complete(context.Background(),req.IdempotencyKey,record.OwnerToken,"result_unknown",nil,message)
-		return Result{},fmt.Errorf("%w: %s",ErrPurchaseOutcomeUnknown,message)
-	}
 	if order.Status=="" { order.Status=OrderResultUnknown }
 	result:=Result{PurchaseID:req.IdempotencyKey,SelectedOffer:selected,Order:order}
 	payload,err:=json.Marshal(result)
@@ -137,6 +132,10 @@ func (s *Service) Purchase(ctx context.Context, req Request) (Result, error) {
 	switch status {
 	case "accepted","provisioning","fulfilled","rejected","result_unknown":
 	default: status="result_unknown"
+	}
+	if status!="result_unknown" && order.ID=="" && order.ProviderOrderID=="" {
+		status="result_unknown"
+		order.Status=OrderResultUnknown
 	}
 	if err:=s.store.Complete(context.Background(),req.IdempotencyKey,record.OwnerToken,status,payload,""); err!=nil {
 		return Result{},fmt.Errorf("%w: persist purchase result: %v",ErrPurchaseOutcomeUnknown,err)
