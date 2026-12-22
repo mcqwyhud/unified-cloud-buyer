@@ -27,13 +27,13 @@
 
 ## 未实现
 
-- [ ] PurchaseRequest、PurchasePolicy、Offer、Order 等最小模型。
+- [x] PurchaseRequest、PurchasePolicy、Offer 和可选 Price 策略数据初始类型。
 - [ ] 统一 purchase Tool Handler / Application Service。
 - [ ] Category / Capability Schema 和属性校验。
 - [ ] 供应商 YAML 加载、版本识别和 Schema 校验。
 - [ ] Fake Provider 和模拟供应商 HTTP 服务。
 - [ ] 通用 Provider HTTP Runtime、Secret Resolver 和安全 transport。
-- [ ] 候选发现、约束过滤、自动选择和自动下单。
+- [x] 候选约束过滤和自动选择（纯函数切片，尚未连接 Provider）。\n- [ ] 候选发现和自动下单。
 - [ ] 幂等存储、RESULT_UNKNOWN 对账和异步履约恢复。
 - [ ] 统一结果输出和跨品类契约测试。
 - [ ] Sui MCP 跨仓库适配。
