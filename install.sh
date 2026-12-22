@@ -16,10 +16,9 @@ trap 'rm -f "$TMP_BINARY"' EXIT HUP INT TERM
 
 cd "$ROOT"
 go build -trimpath -ldflags="-s -w" -o "$TMP_BINARY" ./cmd/buyer
-install -d "$BINDIR" "$DATADIR"
+install -d "$BINDIR" "$DATADIR/config"
 install -m 0755 "$TMP_BINARY" "$BINDIR/buyer"
-rm -rf "$DATADIR/config"
-cp -R "$ROOT/config" "$DATADIR/config"
+cp -R "$ROOT/config/." "$DATADIR/config/"
 
 printf 'Installed buyer to %s/buyer\n' "$BINDIR"
 printf 'Installed configuration to %s/config\n' "$DATADIR"
