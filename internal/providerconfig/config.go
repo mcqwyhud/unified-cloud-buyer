@@ -208,6 +208,10 @@ func validParameterName(value string) bool {
 
 func validHeaderName(value string) bool {
 	if value=="" { return false }
+	switch strings.ToLower(value) {
+	case "host", "content-length", "transfer-encoding", "connection", "proxy-authorization", "proxy-authenticate", "trailer", "te", "upgrade":
+		return false
+	}
 	for _,r:=range value { if !(r>='a'&&r<='z') && !(r>='A'&&r<='Z') && !(r>='0'&&r<='9') && !strings.ContainsRune("!#$%&'*+-.^_`|~",r) { return false } }
 	return true
 }

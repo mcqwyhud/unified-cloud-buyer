@@ -29,6 +29,7 @@ func EncodeBody(format string, payload any, xmlRoot string) ([]byte, string, err
 		return data, "application/json", err
 	case CodecForm:
 		normalized, err := normalizeObject(payload); if err != nil { return nil, "", err }
+		if _, ok := normalized.(map[string]any); !ok { return nil, "", errors.New("form request body must be an object") }
 		values := url.Values{}
 		if err := flattenForm(values, "", normalized); err != nil { return nil, "", err }
 		return []byte(values.Encode()), "application/x-www-form-urlencoded", nil

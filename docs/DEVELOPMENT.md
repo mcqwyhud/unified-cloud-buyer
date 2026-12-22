@@ -31,10 +31,11 @@
 
 设计文档：[PROVIDER_RUNTIME_V2.md](PROVIDER_RUNTIME_V2.md)。
 
-- [ ] 请求体编解码：JSON、Form、XML。
-- [ ] 请求参数位置：Path、Query、Headers、JSON Body、Form Body。
-- [ ] 通用认证：API Key（Header/Query/Form）、Basic、OAuth2 Client Credentials、HMAC、AWS SigV4。
-- [ ] JSON/XML 统一解码和安全限制。
+- [x] 请求体编解码：JSON、Form、XML（基础结构化实现）。
+- [ ] 请求参数模板：Path 与任意 Headers / Body 字段模板；当前保留既有 Query / Request Mapping。
+- [x] 基础认证：API Key（Header/Query/Form）、Basic、Bearer。
+- [ ] OAuth2 Client Credentials、HMAC、AWS SigV4。
+- [x] JSON/XML 统一解码和安全限制（XML DTD 禁用、深度/节点上限）。
 - [ ] CEL 受限表达式、静态类型检查、数组映射/过滤、字段组合。
 - [ ] Workflow DAG 校验器和解释器。
 - [ ] Workflow 执行资源预算、步骤状态和脱敏审计。
