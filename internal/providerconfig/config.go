@@ -124,6 +124,7 @@ type Operation struct {
 	ResponseMapping map[string]string `yaml:"response_mapping,omitempty"`
 	ResponseDefaults map[string]any `yaml:"response_defaults,omitempty"`
 	ResponseCollectionPath string `yaml:"response_collection_path,omitempty"`
+	ResponseCollectionName string `yaml:"response_collection_name,omitempty"`
 	ResponseItemMapping map[string]string `yaml:"response_item_mapping,omitempty"`
 	ResponseItemDefaults map[string]any `yaml:"response_item_defaults,omitempty"`
 	ResponseResourcesPath string `yaml:"response_resources_path,omitempty"`
@@ -245,7 +246,8 @@ func (c Config) Validate() error {
 		if op.SuccessResponse!=nil && (!validFieldPath(op.SuccessResponse.Path) || strings.TrimSpace(op.SuccessResponse.Equals)=="") { return fmt.Errorf("operation %s: success_response requires a valid path and non-empty equals",name) }
 		if op.SuccessResponse!=nil && op.ResponseFormat!="" && op.ResponseFormat!="json" { return fmt.Errorf("operation %s: success_response requires JSON responses",name) }
 		if op.ResponseCollectionPath!="" && (!validFieldPath(op.ResponseCollectionPath) || len(op.ResponseItemMapping)==0) { return fmt.Errorf("operation %s: response_collection_path requires a valid response_item_mapping",name) }
-		if op.ResponseCollectionPath=="" && len(op.ResponseItemMapping)>0 { return fmt.Errorf("operation %s: response_item_mapping requires response_collection_path",name) }
+		if op.ResponseCollectionPath=="" && (len(op.ResponseItemMapping)>0 || op.ResponseCollectionName!="") { return fmt.Errorf("operation %s: response collection settings require response_collection_path",name) }
+		if op.ResponseCollectionName!="" && !validFieldPath(op.ResponseCollectionName) { return fmt.Errorf("operation %s: invalid response_collection_name",name) }
 		if op.AuthProfile!="" {
 			auth:=c.AuthProfiles[op.AuthProfile]
 			if auth.Type=="alibaba_rpc" {
