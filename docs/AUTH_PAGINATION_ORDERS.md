@@ -32,7 +32,7 @@ authentication:
       key_secret_ref: "env:EXAMPLE_CATALOG_KEY"
 ```
 
-工作流 HTTP 请求统一通过 `request.auth_profile` 选择 profile；未声明时使用 `default_profile`。匿名请求使用 `request.auth: none`，且不得同时声明 `auth_profile`。如果工作流明确声明不需要认证，应使用显式的 `auth: none`，并且只有在供应商定义允许匿名访问时才接受。
+工作流 HTTP 请求统一通过 `request.auth_profile` 选择 profile；未声明时使用 `default_profile`。匿名请求使用 `request.auth: none`，且不得同时声明 `auth_profile`。只有在供应商定义允许匿名访问时，才接受 `request.auth: none`。
 
 认证 profile ID 是供应商配置中的稳定标识。缺失 profile、引用不存在或认证类型不受支持时，配置校验必须失败。
 
@@ -110,6 +110,7 @@ Token Endpoint 配置应使用独立字段，不允许在普通工作流中通�
 
 ```yaml
 request:
+  operation: "read"
   method: "GET"
   path: "/v1/products"
   query:
