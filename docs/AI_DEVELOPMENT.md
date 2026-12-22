@@ -22,7 +22,7 @@
 
 ## 安全要求
 
-- 不在代码、YAML、日志或提交中写真实密钥。
+- API Token、API Key、Basic 用户名和密码只写入本地 config/credentials.yaml；该文件已被 Git 忽略。\n- 不从环境变量读取供应商 API 凭据。\n- 不在 provider.yaml、workflow、模板、日志或提交中写真实密钥。
 - 不执行 YAML 中任意 Shell、JavaScript、Go 代码。
 - HTTP 请求必须有超时、响应体上限、重定向和目标主机限制。
 - 对请求数、分页、轮询和重试设置上限。
