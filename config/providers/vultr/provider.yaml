@@ -5,6 +5,7 @@ provider:
   name: Vultr
   categories:
     - compute.virtual-machine
+  max_quantity: 1
 
 api:
   base_url: https://api.vultr.com/v2
