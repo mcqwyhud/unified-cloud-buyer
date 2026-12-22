@@ -30,9 +30,13 @@ func (p *Provider) ID() string { return p.config.Provider.ID }
 func (p *Provider) Discover(ctx context.Context,request purchase.Request)([]purchase.Offer,error) {
 	if _,ok:=p.config.Operations["discover"]; !ok { return nil,errors.New("provider does not define discover operation") }
 	operation:=p.config.Operations["discover"]
-	payload,err:=requestPayload(operation,map[string]any{"request":request})
-	if err!=nil{return nil,err}
-	response,err:=p.runtime.Do(ctx,p.config,"discover",payload)
+	source:=map[string]any{"request":request}
+	query,err:=queryParameters(operation,source); if err!=nil{return nil,err}
+	var response providerruntime.Response
+	if len(query)>0 { response,err=p.runtime.DoWithQuery(ctx,p.config,"discover",nil,query) } else {
+		payload,buildErr:=requestPayload(operation,source); if buildErr!=nil{return nil,buildErr}
+		response,err=p.runtime.Do(ctx,p.config,"discover",payload)
+	}
 	if err!=nil { return nil,err }
 	body,err:=normalizeResponse(operation,response.Body,true); if err!=nil{return nil,err}
 	var result struct { Offers []purchase.Offer `json:"offers"` }
@@ -60,9 +64,13 @@ func (p *Provider) Purchase(ctx context.Context,request purchase.Request,offer p
 func (p *Provider) GetResource(ctx context.Context,resourceID string)(purchase.Resource,error) {
 	if _,ok:=p.config.Operations["resource_get"]; !ok { return purchase.Resource{},errors.New("provider does not define resource_get operation") }
 	operation:=p.config.Operations["resource_get"]
-	payload,err:=requestPayload(operation,map[string]any{"resource_id":resourceID})
-	if err!=nil{return purchase.Resource{},err}
-	response,err:=p.runtime.Do(ctx,p.config,"resource_get",payload)
+	source:=map[string]any{"resource_id":resourceID}
+	query,err:=queryParameters(operation,source); if err!=nil{return purchase.Resource{},err}
+	var response providerruntime.Response
+	if len(query)>0 { response,err=p.runtime.DoWithQuery(ctx,p.config,"resource_get",nil,query) } else {
+		payload,buildErr:=requestPayload(operation,source); if buildErr!=nil{return purchase.Resource{},buildErr}
+		response,err=p.runtime.Do(ctx,p.config,"resource_get",payload)
+	}
 	if err!=nil { return purchase.Resource{},err }
 	body,err:=normalizeResponse(operation,response.Body,false); if err!=nil{return purchase.Resource{},err}
 	var resource purchase.Resource
