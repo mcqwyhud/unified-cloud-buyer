@@ -11,16 +11,19 @@
 - [x] 未知写结果进入 result_unknown，不自动重放。
 - [x] Provider YAML 严格加载和安全校验。
 - [x] JSON / Form / XML 基础编解码。
-- [x] Bearer、Basic、API Key 本地 YAML 凭证文件认证。
+- [x] Bearer、Basic、API Key、多自定义请求头本地 YAML 凭证文件认证。
 - [x] 受限 Path / Query / Header / Body 字段映射。
+- [x] POST JSON 只读 API、JSON 业务成功条件及受配置约束的续费周期。
 - [x] Vultr 套餐发现、创建、实例查询和实例释放 YAML。
 - [x] CI 执行 go test ./...。
 
 ## 仍需完成的验证
 
 - [ ] 使用 Vultr 受控账户验证套餐发现、创建、查询和删除；删除测试必须使用专门测试实例。
+- [ ] 使用 OnesProxy 受控账户验证静态/动态住宅套餐查询、购买及资源查询；购买会产生费用，必须经明确授权后执行。
 - [ ] 确认供应商返回结构与当前映射长期一致。
 - [ ] 真实供应商未知结果对账流程；当前只提供状态查询，不自动恢复。
+- [x] OnesProxy 静态住宅和动态住宅配置接入；未配置释放，动态住宅续费暂不接入。
 - [ ] 更多供应商按官方 API 逐家接入，并验证其 API 是否能由现有受限映射表达。
 
 ## 明确暂缓/不做
@@ -29,7 +32,7 @@
 - 不做 Workflow DAG / Interpreter。
 - 不做常驻 HTTP Server、worker、内置定时器。
 - 不做供应商专用 Go 插件或任意脚本执行。
-- 不预先建设通用分页 DSL、异步轮询引擎、OAuth/HMAC/AWS SigV4；只有真实供应商接入证明必要时，才增加最小可复用实现。
+- 不预先建设通用分页 DSL、异步轮询引擎、OAuth；只有真实供应商接入证明必要时，才增加最小可复用实现。阿里云 RPC 签名已按真实接入需求实现。
 - 不做财务、余额或账单系统。
 - API 凭证统一从 config/credentials.yaml 读取，不支持环境变量认证。
 
