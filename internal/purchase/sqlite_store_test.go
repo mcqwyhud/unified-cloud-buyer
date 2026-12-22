@@ -45,3 +45,23 @@ func TestSQLiteStoreCanTakeOverReservedClaim(t *testing.T) {
 	if err:=store.MarkSubmitting(context.Background(),"key",first.OwnerToken); !errors.Is(err,ErrPurchaseInProgress) { t.Fatalf("stale owner should not submit: %v",err) }
 	if err:=store.MarkSubmitting(context.Background(),"key",second.OwnerToken); err!=nil { t.Fatal(err) }
 }
+
+func TestServiceUsesSharedSQLiteAcrossInstances(t *testing.T) {
+	filename:=filepath.Join(t.TempDir(),"shared.db")
+	storeA,err:=OpenSQLiteStore(filename); if err!=nil { t.Fatal(err) }; defer storeA.Close()
+	storeB,err:=OpenSQLiteStore(filename); if err!=nil { t.Fatal(err) }; defer storeB.Close()
+	provider:=&fakeProvider{id:"fake",offers:[]Offer{{ID:"offer",ProviderID:"fake",ProductID:"product",Available:true}},order:Order{ID:"order",Status:OrderFulfilled}}
+	serviceA,err:=NewServiceWithStore(storeA,provider); if err!=nil { t.Fatal(err) }
+	serviceB,err:=NewServiceWithStore(storeB,provider); if err!=nil { t.Fatal(err) }
+	req:=validRequest("compute","shared-key")
+	var wg sync.WaitGroup
+	wg.Add(2)
+	for _,svc:=range []*Service{serviceA,serviceB} {
+		go func(svc *Service){ defer wg.Done(); _,_ = svc.Purchase(context.Background(),req) }(svc)
+	}
+	wg.Wait()
+	provider.mu.Lock()
+	calls:=provider.purchaseCalls
+	provider.mu.Unlock()
+	if calls!=1 { t.Fatalf("expected exactly one provider purchase call, got %d",calls) }
+}
