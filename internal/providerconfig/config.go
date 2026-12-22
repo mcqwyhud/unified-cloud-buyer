@@ -63,6 +63,7 @@ type Operation struct {
 	DefinitiveFailureStatus []int         `yaml:"definitive_failure_status,omitempty"`
 	MaxResponseBytes        int64         `yaml:"max_response_bytes,omitempty"`
 	QueryParameter string `yaml:"query_parameter,omitempty"`
+	QueryMapping map[string]string `yaml:"query_mapping,omitempty"`
 	RequestMapping map[string]string `yaml:"request_mapping,omitempty"`
 	ResponseMapping map[string]string `yaml:"response_mapping,omitempty"`
 	ResponseCollectionPath string `yaml:"response_collection_path,omitempty"`
@@ -137,6 +138,7 @@ func (c Config) Validate() error {
 		}
 		if err := validatePath(op.Path); err != nil { return fmt.Errorf("operation %s: %w", name, err) }
 		if op.QueryParameter!="" && (op.Effect!="read" || strings.TrimSpace(op.QueryParameter)!=op.QueryParameter) { return fmt.Errorf("operation %s: query_parameter is allowed only for read operations",name) }
+		for target,source:=range op.QueryMapping { if !validFieldPath(target) || !validFieldPath(source) || op.Effect!="read" { return fmt.Errorf("operation %s: invalid query_mapping",name) } }
 		for target,source:=range op.RequestMapping { if !validFieldPath(target) || !validFieldPath(source) { return fmt.Errorf("operation %s: invalid request_mapping path",name) } }
 		for target,source:=range op.ResponseMapping { if !validFieldPath(target) || !validFieldPath(source) { return fmt.Errorf("operation %s: invalid response_mapping path",name) } }
 		for target,source:=range op.ResponseItemMapping { if !validFieldPath(target) || !validFieldPath(source) { return fmt.Errorf("operation %s: invalid response_item_mapping path",name) } }
