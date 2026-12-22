@@ -1,7 +1,6 @@
 effect: destructive
 method: POST
 path: /
-request_format: form
 rpc_action: DeleteInstance
 rpc_version: "2014-05-26"
 request_format: form
