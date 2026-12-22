@@ -1,9 +1,12 @@
 package httpapi
 
 import (
-	"context"\n\t"net"\n\t"net/http"
+	"context"
+	"net"
+	"net/http"
 	"net/http/httptest"
-	"testing"\n\t"time"
+	"testing"
+	"time"
 )
 
 func TestHealthz(t *testing.T) {
