@@ -1,0 +1,16 @@
+schema_version: "1"
+provider:
+  id: onesproxy-dynamic
+  name: OnesProxy动态住宅
+  categories:
+    - proxy.residential.dynamic
+  max_quantity: 1
+api:
+  base_url: https://thirdapi.onesproxy.com
+  allowed_hosts:
+    - thirdapi.onesproxy.com
+  timeout: 30s
+auth_profiles:
+  main:
+    type: headers
+    credential_ref: main
