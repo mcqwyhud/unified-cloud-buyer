@@ -7,12 +7,12 @@ import (
 
 func TestValidateAuthenticationProfiles(t *testing.T) {
 	tests := []struct{name string; auth Auth; valid bool}{
-		{"bearer", Auth{Type:"bearer_env", TokenEnv:"TOKEN"}, true},
-		{"api-key-header", Auth{Type:"api_key_env", KeyEnv:"KEY", KeyLocation:"header", KeyName:"X-API-Key"}, true},
-		{"api-key-query", Auth{Type:"api_key_env", KeyEnv:"KEY", KeyLocation:"query", KeyName:"api_key"}, true},
-		{"basic", Auth{Type:"basic_env", UsernameEnv:"USER", PasswordEnv:"PASS"}, true},
-		{"unknown", Auth{Type:"custom"}, false},
-		{"missing-key-name", Auth{Type:"api_key_env", KeyEnv:"KEY", KeyLocation:"header"}, false},
+		{"bearer", Auth{Type:"bearer", CredentialRef:"main"}, true},
+		{"api-key-header", Auth{Type:"api_key", CredentialRef:"main", KeyLocation:"header", KeyName:"X-API-Key"}, true},
+		{"api-key-query", Auth{Type:"api_key", CredentialRef:"main", KeyLocation:"query", KeyName:"api_key"}, true},
+		{"basic", Auth{Type:"basic", CredentialRef:"main"}, true},
+		{"unknown", Auth{Type:"custom", CredentialRef:"main"}, false},
+		{"missing-key-name", Auth{Type:"api_key", CredentialRef:"main", KeyLocation:"header"}, false},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -41,7 +41,7 @@ func TestValidateBodyCodecs(t *testing.T) {
 func TestFormAPIKeyRequiresFormCodec(t *testing.T) {
 	cfg, err := Load(strings.NewReader(validYAML))
 	if err != nil { t.Fatal(err) }
-	cfg.AuthProfiles = map[string]Auth{"form":{Type:"api_key_env", KeyEnv:"KEY", KeyLocation:"form", KeyName:"api_key"}}
+	cfg.AuthProfiles = map[string]Auth{"form":{Type:"api_key", CredentialRef:"main", KeyLocation:"form", KeyName:"api_key"}}
 	discover := cfg.Operations["discover"]; discover.AuthProfile = ""; cfg.Operations["discover"] = discover
 	purchase := cfg.Operations["purchase"]; purchase.AuthProfile = "form"; cfg.Operations["purchase"] = purchase
 	if err := cfg.Validate(); err == nil { t.Fatal("expected form codec requirement") }
