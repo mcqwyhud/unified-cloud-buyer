@@ -142,6 +142,7 @@ func (p *Provider) GetResource(ctx context.Context,resourceID string)(purchase.R
 			for key,value:=range p.config.Operations { cfg.Operations[key]=value }
 			cfg.Operations[name]=enrichmentOperation
 			query,queryErr:=queryParameters(enrichmentOperation,source); if queryErr!=nil { return purchase.Resource{},fmt.Errorf("resource enrichment %d query: %w",i,queryErr) }
+			for key,template:=range enrichment.QueryTemplates { value,renderErr:=renderTemplateValue(template,source,false); if renderErr!=nil { return purchase.Resource{},fmt.Errorf("resource enrichment %d query template %s: %w",i,key,renderErr) }; textValue,ok:=value.(string); if !ok { return purchase.Resource{},fmt.Errorf("resource enrichment %d query template %s must render to a string",i,key) }; query[key]=textValue }
 			response,responseErr:=p.runtime.DoWithOptions(ctx,cfg,name,nil,providerruntime.RequestOptions{Query:query})
 			if responseErr!=nil { return purchase.Resource{},fmt.Errorf("resource enrichment %d: %w",i,responseErr) }
 			mapped,mapErr:=normalizeResponse(enrichmentOperation,response.Body,true); if mapErr!=nil { return purchase.Resource{},fmt.Errorf("resource enrichment %d mapping: %w",i,mapErr) }
