@@ -9,6 +9,7 @@
 - [x] 价格作为可选策略数据，不建设财务系统。
 - [x] CLI 按需执行，不提供对外 HTTP Server。
 - [x] 协议无关业务工具与未来 Sui MCP 适配边界。
+- [x] 所有 YAML 配置统一放在 config/，安装时随程序一起部署。
 
 ## 阶段 1：自动采购核心
 
@@ -26,16 +27,19 @@
 - [x] 统一 HTTP Runtime 基础层。
 - [x] 超时、响应体限制、响应头白名单和写请求 RESULT_UNKNOWN 保护。
 - [x] Fake HTTP Server 测试。
+- [x] config/ 统一配置根目录及安装打包。
 - [ ] products.yaml 和 Capability 字段映射。
 - [ ] 完整 Workflow DSL 解释器、分页和异步轮询。
 - [ ] Provider 实现调用统一 HTTP Runtime。
 
 ## 阶段 3：持久化与安全恢复
 
-- [ ] SQLite 持久化幂等键和采购尝试。
-- [ ] 多进程原子占用与并发去重。
-- [ ] submitting / result_unknown 状态恢复。
-- [ ] 供应商订单核实和异步履约恢复。
+- [x] SQLite 持久化幂等键和采购状态。
+- [x] 多进程原子占用与请求指纹冲突检查。
+- [x] submitting 状态持久化，避免进程崩溃后自动重复提交。
+- [ ] RESULT_UNKNOWN 订单核实和恢复工作流。
+- [ ] 供应商订单标识、选中 Offer 和完整尝试历史持久化。
+- [ ] 跨机器集中式数据库适配（仅在实际需要时）。
 
 ## 阶段 4：业务工具
 
