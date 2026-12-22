@@ -127,12 +127,11 @@
 {
   "quote_id": "quo_...",
   "quantity": { "value": "1", "unit": "instance" },
-  "budget": { "max_amount": "20.00", "currency": "USD" },
   "metadata": { "purpose": "development" }
 }
 ```
 
-服务端重新验证报价有效性、Offer 状态、数量、币种、已知费用、预算、购买限制和调用者权限。响应包含 `preview_id`、`quote_id`、`decision`（`allowed`、`requires_confirmation`、`rejected`）、费用摘要、策略检查结果、`expires_at` 和 `confirmation_required`。预览不产生供应商采购副作用，也不保证供应商库存不会变化。
+服务端重新验证报价有效性、Offer 状态、数量、币种、调用者权限和已声明的购买限制。响应包含 `preview_id`、`quote_id`、`decision`（`allowed`、`requires_confirmation`、`rejected`）、费用摘要、检查结果、`expires_at` 和 `confirmation_required`。预览不产生供应商采购副作用，也不保证供应商库存或账户额度不会变化。
 
 ### 7.2 提交订单
 
@@ -148,7 +147,7 @@
 }
 ```
 
-服务端必须重新检查预览有效期、digest、权限、预算与关键报价条件。客户端不能通过请求体指定/覆盖 `effect`、预算策略、供应商、确认等级或服务端风控结果。若预览要求确认而确认缺失或摘要不匹配，拒绝下单。
+服务端必须重新检查预览有效期、digest、权限与关键报价条件。客户端不能通过请求体指定/覆盖 `effect`、供应商或确认等级。若预览要求确认而确认缺失或摘要不匹配，拒绝下单。
 
 提交前先在本地事务中持久化采购意图和幂等记录，再调用供应商。供应商受理不等于履约完成。订单创建响应可为 `accepted`、`processing`、`unknown` 或明确失败；不确定结果返回 `202 Accepted`，订单状态为 `unknown`，并提供订单查询地址。禁止因超时自动重复提交。
 
