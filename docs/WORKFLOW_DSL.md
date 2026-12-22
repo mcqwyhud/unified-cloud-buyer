@@ -120,7 +120,15 @@ HTTP 请求必须遵循以下约束：
 - 默认不自动重试。只有被运行时明确认定为安全的只读操作，才可使用受限重试策略。
 - 创建订单等有副作用的请求不得由通用 HTTP 步骤自动重试。
 
-认证信息由运行时的认证配置注入，不允许在工作流表达式中读取 Secret。认证配置与认证刷新流程的具体契约需要在后续单独定稿。
+认证信息由运行时的认证配置注入，不允许在工作流表达式中读取 Secret。认证 profile、Token 生命周期和认证失败重放规则见[认证、分页与异步订单设计提案](AUTH_PAGINATION_ORDERS.md)。
+
+## 7.1 认证与分页运行时能力（提案）
+
+HTTP 请求可通过 `request.auth_profile` 选择 provider 中的认证 profile；未声明时使用 provider 默认 profile。认证类型、Secret Resolver、OAuth Token 缓存和 401 处理规则以 [AUTH_PAGINATION_ORDERS.md](AUTH_PAGINATION_ORDERS.md) 为准。
+
+HTTP 请求可通过 `request.pagination` 启用受限分页。分页由运行时顺序执行，不开放通用循环；仅允许只读请求，并且必须设置 max_pages、max_items 和总时长/请求预算。分页输出为聚合结果，达到上限但仍有下一页时必须标记 `truncated: true`。具体策略和字段见 [AUTH_PAGINATION_ORDERS.md](AUTH_PAGINATION_ORDERS.md)。
+
+上述字段仍是提案，正式 Schema 和运行时实现前不得用于可执行配置。
 
 ## 8. 执行限制
 
@@ -222,7 +230,11 @@ workflow:
 - 下单请求超时后产生结果未知，且不会自动重复提交。
 - 工作流超过步骤、请求、时长或载荷上限时被中止。
 
-## 13. 后续扩展原则
+## 13. 异步订单与工作流边界
+
+创建订单工作流只负责提交订单并返回供应商订单引用及初始状态，不应在单次工作流中进行无界等待。订单查询使用独立工作流；跨命令状态保存在 SQLite。有限等待由应用层 `order wait` 用例驱动，并受最大等待时长和查询次数限制。创建订单超时必须进入结果未知处理，不得自动重放。详见 [AUTH_PAGINATION_ORDERS.md](AUTH_PAGINATION_ORDERS.md)。
+
+## 14. 后续扩展原则
 
 新增步骤类型前必须回答：
 
