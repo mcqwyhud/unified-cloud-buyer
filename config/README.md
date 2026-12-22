@@ -38,7 +38,7 @@ config/
 - [Example](providers/example/)：格式示例，使用 .invalid 域名，不可用于真实采购。
 - 完整清单见 [供应商清单](../docs/SUPPORTED_PROVIDERS.md)。
 
-安装时必须将整个 config/ 目录复制到 share/unified-cloud-buyer/config/。升级时跳过已存在文件，保留用户自定义配置；卸载程序不删除配置目录。
+安装时必须将整个 config/ 目录复制到 share/unified-service-tool/config/。升级时跳过已存在文件，保留用户自定义配置；卸载程序不删除配置目录。
 
 
 ## 配置凭证
