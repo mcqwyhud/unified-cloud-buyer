@@ -84,7 +84,7 @@ func (r *Runtime) DoWithOptions(ctx context.Context, cfg providerconfig.Config, 
 		if auth.AccessKeyID == "" || auth.AccessKeySecret == "" { return Response{}, errors.New("credential file is missing Alibaba RPC access key credentials") }
 	case "headers":
 		if len(auth.Headers) == 0 { return Response{}, errors.New("credential file is missing custom authentication headers") }
-		for name, value := range auth.Headers { if !validAuthHeader(name) || value == "" || strings.ContainsAny(value, "\\r\\n") { return Response{}, errors.New("custom authentication headers contain invalid names or values") } }
+		for name, value := range auth.Headers { if !validAuthHeader(name) || value == "" || strings.ContainsAny(value, "\r\n") { return Response{}, errors.New("custom authentication headers contain invalid names or values") } }
 	default:
 		return Response{}, errors.New("unsupported authentication profile")
 	}
@@ -201,7 +201,7 @@ func (r *Runtime) DoWithOptions(ctx context.Context, cfg providerconfig.Config, 
 }
 
 func validAuthHeader(name string) bool {
-	if name == "" || strings.ContainsAny(name, "\\r\\n :") { return false }
+	if name == "" || strings.ContainsAny(name, "\r\n :") { return false }
 	switch strings.ToLower(name) { case "host", "content-length", "transfer-encoding", "connection", "authorization", "proxy-authorization", "cookie", "set-cookie", "content-type", "accept": return false }
 	return true
 }
