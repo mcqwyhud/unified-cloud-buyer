@@ -1,0 +1,31 @@
+schema_version: "1"
+
+provider:
+  id: example
+  name: Example Provider (示例配置，不可用于真实采购)
+
+api:
+  base_url: https://api.example.invalid
+  allowed_hosts:
+    - api.example.invalid
+  timeout: 15s
+
+auth_profiles:
+  main:
+    type: bearer_env
+    token_env: EXAMPLE_PROVIDER_TOKEN
+
+operations:
+  discover:
+    effect: read
+    method: GET
+    path: /v1/catalog
+    auth_profile: main
+
+  purchase:
+    effect: write
+    method: POST
+    path: /v1/orders
+    auth_profile: main
+    success_status: [200, 201, 202]
+    definitive_failure_status: [400, 401, 403, 409, 422]
