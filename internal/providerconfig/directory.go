@@ -44,6 +44,7 @@ func LoadDirectory(configDir string) ([]Config, error) {
             case "api_key": auth.APIKey = credential.APIKey
             case "basic": auth.Username, auth.Password = credential.Username, credential.Password
             case "alibaba_rpc": auth.AccessKeyID, auth.AccessKeySecret = credential.AccessKeyID, credential.AccessKeySecret
+            case "headers": auth.Headers = credential.Headers
             }
             cfg.AuthProfiles[profileName] = auth
         }
