@@ -72,6 +72,7 @@ ust purchase request.json
 ust renew renewal.json
 ust tool resource.get resource.json
 ust tool resource.release release.json
+ust tool provider.call provider-list.json
 ```
 
 工具输入为 JSON 文件，也可通过标准输入 - 传入。环境变量：UST_CONFIG_DIR、UST_DB_PATH。
@@ -91,6 +92,7 @@ config/
             ├── discover.yaml
             ├── purchase.yaml
             ├── resource_get.yaml
+            ├── list.yaml                    # 任意命名的只读工作流
             ├── renew.yaml
             ├── release.yaml
             └── templates/*.json
@@ -104,7 +106,7 @@ config/
 
 | 供应商 | 已配置操作 | 说明 |
 |---|---|---|
-| [Vultr](config/providers/vultr/) | 发现、购买、查询、释放 | YAML 配置；真实账户端到端验证待完成 |
+| [Vultr](config/providers/vultr/) | 发现、购买、列表、查询、释放 | YAML 配置；真实账户端到端验证待完成 |
 | [UpCloud](config/providers/upcloud/) | 发现、购买、查询、释放 | 仅新增配置文件；真实账户端到端验证待完成 |
 | [阿里云](config/providers/%E9%98%BF%E9%87%8C%E4%BA%91/) | ECS 规格发现、购买、查询、释放 | 通用 RPC HMAC-SHA1 签名；真实账户端到端验证待完成 |
 | Example | 发现、购买、查询、续费 | .invalid 地址，仅作格式示例 |
