@@ -8,13 +8,17 @@
 
 ## 认证
 
-在 UpCloud 控制台创建 API Token，并通过环境变量提供：
+在 UpCloud 控制台创建 API Token，并写入 config/credentials.yaml：
 
-```sh
-export UPCLOUD_API_TOKEN="ucat_..."
+```yaml
+schema_version: "1"
+providers:
+  upcloud:
+    main:
+      token: "ucat_..."
 ```
 
-使用 Bearer Token，不要把 Token 写入配置文件。
+使用 Bearer Token。真实 Token 只保存在本地 credentials.yaml，该文件已被 Git 忽略；程序不从环境变量读取 API 凭据。
 
 ## 当前配置的操作
 
