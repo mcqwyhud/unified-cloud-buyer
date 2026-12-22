@@ -10,7 +10,7 @@ response_item_mapping:
   id: InstanceTypeId
   product_id: InstanceTypeId
   attributes.cpu: CpuCoreCount
-  attributes.memory_mib: MemorySize
+  attributes.memory_gib: MemorySize
   attributes.family: InstanceTypeFamily
 response_item_defaults:
   available: true
