@@ -38,11 +38,11 @@ Go SDK、CLI 和外部协议适配器共用同一 Application Service。Tool Han
 ## CLI 调用
 
 ```sh
-buyer purchase request.json
-buyer renew renewal.json
-buyer tool resource.get resource.json
-buyer tool resource.release release.json
-buyer tool resource.release.get release-status.json
+ust purchase request.json
+ust renew renewal.json
+ust tool resource.get resource.json
+ust tool resource.release release.json
+ust tool resource.release.get release-status.json
 ```
 
 请求文件也可使用标准输入 `-`。CLI 不启动 HTTP 服务或后台任务。
