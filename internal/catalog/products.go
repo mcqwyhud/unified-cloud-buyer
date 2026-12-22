@@ -1,7 +1,6 @@
 package catalog
 
 import (
-	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -54,8 +53,3 @@ func LoadProducts(providerDir string, registry *Registry) (ProductFile, error) {
 	return file, nil
 }
 
-func (p Product) JSONAttributes() (map[string]json.RawMessage, error) {
-	out := make(map[string]json.RawMessage, len(p.Attributes))
-	for key, value := range p.Attributes { encoded, err := json.Marshal(value); if err != nil { return nil, err }; out[key] = encoded }
-	return out, nil
-}
