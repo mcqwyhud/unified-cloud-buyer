@@ -111,3 +111,13 @@ func decodeStoredResult(record IdempotencyRecord) (Result, error) {
 	if record.ErrorMessage != "" { return Result{}, errors.New(record.ErrorMessage) }
 	return Result{}, ErrPurchaseInProgress
 }
+
+func (s *memoryStore) CompleteError(ctx context.Context, key, token, status string, cause error) error {
+	if err := s.Complete(ctx, key, token, status, nil, cause.Error()); err != nil { return err }
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	r := s.records[key]
+	r.CachedError = cause
+	s.records[key] = r
+	return nil
+}
