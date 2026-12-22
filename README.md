@@ -94,6 +94,8 @@ config/
 - [开发进度](docs/DEVELOPMENT.md)
 - [路线图](docs/ROADMAP.md)
 - [业务工具契约](docs/TOOL_CONTRACT.md)
+- [已提供供应商配置清单](docs/SUPPORTED_PROVIDERS.md)
+- [AI 供应商 YAML 生成教程](docs/AI_PROVIDER_BUILDER.md)
 - [供应商配置格式](docs/PROVIDER_FORMAT.md)
 - [能力体系](docs/CAPABILITY_SYSTEM.md)
 - [资源生命周期与续费](docs/RESOURCE_LIFECYCLE.md)
