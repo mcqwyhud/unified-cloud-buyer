@@ -32,9 +32,9 @@ AI 的工作是阅读现有架构和运行时能力，分析供应商 API，再�
 4. `docs/PROVIDER_FORMAT.md`
 5. `docs/CAPABILITY_SYSTEM.md`
 6. `docs/TOOL_CONTRACT.md`
-7. `docs/RESOURCE_LIFECYCLE.md)
-8. `docs/SUPPORTED_PROVIDERS.md)
-9. `docs/AI_PROVIDER_BUILDER.md)
+7. `docs/RESOURCE_LIFECYCLE.md`
+8. `docs/SUPPORTED_PROVIDERS.md`
+9. `docs/AI_PROVIDER_BUILDER.md`
 
 **必读实现**
 
