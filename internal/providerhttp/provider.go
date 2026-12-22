@@ -8,6 +8,7 @@ import (
 	"fmt"
 
 	"github.com/mcqwyhud/unified-cloud-buyer/internal/providerconfig"
+	"github.com/mcqwyhud/unified-cloud-buyer/internal/catalog"
 	"github.com/mcqwyhud/unified-cloud-buyer/internal/providerruntime"
 	"github.com/mcqwyhud/unified-cloud-buyer/internal/purchase"
 )
@@ -18,12 +19,17 @@ import (
 type Provider struct {
 	config providerconfig.Config
 	runtime *providerruntime.Runtime
+	products map[string]catalog.Product
 }
 
-func New(config providerconfig.Config, runtime *providerruntime.Runtime) (*Provider,error) {
+type Options struct { Products *catalog.ProductFile }
+
+func New(config providerconfig.Config, runtime *providerruntime.Runtime, options ...Options) (*Provider,error) {
 	if err:=config.Validate(); err!=nil { return nil,err }
 	if runtime==nil { runtime=providerruntime.New(nil) }
-	return &Provider{config:config,runtime:runtime},nil
+	provider:=&Provider{config:config,runtime:runtime,products:map[string]catalog.Product{}}
+	if len(options)>0 && options[0].Products!=nil { for _,product:=range options[0].Products.Products { provider.products[product.ID]=product } }
+	return provider,nil
 }
 func (p *Provider) ID() string { return p.config.Provider.ID }
 
@@ -41,10 +47,18 @@ func (p *Provider) Discover(ctx context.Context,request purchase.Request)([]purc
 	body,err:=normalizeResponse(operation,response.Body,true); if err!=nil{return nil,err}
 	var result struct { Offers []purchase.Offer `json:"offers"` }
 	if err:=json.Unmarshal(body,&result); err!=nil { return nil,fmt.Errorf("decode normalized offers: %w",err) }
+	offers:=make([]purchase.Offer,0,len(result.Offers))
 	for i:=range result.Offers {
-		if result.Offers[i].ProviderID=="" { result.Offers[i].ProviderID=p.ID() }
+		offer:=result.Offers[i]
+		if offer.ProviderID=="" { offer.ProviderID=p.ID() }
+		if len(p.products)>0 {
+			product,ok:=p.products[offer.ProductID]
+			if !ok { return nil,fmt.Errorf("provider returned undeclared product %q",offer.ProductID) }
+			if product.Category!=request.Category { continue }
+		}
+		offers=append(offers,offer)
 	}
-	return result.Offers,nil
+	return offers,nil
 }
 
 func (p *Provider) Purchase(ctx context.Context,request purchase.Request,offer purchase.Offer)(purchase.Order,error) {
