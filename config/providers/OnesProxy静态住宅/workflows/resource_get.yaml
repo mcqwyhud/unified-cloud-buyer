@@ -1,0 +1,23 @@
+effect: read
+method: POST
+path: /v1/openApi/openApiStaticGetIPDetailInfo
+request_format: json
+body_file: workflows/templates/resource_get.json
+response_mapping:
+  id: data.result.proxy_id
+  attributes.username: data.result.username
+  attributes.password: data.result.password
+  attributes.host: data.result.ip
+  attributes.port: data.result.port
+  attributes.protocol: data.result.protocols
+  attributes.country_code: data.result.country_code
+  attributes.expires_at_unix: data.result.expired_at_unix
+  attributes.proxy_status: data.result.proxy_status
+response_defaults:
+  category: proxy.residential.static
+  renewable: true
+auth_profile: main
+success_status: [200]
+success_response:
+  path: code
+  equals: "200"
