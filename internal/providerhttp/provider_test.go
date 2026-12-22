@@ -113,3 +113,39 @@ func TestProviderResourceEnrichmentMergesConfiguredCollection(t *testing.T) {
 	if err:=json.Unmarshal(resource.Attributes["disks"],&disks); err!=nil { t.Fatal(err) }
 	if len(disks)!=2 || disks[0]["id"]!="d-1" || disks[1]["attributes"].(map[string]any)["size_gib"]!=float64(100) { t.Fatalf("unexpected enriched resource: %+v",disks) }
 }
+
+func TestProviderExecutesConfiguredReadWorkflowByName(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet || r.URL.Path != "/instances" || r.URL.Query().Get("page") != "2" {
+			t.Errorf("unexpected request: %s %s", r.Method, r.URL.String())
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{"instances": []any{
+			map[string]any{"id": "i-1", "state": "active"},
+		}})
+	}))
+	defer server.Close()
+	cfg := providerconfig.Config{
+		SchemaVersion: "1",
+		Provider: providerconfig.Provider{ID: "demo", Name: "Demo"},
+		API: providerconfig.API{BaseURL: server.URL, AllowedHosts: []string{"127.0.0.1"}, Timeout: providerconfig.Duration(5e9)},
+		Operations: map[string]providerconfig.Operation{
+			"list": {
+				Effect: "read", Method: "GET", Path: "/instances",
+				QueryMapping: map[string]string{"page": "input.page"},
+				ResponseCollectionPath: "instances",
+				ResponseCollectionName: "resources",
+				ResponseItemMapping: map[string]string{"id": "id", "status": "state"},
+			},
+		},
+	}
+	provider, err := New(cfg, providerruntime.New(server.Client()))
+	if err != nil { t.Fatal(err) }
+	got, err := provider.CallWorkflow(context.Background(), "list", json.RawMessage(`{"page":2}`))
+	if err != nil { t.Fatal(err) }
+	var result map[string][]map[string]any
+	if err := json.Unmarshal(got, &result); err != nil { t.Fatal(err) }
+	if len(result["resources"]) != 1 || result["resources"][0]["id"] != "i-1" {
+		t.Fatalf("unexpected workflow result: %s", got)
+	}
+	if _, ok := result["offers"]; ok { t.Fatalf("unexpected hard-coded offers key: %s", got) }
+}
