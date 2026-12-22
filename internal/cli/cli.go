@@ -85,7 +85,9 @@ func newHandler() (*toolhandler.Handler,func(),error) {
 	store,err:=purchase.OpenSQLiteStore(dbPath); if err!=nil{return nil,func(){},err}
 	service,err:=purchase.NewServiceWithStore(store,providers...)
 	if err!=nil { store.Close(); return nil,func(){},err }
-	handler,err:=toolhandler.New(service)
+	registry,err:=catalog.LoadRegistry(filepath.Join(configDir,"capabilities"))
+	if err!=nil { store.Close(); return nil,func(){},fmt.Errorf("load capability registry: %w",err) }
+	handler,err:=toolhandler.New(service,registry)
 	if err!=nil { store.Close(); return nil,func(){},err }
 	return handler,func(){_ = store.Close()},nil
 }
