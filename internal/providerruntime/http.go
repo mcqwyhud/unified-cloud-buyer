@@ -37,6 +37,7 @@ func (r *Runtime) Do(ctx context.Context, cfg providerconfig.Config, operation s
 	if err := cfg.Validate(); err != nil { return Response{}, err }
 	op, ok := cfg.Operations[operation]
 	if !ok { return Response{}, fmt.Errorf("unknown provider operation %q", operation) }
+	if op.Effect == "read" && payload != nil { return Response{}, errors.New("read operations do not accept a request body") }
 	base, _ := url.Parse(cfg.API.BaseURL)
 	rel, _ := url.Parse(op.Path)
 	target := base.ResolveReference(rel)
