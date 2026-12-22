@@ -99,6 +99,8 @@ type Operation struct {
 	SuccessStatus []int `yaml:"success_status,omitempty"`
 	DefinitiveFailureStatus []int `yaml:"definitive_failure_status,omitempty"`
 	SuccessResponse *ResponseCondition `yaml:"success_response,omitempty"`
+	RenewalPeriodUnit string `yaml:"renewal_period_unit,omitempty"`
+	RenewalPeriodCounts []int `yaml:"renewal_period_counts,omitempty"`
 	MaxResponseBytes int64 `yaml:"max_response_bytes,omitempty"`
 	RequestFormat string `yaml:"request_format,omitempty"`
 	ResponseFormat string `yaml:"response_format,omitempty"`
@@ -202,6 +204,9 @@ func (c Config) Validate() error {
 		for target,source:=range op.ResponseItemMapping { if !validFieldPath(target) || !validFieldPath(source) { return fmt.Errorf("operation %s: invalid response_item_mapping path",name) } }
 		for target:=range op.ResponseItemDefaults { if !validFieldPath(target) { return fmt.Errorf("operation %s: invalid response_item_defaults path",name) } }
 		if op.SuccessResponse!=nil && (!validFieldPath(op.SuccessResponse.Path) || strings.TrimSpace(op.SuccessResponse.Equals)=="") { return fmt.Errorf("operation %s: success_response requires a valid path and non-empty equals",name) }
+		if op.RenewalPeriodUnit!="" && op.RenewalPeriodUnit!="day" && op.RenewalPeriodUnit!="month" && op.RenewalPeriodUnit!="year" { return fmt.Errorf("operation %s: invalid renewal_period_unit",name) }
+		if len(op.RenewalPeriodCounts)>0 && op.RenewalPeriodUnit=="" { return fmt.Errorf("operation %s: renewal_period_counts requires renewal_period_unit",name) }
+		seenPeriods:=map[int]bool{}; for _,count:=range op.RenewalPeriodCounts { if count<1 || seenPeriods[count] { return fmt.Errorf("operation %s: invalid renewal_period_counts",name) }; seenPeriods[count]=true }
 		if op.SuccessResponse!=nil && op.ResponseFormat!="" && op.ResponseFormat!="json" { return fmt.Errorf("operation %s: success_response requires JSON responses",name) }
 		if op.ResponseCollectionPath!="" && (!validFieldPath(op.ResponseCollectionPath) || len(op.ResponseItemMapping)==0) { return fmt.Errorf("operation %s: response_collection_path requires a valid response_item_mapping",name) }
 		if op.ResponseCollectionPath=="" && len(op.ResponseItemMapping)>0 { return fmt.Errorf("operation %s: response_item_mapping requires response_collection_path",name) }
