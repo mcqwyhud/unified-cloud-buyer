@@ -35,8 +35,8 @@
 
 ```sh
 go test ./...
-go build ./cmd/buyer
-buyer providers validate
+go build ./cmd/ust
+ust providers validate
 ```
 
 CI 状态以 GitHub Actions 对应提交的实际运行结果为准。
