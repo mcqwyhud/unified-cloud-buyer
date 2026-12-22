@@ -111,8 +111,8 @@ config/providers/<provider-id-or-localized-name>/
 
 ```sh
 go test ./...
-go run ./cmd/buyer providers validate
-go run ./cmd/buyer providers list
+go run ./cmd/ust providers validate
+go run ./cmd/ust providers list
 ```
 
 如果某个命令在当前版本不存在，先检查 CLI 实际命令，不要伪造验证结果。配置验证通过只证明配置可被当前程序加载，不代表 API 真实可用。
