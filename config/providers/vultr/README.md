@@ -57,7 +57,7 @@ user_data 由调用方自行 Base64 编码。os_id、snapshot_id、enable_ipv6�
 CLI 调用：
 
 ```sh
-buyer tool resource.release release.json
+ust tool resource.release release.json
 ```
 
 释放会永久删除实例及其数据，操作不可逆。必须确认 resource_id 精确无误，并确保实例已备份；不要对生产实例试运行。统一云商先查询实例并核对身份/状态，再发出 DELETE。若请求结果未知，不会自动重试，应先到 Vultr 控制台或查询 API 核实实例是否仍存在。
