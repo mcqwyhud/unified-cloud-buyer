@@ -1,0 +1,5 @@
+{
+  "proxy_type": "StaticResidentialProxy",
+  "proxy_format": "{{request.parameters.proxy_format}}",
+  "days": "{{request.parameters.days}}"
+}
