@@ -29,7 +29,7 @@ SDK、CLI 和协议无关 Tool Handler 复用同一业务服务。本项目不�
 ```text
 config/\n├── credentials.yaml             # 本地凭证，Git 忽略\n├── credentials.example.yaml\n└── providers/<provider-id>/
 ├── provider.yaml
-├── products.yaml                 # 可选
+
 └── workflows/
     ├── discover.yaml             # 可选
     ├── purchase.yaml             # 可选
@@ -40,10 +40,10 @@ config/\n├── credentials.yaml             # 本地凭证，Git 忽略\n├
 ```
 
 - provider.yaml：供应商身份、API 基础设置和凭证引用；真实凭证由 config/credentials.yaml 提供。
-- products.yaml：可选的静态 SKU / Capability 映射。
+- 商品目录不静态配置；discover 工作流实时获取供应商当前商品与套餐。
 - 每个 workflow YAML 描述一次 HTTP 操作。
 - body_file 指向独立 JSON 请求体模板。
-- 文件存在即声明能力；没有对应文件即不支持该操作。
+- 文件存在即声明能力；没有对应文件即不支持该操作。`config/capabilities/` 是可选的通用属性 Schema，不是商品目录。
 - `provider.call` 按名称执行任意配置的只读工作流；调用方参数通过 `input` 传入。
 - 写操作仍由采购、续费、释放等专用业务入口执行，不能通过通用只读入口绕过幂等和身份校验。
 
