@@ -18,7 +18,7 @@ func TestQuoteValidation(t *testing.T) {
 		{"one time", Quote{ID: "q1", OfferID: "o1", PricingModel: PricingOneTime, Amount: &amount, QuotedAt: now}, true},
 		{"recurring", Quote{ID: "q2", OfferID: "o1", PricingModel: PricingRecurring, Amount: &amount, BillingPeriod: "month", QuotedAt: now}, true},
 		{"usage", Quote{ID: "q3", OfferID: "o1", PricingModel: PricingUsageBased, Amount: &amount, UsageUnit: "GiB", QuotedAt: now}, true},
-		{"custom", Quote{ID: "q4", OfferID: "o1", PricingModel: PricingCustom, QuotedAt: now}, true},
+		{"custom", Quote{ID: "q4", OfferID: "o1", PricingModel: PricingCustom, QuotedAt: now, ProviderQuoteRef: "provider-q4"}, true},
 		{"missing amount", Quote{ID: "q5", OfferID: "o1", PricingModel: PricingOneTime, QuotedAt: now}, false},
 		{"missing period", Quote{ID: "q6", OfferID: "o1", PricingModel: PricingRecurring, Amount: &amount, QuotedAt: now}, false},
 		{"missing usage unit", Quote{ID: "q7", OfferID: "o1", PricingModel: PricingUsageBased, Amount: &amount, QuotedAt: now}, false},
