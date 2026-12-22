@@ -32,7 +32,7 @@ headers:
 - `discover`：查询静态住宅套餐可用地区及价格。通过 `request.parameters.proxy_format` 选择 `StaticNativeISPIP` 或 `StaticBroadcastISPIP`，通过 `request.parameters.days` 选择 30、90、180、360 天。
 - `purchase`：购买静态住宅。需要 `request.parameters.proxy_format`、`request.parameters.country_code`、`request.parameters.days`；数量使用统一请求的 `quantity`。默认关闭自动续费（`auto_extend: -1`）。
 - `resource_get`：按静态代理 ID 查询连接信息和状态。
-- `renew`：支持按天续费，当前只允许 30、90、180、360 天。
+- `renew`：支持按天续费，官方文档列出的套餐周期为 30、90、180、360 天；具体周期通过统一续费请求传入，Runtime 不再内置 OnesProxy 周期判断。
 
 ### 动态住宅
 
@@ -55,7 +55,6 @@ headers:
 
 1. `headers` 认证：从凭证文件注入多项自定义 HTTP 请求头。
 2. `success_response`：在 HTTP 状态成功后，继续校验 JSON 业务成功字段；避免 HTTP 200、业务失败被误认为购买成功。
-
 
 ## 官方文档
 
