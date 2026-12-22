@@ -71,6 +71,7 @@ type Operation struct {
 	ResponseMapping map[string]string `yaml:"response_mapping,omitempty"`
 	ResponseCollectionPath string `yaml:"response_collection_path,omitempty"`
 	ResponseItemMapping map[string]string `yaml:"response_item_mapping,omitempty"`
+	ResponseItemDefaults map[string]any `yaml:"response_item_defaults,omitempty"`
 }
 
 func LoadFile(filename string) (Config,error) {
@@ -132,6 +133,7 @@ func (c Config) Validate() error {
 		for target,source:=range op.RequestMapping { if !validFieldPath(target) || !validFieldPath(source) { return fmt.Errorf("operation %s: invalid request_mapping path",name) } }
 		for target,source:=range op.ResponseMapping { if !validFieldPath(target) || !validFieldPath(source) { return fmt.Errorf("operation %s: invalid response_mapping path",name) } }
 		for target,source:=range op.ResponseItemMapping { if !validFieldPath(target) || !validFieldPath(source) { return fmt.Errorf("operation %s: invalid response_item_mapping path",name) } }
+		for target:=range op.ResponseItemDefaults { if !validFieldPath(target) { return fmt.Errorf("operation %s: invalid response_item_defaults path",name) } }
 		if op.ResponseCollectionPath!="" && (!validFieldPath(op.ResponseCollectionPath) || len(op.ResponseItemMapping)==0) { return fmt.Errorf("operation %s: response_collection_path requires a valid response_item_mapping",name) }
 		if op.ResponseCollectionPath=="" && len(op.ResponseItemMapping)>0 { return fmt.Errorf("operation %s: response_item_mapping requires response_collection_path",name) }
 		seen:=map[int]struct{}{}
