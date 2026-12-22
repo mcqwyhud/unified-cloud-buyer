@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/mcqwyhud/unified-cloud-buyer/internal/providerconfig"
@@ -77,4 +78,22 @@ func normalizeResponse(operation providerconfig.Operation,raw []byte,collection 
 	if err!=nil{return nil,err}
 	if !json.Valid(mapped){return nil,errors.New("mapped provider response is not valid JSON")}
 	return mapped,nil
+}
+
+func queryParameters(operation providerconfig.Operation, source any)(map[string]string,error) {
+	if len(operation.QueryMapping)==0 { return nil,nil }
+	encoded,err:=json.Marshal(source); if err!=nil{return nil,err}
+	var decoded any
+	if err:=json.Unmarshal(encoded,&decoded); err!=nil{return nil,err}
+	values:=make(map[string]string,len(operation.QueryMapping))
+	for name,path:=range operation.QueryMapping {
+		value,ok:=getPath(decoded,path); if !ok{return nil,fmt.Errorf("query mapping source %q is missing",path)}
+		switch typed:=value.(type) {
+		case string: values[name]=typed
+		case bool: values[name]=strconv.FormatBool(typed)
+		case float64: values[name]=strconv.FormatFloat(typed,'f',-1,64)
+		default: raw,err:=json.Marshal(typed); if err!=nil{return nil,err}; values[name]=string(raw)
+		}
+	}
+	return values,nil
 }
