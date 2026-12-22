@@ -50,7 +50,7 @@
 
 - `NewService` 使用进程内内存 Store，仅用于测试和临时开发。
 - 生产调用必须使用 `OpenSQLiteStore` + `NewServiceWithStore`，并让同机所有进程指向同一个持久化数据库文件。
-- SQLite 通过主键唯一约束和原子 INSERT 占用幂等键；请求指纹不同则冲突。
+- SQLite 通过主键唯一约束和原子 INSERT 占用幂等键；请求指纹不同则冲突。reserved 阶段采用 2 分钟租约，过期后可安全接管；旧 owner token 失效，只有当前 owner 能进入 submitting。
 - 状态在外部写请求前持久化为 submitting。进程崩溃后遇到 submitting，其他进程只能报告正在处理/待核实，不会重新提交。
 - 供应商写请求返回错误后保存 result_unknown；不能通过新幂等键自动重试。
 - 多机器不共享本地 SQLite 文件时，必须换成集中式数据库/协调层。
