@@ -1,0 +1,16 @@
+effect: read
+method: GET
+path: /
+rpc_action: DescribeInstanceAttribute
+rpc_version: "2014-05-26"
+query_mapping:
+  InstanceId: resource_id
+response_mapping:
+  id: InstanceId
+  status: Status
+  attributes.region: RegionId
+  attributes.instance_type: InstanceType
+  attributes.cpu: Cpu
+  attributes.memory_mib: Memory
+  attributes.public_ip: PublicIpAddress.IpAddress.0
+auth_profile: main
