@@ -15,7 +15,7 @@ install:
 	go build -trimpath -ldflags="-s -w" -o $(BINARY) ./cmd/buyer
 	install -d "$(DESTDIR)$(BINDIR)" "$(DESTDIR)$(DATADIR)/config"
 	install -m 0755 "$(BINARY)" "$(DESTDIR)$(BINDIR)/$(BINARY)"
-	cp -R config/. "$(DESTDIR)$(DATADIR)/config/"
+	cp -Rn config/. "$(DESTDIR)$(DATADIR)/config/"
 	rm -f "$(BINARY)"
 
 uninstall:
