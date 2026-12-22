@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"reflect"
 
 	"github.com/mcqwyhud/unified-cloud-buyer/internal/providerconfig"
 	"github.com/mcqwyhud/unified-cloud-buyer/internal/catalog"
@@ -20,14 +21,16 @@ type Provider struct {
 	config providerconfig.Config
 	runtime *providerruntime.Runtime
 	products map[string]catalog.Product
+	registry *catalog.Registry
 }
 
-type Options struct { Products *catalog.ProductFile }
+type Options struct { Products *catalog.ProductFile; Registry *catalog.Registry }
 
 func New(config providerconfig.Config, runtime *providerruntime.Runtime, options ...Options) (*Provider,error) {
 	if err:=config.Validate(); err!=nil { return nil,err }
 	if runtime==nil { runtime=providerruntime.New(nil) }
 	provider:=&Provider{config:config,runtime:runtime,products:map[string]catalog.Product{}}
+	if len(options)>0 { provider.registry=options[0].Registry }
 	if len(options)>0 && options[0].Products!=nil { for _,product:=range options[0].Products.Products { provider.products[product.ID]=product } }
 	return provider,nil
 }
@@ -55,6 +58,27 @@ func (p *Provider) Discover(ctx context.Context,request purchase.Request)([]purc
 			product,ok:=p.products[offer.ProductID]
 			if !ok { return nil,fmt.Errorf("provider returned undeclared product %q",offer.ProductID) }
 			if product.Category!=request.Category { continue }
+			if request.CapabilityID!="" {
+				var selected *catalog.ProductCapability
+				for i:=range product.Capabilities { if product.Capabilities[i].ID==request.CapabilityID && product.Capabilities[i].Version==request.CapabilityVersion { selected=&product.Capabilities[i]; break } }
+				if selected==nil { continue }
+				attributes:=make(map[string]any,len(selected.Attributes)+len(offer.Attributes))
+				for key,value:=range selected.Attributes { attributes[key]=value }
+				for key,raw:=range offer.Attributes { var value any; if err:=json.Unmarshal(raw,&value); err!=nil{return nil,fmt.Errorf("offer %s attribute %s: %w",offer.ID,key,err)}; attributes[key]=value }
+				if p.registry==nil { return nil,errors.New("capability registry is required for capability-filtered discovery") }
+				if err:=p.registry.Validate(request.CapabilityID,request.CapabilityVersion,attributes); err!=nil { return nil,fmt.Errorf("offer %s capability validation: %w",offer.ID,err) }
+				mapped:=make(map[string]json.RawMessage,len(attributes))
+				for key,value:=range attributes { raw,err:=json.Marshal(value); if err!=nil{return nil,err}; mapped[key]=raw }
+				offer.Attributes=mapped
+				matches:=true
+				for key,raw:=range request.Requirements {
+					var wanted any; if err:=json.Unmarshal(raw,&wanted); err!=nil{return nil,err}
+					gotRaw,ok:=offer.Attributes[key]; if !ok { matches=false; break }
+					var got any; if err:=json.Unmarshal(gotRaw,&got); err!=nil{return nil,err}
+					if !reflect.DeepEqual(wanted,got) { matches=false; break }
+				}
+				if !matches { continue }
+			}
 		}
 		offers=append(offers,offer)
 	}
