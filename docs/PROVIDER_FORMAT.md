@@ -151,6 +151,10 @@ HTTP 请求必须使用相对路径，并由运行时校验最终目标地址。
 未来应在版本化目录中发布 Schema，并明确兼容性规则。在正式实现之前，供应商配置均属于实验性格式。
 
 
-## 9. 工作流规范状态
+## 9. MCP 适配器
+
+MCP Server 连接配置不混入供应商 `provider.yaml`。外部 MCP Server 的连接、工具白名单、权限和能力映射见 [MCP_INTEGRATION.md](MCP_INTEGRATION.md)。MCP tools 不是工作流步骤，不能直接写入 `workflows/*.yaml`；只有经过显式契约映射并满足统一能力模型的工具，才能作为供应商适配能力使用。
+
+## 10. 工作流规范状态
 
 工作流 DSL 的独立规范提案见 [WORKFLOW_DSL.md](WORKFLOW_DSL.md)。在该提案通过代表性供应商场景验证、正式 JSON Schema 发布且运行时实现之前，所有工作流 YAML 均为设计样例，不可用于真实采购。不得自行扩展步骤类型或表达式能力。
