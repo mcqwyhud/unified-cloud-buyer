@@ -35,7 +35,7 @@ func Run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 			if regErr!=nil && !os.IsNotExist(regErr) { return regErr }
 			for _,cfg:=range configs {
 				productPath:=filepath.Join(configDir,"providers",cfg.Provider.ID,"products.yaml")
-				if _,statErr:=os.Stat(productPath); statErr!=nil { return fmt.Errorf("provider %s: products.yaml is required: %w",cfg.Provider.ID,statErr) }
+				if _,statErr:=os.Stat(productPath); os.IsNotExist(statErr) { continue } else if statErr!=nil { return statErr }
 				if registry==nil { return errors.New("capability registry is required to validate products.yaml") }
 				if _,err:=catalog.LoadProducts(filepath.Dir(productPath),registry); err!=nil{return fmt.Errorf("provider %s products: %w",cfg.Provider.ID,err)}
 			}
@@ -82,9 +82,14 @@ func newHandler() (*toolhandler.Handler,func(),error) {
 	if err!=nil { return nil,func(){},fmt.Errorf("load capability registry: %w",err) }
 	providers:=make([]purchase.Provider,0,len(configs))
 	for _,cfg:=range configs {
-		productFile,err:=catalog.LoadProducts(filepath.Join(configDir,"providers",cfg.Provider.ID),registry)
-		if err!=nil { return nil,func(){},fmt.Errorf("load provider %s products: %w",cfg.Provider.ID,err) }
-		provider,err:=providerhttp.New(cfg,providerruntime.New(nil),providerhttp.Options{Products:&productFile,Registry:registry})
+		options:=providerhttp.Options{Registry:registry}
+		productPath:=filepath.Join(configDir,"providers",cfg.Provider.ID,"products.yaml")
+		if _,statErr:=os.Stat(productPath); statErr==nil {
+			productFile,loadErr:=catalog.LoadProducts(filepath.Dir(productPath),registry)
+			if loadErr!=nil { return nil,func(){},fmt.Errorf("load provider %s products: %w",cfg.Provider.ID,loadErr) }
+			options.Products=&productFile
+		} else if !os.IsNotExist(statErr) { return nil,func(){},statErr }
+		provider,err:=providerhttp.New(cfg,providerruntime.New(nil),options)
 		if err!=nil{return nil,func(){},err}
 		providers=append(providers,provider)
 	}
