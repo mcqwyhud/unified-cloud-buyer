@@ -31,6 +31,5 @@ func printUsage(w io.Writer) {
 	fmt.Fprintln(w, "")
 	fmt.Fprintln(w, "用法:")
 	fmt.Fprintln(w, "  buyer version")
-	fmt.Fprintln(w, "  buyer serve [--listen 127.0.0.1:8080]")
 	fmt.Fprintln(w, "  buyer help")
 }
