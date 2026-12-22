@@ -1,6 +1,6 @@
 # 开发进度
 
-> 当前状态：已创建 Go CLI 与 HTTP 服务最小骨架；采购业务能力尚未实现。统一 HTTP API、领域模型、工具层和供应商运行时仍以设计文档为准。
+> 当前状态：已创建 Go CLI 最小骨架；采购业务能力尚未实现。统一 领域模型、工具层和供应商运行时仍以设计文档为准。
 
 > 最后更新：2026-12-22
 
@@ -13,7 +13,7 @@
 ## 已形成的设计文档
 
 - [x] 项目定位为配置驱动的多品类云资源与数字服务采购系统。
-- [x] 统一 HTTP 采购 API 的架构方向：所有品类共用业务接口和应用服务，不拆分品类专用采购 API。
+- [x] 统一业务工具的架构方向：所有品类共用业务动作和应用服务，不拆分品类专用采购流程。
 - [x] 所有供应商 HTTP API 调用共用一个受限 Provider Runtime。
 - [x] 模块化单体、按需启动、应用层与入口适配器解耦。
 - [x] 供应商 YAML、受限工作流、认证、分页和异步订单提案。
@@ -24,15 +24,15 @@
 - [x] 分类与能力体系独立设计：命名空间、Schema 兼容、映射、单位和比较规则（见 [CAPABILITY_SYSTEM.md](CAPABILITY_SYSTEM.md)）。
 - [x] Money、Quantity、Availability、PricingModel 和跨供应商可比性原则。
 - [x] 轻量计费模型提案：一次性、周期固定、按量；复杂价格由供应商报价工作流计算（见 [PRICING_MODEL.md](PRICING_MODEL.md)）。
-- [x] 统一 HTTP API v1 契约设计基线：统一端点、请求/响应、认证授权、错误、分页、报价、预览、幂等下单和 unknown 语义（见 [HTTP_API.md](HTTP_API.md)）。
+- [x] 统一业务工具契约设计基线：工具 ID、输入输出、权限、副作用和错误语义（见 [TOOL_CONTRACT.md](TOOL_CONTRACT.md)）。
 
 ## 尚未实现
 
-- [x] Go module、程序入口、version/help/serve CLI 命令。
-- [x] HTTP Server 最小启动骨架和 `GET /healthz` 健康检查。
-- [x] CLI 与 HTTP 健康检查单元测试及 GitHub Actions 测试工作流（CI 结果待首次运行确认）。
-- [ ] 按 [HTTP_API.md](HTTP_API.md) 实现统一 HTTP API Handler、请求/响应校验和认证授权（当前仅有 /healthz）。
-- [ ] CLI 与 HTTP Handler 共用的 Application Service。
+- [x] Go module、程序入口、version/help CLI 命令。
+
+- [x] CLI 单元测试及 GitHub Actions 测试工作流。
+
+- [ ] CLI 与业务工具共用的 Application Service。
 - [ ] 领域模型 Go 类型和值对象。
 - [ ] 分类目录、能力 Schema 和属性校验器。
 - [ ] Money/Quantity 精确运算和定点持久化。
@@ -51,7 +51,7 @@
 
 1. 先实现最小领域值对象：Money、Quantity、Quote；不扩展成计费引擎。
 2. 实现一组最小应用用例：查询商品/Offer、获取报价。
-3. 用一个 fake provider 打通同一套应用服务与 HTTP API。
+3. 用一个 fake provider 打通同一套应用服务与业务工具。
 4. 再根据真实供应商 API 需求实现 YAML 加载和通用 HTTP Runtime。
 5. 每完成一个纵向切片就补测试、更新进度；没有真实需求的能力暂不实现。
 
