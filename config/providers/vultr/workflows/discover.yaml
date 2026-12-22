@@ -5,6 +5,7 @@ response_collection_path: plans
 response_item_mapping:
   id: id
   product_id: id
+  attributes.plan: id
   attributes.vcpu: vcpu_count
   attributes.memory_mib: ram
   attributes.region: locations
