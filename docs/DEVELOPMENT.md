@@ -1,49 +1,48 @@
 # 开发进度
 
-> 当前状态：购买/续费核心服务、SQLite 幂等、Provider HTTP Adapter、Capability/product 配置校验、Tool Handler 和 CLI 已实现。真实供应商及完整工作流引擎尚未完成。
+> 当前处于 Provider Runtime V2 架构升级阶段。现有采购/续费核心可用，但供应商 HTTP DSL 仍是 V1 受限实现；不得宣称任意供应商仅靠 YAML 即可接入。
 
-## 已实现
+## 已实现（V1 基础）
 
 - [x] 统一 Purchase Request、Offer、Order、Resource、RenewalRequest、Renewal。
-- [x] 统一 Provider 接口，所有品类复用发现/购买流程。
+- [x] 统一 Provider 接口、Purchase / Renewal Application Service。
 - [x] 候选约束、best_match / lowest_price 与精确十进制比较。
-- [x] Purchase Service 与 Resource Renewal Service。
-- [x] 续费必须引用 provider_id + resource_id；先查询资源并验证身份、状态和 renewable 标记。
-- [x] 购买与续费共用 SQLite 幂等仓储；续费幂等键在内部使用独立命名空间。
-- [x] 同机多进程原子 claim、请求指纹冲突、reserved 租约及 submitting 不重放。
-- [x] Provider YAML 严格加载、目录扫描、operation 安全校验。
-- [x] 通用 HTTP Runtime：Bearer 环境变量认证、超时、目标主机白名单、响应大小限制、响应头白名单。
-- [x] 明确区分供应商确定拒绝和写结果未知。
+- [x] SQLite 幂等、同机多进程原子 claim、写请求前持久化 submitting。
+- [x] 写请求结果不确定时进入 result_unknown，不自动重放。
+- [x] Provider YAML 严格加载、目录扫描和基础安全校验。
+- [x] Provider HTTP Runtime V1：HTTPS、主机白名单、超时、响应体限制、Bearer 环境变量认证。
 - [x] Provider HTTP Adapter：discover、purchase、resource_get、renew。
-- [x] 声明式 request_mapping、response_mapping、response_collection_path / response_item_mapping；不执行任意代码。
-- [x] Capability Registry：加载版本化能力 YAML，校验类型、必填字段、枚举。
-- [x] products.yaml：加载商品并验证其能力引用和属性。
-- [x] Tool Handler：purchase、resource.renew、purchase.get、resource.renew.get、resource.get。
-- [x] CLI：providers list/validate、capabilities list、purchase、renew、tool。
-- [x] CLI 默认使用持久化 SQLite；配置路径和数据库路径可通过环境变量覆盖。
-- [x] Makefile / install.sh 安装二进制与完整 config/；升级不覆盖已存在配置，卸载不删除配置/数据库。
-- [x] 示例配置仅使用 .invalid 保留域名。
+- [x] 受限 JSON request/response 点路径映射、列表映射和静态默认值。
+- [x] Capability Registry、products.yaml 校验。
+- [x] 协议无关 Tool Handler 与按需 CLI。
+- [x] Makefile / install.sh 安装二进制和 config/。
 
-## 尚未实现 / 不应误认为已完成
+## Runtime V2 设计已确定，尚未实现
 
-- [ ] 完整 Workflow DSL 解释器（条件分支、静态控制流分析、有限分页、异步轮询）。
-- [ ] 通用商品搜索/目录 API 和对已交付资源的完整管理工具。
-- [ ] result_unknown 自动核实与恢复工作流；目前安全地保留未知状态，不自动重试。
-- [ ] SQLite 订单/资源/供应商尝试历史的完整领域表；当前主要持久化幂等记录和结果 JSON。
-- [ ] Capability 对调用方 Requirements 的强制绑定校验；当前已校验能力定义及 products.yaml 映射。
-- [ ] 真实供应商接入、官方文档核对和沙箱采购测试。
-- [ ] Sui MCP 跨仓库适配；需以 Sui MCP 当前接口为准。
+设计文档：[PROVIDER_RUNTIME_V2.md](PROVIDER_RUNTIME_V2.md)。
 
-## 并发与数据库约束
+- [ ] 请求体编解码：JSON、Form、XML。
+- [ ] 请求参数位置：Path、Query、Headers、JSON Body、Form Body。
+- [ ] 通用认证：API Key（Header/Query/Form）、Basic、OAuth2 Client Credentials、HMAC、AWS SigV4。
+- [ ] JSON/XML 统一解码和安全限制。
+- [ ] CEL 受限表达式、静态类型检查、数组映射/过滤、字段组合。
+- [ ] Workflow DAG 校验器和解释器。
+- [ ] Workflow 执行资源预算、步骤状态和脱敏审计。
+- [ ] 有界分页、异步订单查询和未知结果核实工具。
+- [ ] 现有 Vultr YAML 迁移/回归验证。
+- [ ] 搬瓦工目录与 KiwiVM API 通用能力验收；不得把管理 API 误当作新购 API。
+- [ ] AWS EC2 Query API 作为后续 Form/XML/SigV4 综合验收。
 
-- CLI 默认数据库：`~/.local/state/unified-cloud-buyer/state.db`；可用 `BUYER_DB_PATH` 指定。
-- 同一机器上的多个进程必须使用相同数据库文件。
-- 不同机器不得各自使用独立 SQLite 文件承担同一业务的幂等协调。
-- 写请求前持久化 submitting；崩溃后不自动重放。
-- `result_unknown` 必须先核实供应商订单/资源状态；不能换新幂等键再次提交。
+## 真实供应商状态
 
-## 测试与验收
+- Vultr：已提供首版 YAML（套餐发现、创建实例）；需要真实账户/沙箱端到端验收。
+- 搬瓦工：尚未接入。先以其公开目录和 KiwiVM API 验证 Runtime V2；自动新购 API 尚未得到官方证据。
+- AWS：尚未接入；现有 V1 Runtime 不具备 SigV4、Form 和 XML 能力。
 
-- `go test ./...`：CI 执行全量单元测试。
-- Fake Provider / httptest 只证明通用适配层行为，不证明真实供应商 API 已可用。
-- 示例供应商域名为 `.invalid`，不能用于真实采购。
+## 测试与验收规则
+
+- `go test ./...`：基础单元测试和 CI。
+- YAML 结构校验不等于 API mock 测试。
+- HTTP mock 测试不等于真实供应商沙箱验收。
+- 每个供应商的支持状态必须分别标记配置完成、mock 验证、沙箱验证、生产验证。
+- 不得把提案、规划或未实现字段写成当前支持能力。

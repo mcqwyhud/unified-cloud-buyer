@@ -2,7 +2,7 @@
 
 一个按需执行、配置驱动的通用自动采购工具。所有商品类别共用统一业务入口、Provider Runtime、订单与资源生命周期模型。
 
-> **当前状态：** 通用采购核心、SQLite 幂等、购买/续费 Application Service、协议无关 Tool Handler、CLI、Capability Registry 和声明式 Provider HTTP Adapter 已实现。已提供 Vultr VPS 的首版供应商 YAML（套餐发现、创建）；尚未完成真实账户端到端采购验收。完整工作流控制流/分页、AWS SigV4/XML、订单自动对账和 Sui MCP 实际适配仍未完成。
+> **当前状态：** 采购/续费核心、SQLite 幂等、协议无关 Tool Handler、CLI 和 Provider HTTP Runtime V1 已实现。V1 仅支持受限 JSON 映射与 Bearer 认证，不能宣称任意供应商均可仅靠 YAML 接入。当前正在进行 Provider Runtime V2 升级；设计见 [Runtime V2 架构方案](docs/PROVIDER_RUNTIME_V2.md)。
 
 ## 设计原则
 
@@ -31,30 +31,6 @@ buyer tool resource.get resource.json
 cat request.json | buyer purchase -
 ```
 
-购买请求示例：
-
-```json
-{
-  "category": "compute.virtual-machine",
-  "requirements": {"region": "us"},
-  "quantity": 1,
-  "idempotency_key": "purchase-vm-001"
-}
-```
-
-续费请求示例：
-
-```json
-{
-  "provider_id": "provider-id",
-  "resource_id": "provider-resource-id",
-  "period": {"unit": "month", "count": 1},
-  "idempotency_key": "renew-resource-2027-01"
-}
-```
-
-所有 JSON 输入最大 1 MiB。CLI 默认从当前目录的 `config/` 加载配置，也可通过 `BUYER_CONFIG_DIR` 指定；SQLite 默认写入 `~/.local/state/unified-cloud-buyer/state.db`，可通过 `BUYER_DB_PATH` 指定。
-
 ## 安装
 
 ```sh
@@ -62,8 +38,6 @@ make install
 # 或
 sh install.sh
 ```
-
-默认安装二进制到 `/usr/local/bin/buyer`，配置目录到 `/usr/local/share/unified-cloud-buyer/config/`。升级不会覆盖已有配置文件；卸载只移除二进制，不删除配置和数据库。
 
 ## 配置结构
 
@@ -77,22 +51,23 @@ config/
         └── workflows/
 ```
 
-`provider.yaml` 声明 API 主机、认证和 operation；`products.yaml` 声明商品与能力映射。当前 HTTP Adapter 支持受限字段映射，不执行任意代码。完整 Workflow DSL 尚未启用。示例供应商使用 `.invalid` 域名，不能用于真实采购。
+所有 YAML 统一放在 `config/`。供应商配置不得包含真实 Secret，不执行任意脚本。V1 与 V2 实现状态以 [开发进度](docs/DEVELOPMENT.md) 为准。
 
 ## 已提供的供应商 YAML
 
 | 供应商 | 类别 | 已配置操作 | 状态 |
 |---|---|---|---|
-| [Vultr](config/providers/vultr/) | VPS / `compute.virtual-machine` | 套餐发现、创建实例 | 已提供配置；需配置 `VULTR_API_KEY`，真实下单尚待沙箱/账户验证 |
-| Example（`config/providers/example/`） | 示例 | 仅用于格式演示 | `.invalid` 假地址，不是真实供应商 |
+| [Vultr](config/providers/vultr/) | VPS / `compute.virtual-machine` | 套餐发现、创建实例 | V1 配置；真实下单尚待沙箱/账户验证 |
+| Example（`config/providers/example/`） | 示例 | 仅用于格式演示 | `.invalid` 假地址 |
 
-供应商配置清单及能力边界见[已支持供应商](docs/SUPPORTED_PROVIDERS.md)。AI 根据“项目文档 + 供应商官方 API 文档”生成新供应商 YAML 的步骤见 [AI 供应商配置生成教程](docs/AI_PROVIDER_BUILDER.md)。
+供应商清单见[已支持供应商](docs/SUPPORTED_PROVIDERS.md)。AI 配置生成指南见 [AI 供应商配置生成教程](docs/AI_PROVIDER_BUILDER.md)。
 
 ## 文档
 
 - [系统架构](docs/ARCHITECTURE.md)
 - [开发进度](docs/DEVELOPMENT.md)
 - [路线图](docs/ROADMAP.md)
+- [Provider Runtime V2 架构方案](docs/PROVIDER_RUNTIME_V2.md)
 - [业务工具契约](docs/TOOL_CONTRACT.md)
 - [已提供供应商配置清单](docs/SUPPORTED_PROVIDERS.md)
 - [AI 供应商 YAML 生成教程](docs/AI_PROVIDER_BUILDER.md)
