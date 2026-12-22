@@ -156,7 +156,7 @@ func validatePath(value string) error {
 		if segment == "." || segment == ".." { return errors.New("path traversal is not allowed") }
 	}
 	decoded, err := url.PathUnescape(value)
-	if err != nil || strings.Contains(decoded, "\\\\") { return errors.New("invalid encoded path") }
+	if err != nil || strings.Contains(decoded, "\\") { return errors.New("invalid encoded path") }
 	for _, segment := range strings.Split(decoded, "/") {
 		if segment == "." || segment == ".." { return errors.New("encoded path traversal is not allowed") }
 	}
