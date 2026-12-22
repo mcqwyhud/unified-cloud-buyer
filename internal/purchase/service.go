@@ -201,3 +201,47 @@ func (s *Service) Renew(ctx context.Context, req RenewalRequest) (RenewalResult,
 	if err:=s.store.Complete(context.Background(),storeKey,record.OwnerToken,status,payload,""); err!=nil { return RenewalResult{},fmt.Errorf("%w: persist renewal result: %v",ErrPurchaseOutcomeUnknown,err) }
 	return result,nil
 }
+
+
+type PurchaseStatus struct {
+	IdempotencyKey string `json:"idempotency_key"`
+	Status string `json:"status"`
+	Result *Result `json:"result,omitempty"`
+	ErrorMessage string `json:"error_message,omitempty"`
+}
+
+type RenewalStatus struct {
+	IdempotencyKey string `json:"idempotency_key"`
+	Status string `json:"status"`
+	Result *RenewalResult `json:"result,omitempty"`
+	ErrorMessage string `json:"error_message,omitempty"`
+}
+
+func (s *Service) GetPurchase(ctx context.Context,key string)(PurchaseStatus,error) {
+	if strings.TrimSpace(key)=="" { return PurchaseStatus{},errors.New("idempotency_key is required") }
+	record,err:=s.store.Get(ctx,key); if err!=nil{return PurchaseStatus{},err}
+	status:=PurchaseStatus{IdempotencyKey:key,Status:record.Status,ErrorMessage:record.ErrorMessage}
+	if len(record.ResultJSON)>0 { var result Result; if err:=json.Unmarshal(record.ResultJSON,&result); err!=nil{return PurchaseStatus{},err}; status.Result=&result }
+	return status,nil
+}
+
+func (s *Service) GetRenewal(ctx context.Context,key string)(RenewalStatus,error) {
+	if strings.TrimSpace(key)=="" { return RenewalStatus{},errors.New("idempotency_key is required") }
+	record,err:=s.store.Get(ctx,"renew:"+key); if err!=nil{return RenewalStatus{},err}
+	status:=RenewalStatus{IdempotencyKey:key,Status:record.Status,ErrorMessage:record.ErrorMessage}
+	if len(record.ResultJSON)>0 { var result RenewalResult; if err:=json.Unmarshal(record.ResultJSON,&result); err!=nil{return RenewalStatus{},err}; status.Result=&result }
+	return status,nil
+}
+
+func (s *Service) GetResource(ctx context.Context,providerID,resourceID string)(Resource,error) {
+	if strings.TrimSpace(providerID)=="" || strings.TrimSpace(resourceID)=="" { return Resource{},errors.New("provider_id and resource_id are required") }
+	for _,candidate:=range s.providers {
+		if candidate.ID()!=providerID { continue }
+		provider,ok:=candidate.(ResourceLifecycleProvider)
+		if !ok { return Resource{},fmt.Errorf("provider %q does not support resource queries",providerID) }
+		resource,err:=provider.GetResource(ctx,resourceID); if err!=nil{return Resource{},err}
+		if resource.ID!=resourceID || (resource.ProviderID!="" && resource.ProviderID!=providerID) { return Resource{},errors.New("provider returned a mismatched resource identity") }
+		return resource,nil
+	}
+	return Resource{},fmt.Errorf("provider %q is not configured",providerID)
+}
