@@ -46,6 +46,9 @@ func responsePayload(operation providerconfig.Operation, raw []byte, collection 
 	var decoded any
 	if err:=json.Unmarshal(raw,&decoded); err!=nil{return nil,err}
 	mapped,err:=mapFields(decoded,operation.ResponseMapping); if err!=nil{return nil,err}
+	for target,defaultValue:=range operation.ResponseDefaults {
+		if _,exists:=getPath(mapped,target); !exists { if err:=setPath(mapped,target,defaultValue); err!=nil{return nil,err} }
+	}
 	return json.Marshal(mapped)
 }
 
