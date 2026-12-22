@@ -5,7 +5,6 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"strings"
 	"testing"
 	"time"
@@ -38,15 +37,14 @@ func TestRuntimeExecutesConfiguredOperation(t *testing.T) {
 	if response.StatusCode != 200 || string(response.Body) != `{"items":[]}` { t.Fatalf("unexpected response: %+v", response) }
 }
 
-func TestRuntimeInjectsBearerTokenFromEnvironment(t *testing.T) {
-	t.Setenv("TEST_PROVIDER_TOKEN", "secret-token")
+func TestRuntimeInjectsBearerTokenFromConfig(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if got := r.Header.Get("Authorization"); got != "Bearer secret-token" { t.Errorf("unexpected authorization: %q", got) }
 		_, _ = w.Write([]byte(`{}`))
 	}))
 	defer server.Close()
 	cfg := testConfig(server.URL)
-	cfg.AuthProfiles = map[string]providerconfig.Auth{"default":{Type:"bearer_env",TokenEnv:"TEST_PROVIDER_TOKEN"}}
+	cfg.AuthProfiles = map[string]providerconfig.Auth{"default":{Type:"bearer",CredentialRef:"main",Token:"secret-token"}}
 	op := cfg.Operations["discover"]; op.AuthProfile="default"; cfg.Operations["discover"]=op
 	if _, err := New(nil).Do(context.Background(), cfg, "discover", nil); err != nil { t.Fatal(err) }
 }
@@ -82,14 +80,13 @@ func TestRuntimeRejectsNonJSONAndResponseTooLarge(t *testing.T) {
 	if _, err := New(nil).Do(context.Background(), cfg, "discover", nil); err == nil { t.Fatal("expected response limit error") }
 }
 
-func TestRuntimeMissingSecretFailsClosed(t *testing.T) {
+func TestRuntimeMissingFileCredentialFailsClosed(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { _, _ = w.Write([]byte(`{}`)) }))
 	defer server.Close()
 	cfg := testConfig(server.URL)
-	cfg.AuthProfiles = map[string]providerconfig.Auth{"default":{Type:"bearer_env",TokenEnv:"MISSING_PROVIDER_SECRET"}}
+	cfg.AuthProfiles = map[string]providerconfig.Auth{"default":{Type:"bearer",CredentialRef:"main"}}
 	op := cfg.Operations["discover"]; op.AuthProfile="default"; cfg.Operations["discover"]=op
-	_ = os.Unsetenv("MISSING_PROVIDER_SECRET")
-	if _, err := New(nil).Do(context.Background(), cfg, "discover", nil); err == nil { t.Fatal("expected missing secret error") }
+	if _, err := New(nil).Do(context.Background(), cfg, "discover", nil); err == nil { t.Fatal("expected missing credential error") }
 }
 
 func TestRuntimeRejectsReadRequestBody(t *testing.T) {
