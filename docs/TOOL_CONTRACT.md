@@ -59,7 +59,7 @@ resource.action 必须引用明确 capability operation，不能接受任意供�
 
 ## 5. 副作用与安全
 
-read、write、destructive 等级不可由调用方参数覆盖。写操作必须经过授权、预算、确认、幂等和持久化。可能已生效但结果不明时返回 RESULT_UNKNOWN 并保留对账信息。适配器不得把工具调用成功等同于履约成功。
+read、write、destructive 等级不可由调用方参数覆盖。写操作必须经过授权、确认、幂等和持久化。可能已生效但结果不明时返回 RESULT_UNKNOWN 并保留对账信息。适配器不得把工具调用成功等同于履约成功。
 
 ## 6. 未来 Sui MCP 适配
 
