@@ -72,7 +72,10 @@ func loadCredentials(filename string) (CredentialsFile, error) {
 		return CredentialsFile{}, fmt.Errorf("open credentials file: %w", err)
 	}
 	defer file.Close()
-	decoder := yaml.NewDecoder(io.LimitReader(file, MaxConfigBytes+1))
+	data, err := io.ReadAll(io.LimitReader(file, MaxConfigBytes+1))
+	if err != nil { return CredentialsFile{}, fmt.Errorf("read credentials file: %w", err) }
+	if len(data) > MaxConfigBytes { return CredentialsFile{}, fmt.Errorf("credentials file exceeds 1 MiB") }
+	decoder := yaml.NewDecoder(strings.NewReader(string(data)))
 	decoder.KnownFields(true)
 	if err := decoder.Decode(&result); err != nil { return CredentialsFile{}, fmt.Errorf("decode credentials file: %w", err) }
 	var extra any
