@@ -27,7 +27,8 @@ func (h *Handler) Call(ctx context.Context,name string,input json.RawMessage)(an
 	case "purchase":
 		var request purchase.Request
 		if err:=decode(input,&request); err!=nil { return nil,err }
-		if request.CapabilityID!="" && h.registry!=nil {
+		if request.CapabilityID!="" {
+			if h.registry==nil { return nil,errors.New("capability registry is not configured") }
 			attributes:=map[string]any{}
 			for key,raw:=range request.Requirements { var value any; if err:=json.Unmarshal(raw,&value); err!=nil{return nil,fmt.Errorf("decode requirement %s: %w",key,err)}; attributes[key]=value }
 			if err:=h.registry.Validate(request.CapabilityID,request.CapabilityVersion,attributes); err!=nil{return nil,fmt.Errorf("validate purchase requirements: %w",err)}
