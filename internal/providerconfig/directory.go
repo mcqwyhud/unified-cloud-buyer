@@ -2,6 +2,7 @@ package providerconfig
 
 import (
     "fmt"
+    "io"
 	"encoding/json"
     "os"
     "path/filepath"
@@ -60,4 +61,23 @@ func LoadDirectory(configDir string) ([]Config, error) {
     }
     sort.Slice(configs, func(i,j int) bool { return configs[i].Provider.ID < configs[j].Provider.ID })
     return configs, nil
+}
+
+
+func loadCredentials(filename string) (CredentialsFile, error) {
+	result := CredentialsFile{SchemaVersion: "1", Providers: map[string]map[string]Credential{}}
+	file, err := os.Open(filename)
+	if err != nil {
+		if os.IsNotExist(err) { return result, nil }
+		return CredentialsFile{}, fmt.Errorf("open credentials file: %w", err)
+	}
+	defer file.Close()
+	decoder := yaml.NewDecoder(io.LimitReader(file, MaxConfigBytes+1))
+	decoder.KnownFields(true)
+	if err := decoder.Decode(&result); err != nil { return CredentialsFile{}, fmt.Errorf("decode credentials file: %w", err) }
+	var extra any
+	if err := decoder.Decode(&extra); err != io.EOF { return CredentialsFile{}, fmt.Errorf("credentials file must contain exactly one YAML document") }
+	if result.SchemaVersion != "1" { return CredentialsFile{}, fmt.Errorf("unsupported credentials schema_version %q", result.SchemaVersion) }
+	if result.Providers == nil { result.Providers = map[string]map[string]Credential{} }
+	return result, nil
 }
