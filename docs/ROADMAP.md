@@ -24,7 +24,8 @@
 - [x] 形成最小价格数据契约：只表达报价，不管理余额或预算。
 
 - [ ] 评审并定稿领域模型、分类目录和能力 Schema 版本策略。
-- [ ] 定稿 Money、Quantity、Quote 和多币种订单规则。
+- [x] 定稿 Money、Quantity、Quote 的第一版输入校验边界。
+- [ ] 定稿精确金额运算和多币种订单规则。
 - [ ] 定稿工作流 DSL、认证、分页、异步订单规范。
 - [ ] 定稿供应商与工具 JSON Schema。
 
@@ -48,7 +49,8 @@
 ## 阶段 3：统一目录、报价与采购
 
 - [ ] 实现 Provider、ProviderOffer、Product、Category 和 Capability。
-- [ ] 实现 Money、Quantity、Availability 和基础 Quote。
+- [x] 实现 Money、Quantity、PricingModel 和基础 Quote 的初始 Go 类型及校验。
+- [ ] 实现 Availability、报价费用分项和持久化。
 - [ ] 实现跨供应商规格/单位/计费兼容性判断。
 - [ ] 实现 Order、OrderLine、下单确认和幂等保护。
 - [ ] 实现 Fulfillment 异步及部分履约状态。
