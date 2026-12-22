@@ -91,7 +91,7 @@ func (r *Runtime) DoWithOptions(ctx context.Context, cfg providerconfig.Config, 
 
 	var body io.Reader
 	contentType := ""
-	if payload != nil || auth.Type == "api_key" && auth.KeyLocation == "form" {
+	if payload != nil || auth.Type == "api_key" && auth.KeyLocation == "form" || auth.Type == "alibaba_rpc" {
 		if auth.Type == "api_key" && auth.KeyLocation == "form" {
 			var object map[string]any
 			if payload != nil {
