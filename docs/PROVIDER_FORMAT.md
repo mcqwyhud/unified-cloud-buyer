@@ -1,6 +1,6 @@
 # 供应商定义格式（提案）
 
-> 当前已实现 provider.yaml 的首版严格加载器与 HTTP Runtime 基础层；products.yaml、Capability 映射和完整工作流 DSL 仍属设计阶段。示例配置仅用于测试，不可直接用于真实采购。
+> 已实现 provider.yaml 严格加载、products.yaml 能力映射校验、统一 HTTP Runtime、Provider Adapter 和受限 JSON 字段映射。完整控制流 Workflow DSL、分页和异步轮询尚未实现。示例配置不可用于真实采购。
 
 ## 1. 核心原则
 
@@ -39,7 +39,7 @@ config/providers/<provider-id>/
 Provider 表示供应商及其 API 接入边界，不代表某个商品类别。一个 Provider 下可以包含多个不同 category/capability 的 Offer。
 
 
-## 3.1 已实现的 provider.yaml 首版字段
+## 3.1 已实现的 provider.yaml 字段
 
 当前加载器使用 `gopkg.in/yaml.v3`，启用严格字段检查，拒绝未知字段和多文档配置，并限制文件大小为 1 MiB。首版配置结构：
 
@@ -86,7 +86,7 @@ operations:
 - 响应体默认上限 2 MiB，配置上限不超过 16 MiB；响应头只保留白名单字段。
 - HTTP 重定向不会自动跟随；目标主机必须在白名单内。
 
-该版本是安全的 HTTP 操作描述和执行基础，不代表完整 DSL 工作流、字段映射、动态分页或自动采购闭环已经实现。
+该版本可直接驱动统一 Provider HTTP Adapter 的 discover、purchase、resource_get、renew 操作，但供应商必须通过映射输出统一 Offer / Order / Resource 结构。尚不支持完整分支控制流、动态分页和异步轮询。
 
 ## 4. products.yaml
 
@@ -115,7 +115,7 @@ operations:
 - 缺失字段语义（unknown / not_applicable / absent）。
 - 无法映射的供应商扩展字段及命名空间。
 
-映射不允许任意代码；表达式只能使用受限 CEL 能力。能力 Schema 由项目维护并版本化，供应商不能静默修改标准能力含义。
+当前已实现受限点路径映射，不执行 CEL 或任意代码。request_mapping / query_mapping 将统一输入字段映射到供应商请求；response_mapping 将供应商对象映射为统一对象；response_collection_path + response_item_mapping 将列表响应映射为 offers。路径只允许点分隔字段名。能力 Schema 由项目维护并版本化，供应商不能静默修改标准能力含义。
 
 ## 6. 价格与采购策略映射
 
@@ -127,7 +127,7 @@ operations:
 
 工作流负责调用该供应商 API、提取响应和执行受限转换。商品目录、能力 Schema 和业务采购规则不应塞入工作流。
 
-所有工作流使用同一 DSL 和步骤类型。商品类别不能自定义步骤类型，也不能绕过统一 HTTP Runtime。步骤和控制流以 [WORKFLOW_DSL.md](WORKFLOW_DSL.md) 及 [WORKFLOW_CONTRACT.md](WORKFLOW_CONTRACT.md) 为准。
+当前每个 operation 是一个受限 HTTP 调用和字段映射，不执行 workflows/ 中的控制流文件。完整工作流解释器仍属后续工作；设计提案见 [WORKFLOW_DSL.md](WORKFLOW_DSL.md) 及 [WORKFLOW_CONTRACT.md](WORKFLOW_CONTRACT.md)。
 
 ## 8. 安全约束
 
