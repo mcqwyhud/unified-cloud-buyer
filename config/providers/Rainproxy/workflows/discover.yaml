@@ -1,0 +1,18 @@
+effect: read
+method: GET
+path: /isp/pools
+query_mapping:
+  days: request.parameters.days
+response_collection_path: isps
+response_item_mapping:
+  id: pool
+  product_id: pool
+  available: in_stock
+  attributes.isp: isp
+  attributes.country: country
+  attributes.asn: asn
+  attributes.cities: cities
+  attributes.available_days: days
+auth_profile: main
+success_status: [200]
+max_response_bytes: 4194304
