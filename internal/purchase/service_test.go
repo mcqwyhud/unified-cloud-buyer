@@ -193,3 +193,20 @@ func TestServiceRenewUnknownOutcomeIsNotRepeated(t *testing.T) {
 	if _,err:=service.Renew(context.Background(),req); !errors.Is(err,ErrPurchaseOutcomeUnknown) { t.Fatalf("expected cached unknown, got %v",err) }
 	if provider.renewCalls!=1 { t.Fatalf("renew called %d times",provider.renewCalls) }
 }
+
+func TestServiceDefinitiveProviderRejectionIsCached(t *testing.T) {
+	provider:=&fakeProvider{id:"fake",offers:[]Offer{{ID:"offer",ProviderID:"fake",ProductID:"vm",Available:true}},purchaseErr:ErrProviderRejected}
+	service,_:=NewService(provider)
+	req:=validRequest("compute","definitive-rejection")
+	if _,err:=service.Purchase(context.Background(),req); !errors.Is(err,ErrProviderRejected) { t.Fatalf("expected definitive rejection, got %v",err) }
+	if _,err:=service.Purchase(context.Background(),req); err==nil { t.Fatal("expected cached rejection") }
+	if provider.purchaseCalls!=1 { t.Fatalf("provider was called %d times",provider.purchaseCalls) }
+}
+
+func TestRenewalFulfilledRequiresNewExpiry(t *testing.T) {
+	provider:=&fakeLifecycleProvider{fakeProvider:fakeProvider{id:"cloud"},resource:Resource{ID:"vm-123",ProviderID:"cloud",Status:"active",Renewable:true,ExpiresAt:"2027-01-01T00:00:00Z"},renewal:Renewal{ID:"r",Status:OrderFulfilled}}
+	service,_:=NewService(provider)
+	result,err:=service.Renew(context.Background(),RenewalRequest{ProviderID:"cloud",ResourceID:"vm-123",Period:RenewalPeriod{Unit:"month",Count:1},IdempotencyKey:"renew-no-expiry"})
+	if err!=nil { t.Fatal(err) }
+	if result.Renewal.Status!=OrderResultUnknown { t.Fatalf("expected unknown without confirmed expiry, got %s",result.Renewal.Status) }
+}
