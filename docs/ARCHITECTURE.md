@@ -29,7 +29,7 @@
 
 ## 3. 自动采购主流程
 
-唯一核心写工具为 purchase。调用方提供 category、requirements 和可选 constraints/selection。应用层校验后发现候选 Offer，执行供应商声明支持的可用性、资格及必要价格检查，过滤硬性约束，按策略选择候选，持久化幂等状态，再调用供应商创建订单工作流，最后核实并返回订单/资源。
+核心写工具包括 purchase 与 resource.renew：purchase 创建新资源，resource.renew 针对已有资源延长服务期限。两者共用统一 Provider Runtime、幂等保护和订单状态，但不能混为同一个请求。调用方提供 category、requirements 和可选 constraints/selection。应用层校验后发现候选 Offer，执行供应商声明支持的可用性、资格及必要价格检查，过滤硬性约束，按策略选择候选，持久化幂等状态，再调用供应商创建订单工作流，最后核实并返回订单/资源。
 
 采购不要求先创建 Quote、预览或人工确认。供应商确实需要询价时，由内部工作流处理。价格仅作为可选约束和选择数据，不构成独立核心领域服务。
 
@@ -43,7 +43,7 @@
 - 幂等键、持久化采购尝试和 RESULT_UNKNOWN 核实不可绕过。
 - 未确认原订单未生效前，不允许切换供应商重新购买。
 
-## 5. 通用模型
+## 5. 资源生命周期\n\n续费必须引用已有的 provider_id + resource_id，并为每个续费周期提供稳定幂等键。统一云商不运行常驻定时任务；供应商托管自动续费由供应商 API 配置，平台自动续费由外部调度器按期调用 resource.renew。详见 [RESOURCE_LIFECYCLE.md](RESOURCE_LIFECYCLE.md)。\n\n## 7. 通用模型
 
 核心关注 Provider、Product、ProviderOffer、PurchaseRequest、PurchasePolicy、Order、Fulfillment、Resource 和 Entitlement。类别属性通过版本化 Capability Schema 承载；供应商 API 差异通过 YAML 工作流承载。
 
