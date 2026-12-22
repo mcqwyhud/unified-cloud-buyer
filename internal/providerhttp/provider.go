@@ -14,9 +14,9 @@ import (
 	"github.com/mcqwyhud/unified-cloud-buyer/internal/purchase"
 )
 
-// Provider is the normalized HTTP adapter contract. A provider workflow must
-// expose canonical Offer, Order, and Resource JSON until a richer mapping DSL
-// is introduced; vendor-specific responses must not be guessed.
+// Provider maps configured HTTP operations to the shared purchase and resource
+// lifecycle contracts. Vendor-specific differences are expressed as safe YAML
+// field mappings; no provider-specific Go implementation is required.
 type Provider struct {
 	config providerconfig.Config
 	runtime *providerruntime.Runtime
