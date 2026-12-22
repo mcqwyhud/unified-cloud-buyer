@@ -22,7 +22,7 @@ func TestDeclarativeRequestMapping(t *testing.T) {
 	payload,err:=requestPayload(providerconfig.Operation{RequestMapping:map[string]string{"sku":"offer.product_id","count":"request.quantity"}},map[string]any{"request":map[string]any{"quantity":2},"offer":map[string]any{"product_id":"vm-1"}})
 	if err!=nil { t.Fatal(err) }
 	object:=payload.(map[string]any)
-	if object["sku"]!="vm-1" || object["count"]!=2 { t.Fatalf("unexpected payload: %#v",object) }
+	if object["sku"]!="vm-1" || object["count"]!=float64(2) { t.Fatalf("unexpected payload: %#v",object) }
 }
 
 func TestQueryParameterMapping(t *testing.T) {
