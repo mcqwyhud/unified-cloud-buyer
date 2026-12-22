@@ -1,6 +1,6 @@
 # 供应商配置格式
 
-所有供应商 YAML 和请求体模板统一放在 `config/providers/<provider-id>/`。一个供应商目录由基础信息、可选商品目录和若干操作工作流组成。
+所有供应商 YAML 和请求体模板统一放在 `config/providers/<provider-id-or-localized-name>/`。目录名可使用中文展示名；`provider.id` 始终使用稳定的小写英文标识，凭证按该 ID 存放。一个供应商目录由基础信息、可选商品目录和若干操作工作流组成。
 
 设计目标是**配置驱动接入**：供应商 API 的差异优先通过 YAML 映射和 JSON 请求体模板表达。新增供应商原则上不需要新增供应商专属 Go 代码。
 
@@ -42,7 +42,7 @@ auth_profiles:
     credential_ref: main
 ```
 
-认证类型支持 bearer、api_key（header/query/form）和 basic。credential_ref 指向 config/credentials.yaml 中该供应商的凭证名称。真实密钥只放在该凭证文件，不得放入 provider.yaml 或提交到 Git。base_url 必须为 HTTPS（仅 loopback 测试允许 HTTP），allowed_hosts 必须包含 base_url 主机。
+认证类型支持 bearer、api_key（header/query/form）、basic，以及通用 `alibaba_rpc`（RPC HMAC-SHA1）。`alibaba_rpc` 凭证字段为 `access_key_id` 和 `access_key_secret`，每个操作还必须配置 `rpc_action` 与 `rpc_version`；写操作使用 `request_format: form`。签名由 Runtime 统一完成，不在 YAML 中存储签名或密钥。credential_ref 指向 config/credentials.yaml 中该供应商的凭证名称。真实密钥只放在该凭证文件，不得放入 provider.yaml 或提交到 Git。base_url 必须为 HTTPS（仅 loopback 测试允许 HTTP），allowed_hosts 必须包含 base_url 主机。
 
 凭证文件示例：
 
@@ -54,7 +54,7 @@ providers:
       token: "your-token"
 ```
 
-API Key 使用 api_key 类型及 api_key 字段；Basic 使用 username 和 password 字段。
+API Key 使用 api_key 类型及 api_key 字段；Basic 使用 username 和 password 字段；阿里云 RPC 使用 access_key_id 和 access_key_secret 字段。
 
 ## 操作工作流
 
@@ -113,11 +113,11 @@ HTTPS、主机白名单、超时、响应体上限和本地凭证文件认证是
 
 写操作遇到传输错误、超时或未明确分类的响应时，结果保持未知，不自动重放。只有官方明确说明为确定拒绝的状态码才可列入 definitive_failure_status。
 
-当前不支持任意代码、CEL、Workflow DAG、通用分页 DSL、OAuth 自动换 Token、HMAC 或 AWS SigV4。若供应商 API 必须依赖当前 Runtime 不支持的能力，应先报告缺少的**最小通用扩展**，不要写供应商专属 Go 代码绕过限制。
+当前不支持任意代码、CEL、Workflow DAG、通用分页 DSL、OAuth 自动换 Token 或 AWS SigV4。若供应商 API 必须依赖当前 Runtime 不支持的能力，应先报告缺少的**最小通用扩展**，不要写供应商专属 Go 代码绕过限制。
 
 ## 配置驱动接入验证
 
-UpCloud 是当前配置驱动接入的验证案例：provider.yaml、操作 workflow YAML 和 JSON 请求体模板足以描述其已覆盖的 API 操作，没有新增供应商专属生产 Go 代码。
+Vultr、UpCloud 和阿里云 ECS 是当前配置驱动接入案例：provider.yaml、操作 workflow YAML 和 JSON 请求体模板足以描述其已覆盖的 API 操作，没有新增供应商专属生产 Go 代码。
 
 该案例同时说明配置不能掩盖 API 约束：UpCloud 删除服务器要求服务器先停止，且默认保留附属存储；当前工具没有 stop 操作，因此配置与交付说明不能暗示可直接释放运行中的服务器，也不能暗示附属磁盘会被删除。
 
