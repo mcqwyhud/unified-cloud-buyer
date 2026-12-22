@@ -2,7 +2,7 @@
 
 一个按需执行、配置驱动的通用自动采购工具。调用方提交品类、资源需求和可选采购策略，统一云商自动发现候选、选择商品、提交购买并返回统一结果。
 
-> **项目状态：** 已实现 Go CLI 最小骨架、采购请求与候选选择逻辑、统一 Provider 接口、Purchase Application Service、Provider YAML 首版严格加载器和通用 HTTP Runtime 基础层。持久化幂等、完整工作流解释器和真实供应商接入尚未实现。
+> **项目状态：** 已实现 Go CLI 最小骨架、采购请求与候选选择逻辑、统一 Provider 接口、Purchase Application Service、Provider YAML 首版严格加载器、通用 HTTP Runtime 基础层，以及 SQLite 持久化幂等基础。完整工作流解释器、工具入口和真实供应商接入尚未实现。
 
 ## 项目目标
 
@@ -13,7 +13,7 @@
 - CLI 与未来外部工具适配器共用同一 Application Service / Tool Handler。
 - 未来由 Sui MCP 适配器负责 MCP 暴露；本项目不实现 MCP Client/Server。
 - 按需执行，不启动常驻服务，不监听对外 HTTP 端口。
-- 保留授权、幂等和结果未知保护，避免重复采购。
+- 使用共享 SQLite 数据库保护多个本机进程的幂等与采购状态。
 
 ## 核心流程
 
@@ -22,8 +22,9 @@
         -> discover offers
         -> check availability / required price / eligibility
         -> filter and select
+        -> persist submitting state
         -> submit provider order
-        -> reconcile result
+        -> persist result / reconcile unknown
         -> return order and delivered resources
 
 ## 设计原则
@@ -61,18 +62,44 @@
 
 程序按需执行命令并退出，不启动 HTTP 服务。
 
-## 供应商配置目录（目标结构）
+## 安装
 
-    providers/<provider-id>/
-      provider.yaml
-      products.yaml
-      workflows/
+在仓库根目录执行：
 
-一个供应商可销售多个类别；所有供应商共用同一 Runtime。
+    make install
 
-## 并发说明
+或：
 
-CLI 按需启动和退出，不代表只有一个实例。当前内存幂等仅保护单进程；多个独立进程可能重复下单。真实采购启用前必须完成 SQLite 持久化幂等和跨进程原子占用。
+    ./install.sh
+
+安装过程会同时安装可执行文件和完整的 `config/` 目录：
+
+- 可执行文件：`/usr/local/bin/buyer`
+- 配置目录：`/usr/local/share/unified-cloud-buyer/config/`
+
+可通过 `PREFIX`、`BINDIR`、`DATADIR` 调整安装位置。不要只复制二进制文件，否则供应商配置无法随安装部署。
+
+## 统一配置目录
+
+所有 YAML 配置统一放在仓库根目录的 `config/` 下：
+
+    config/
+      providers/
+        <provider-id>/
+          provider.yaml
+          products.yaml
+          workflows/
+            *.yaml
+      capabilities/
+        *.yaml
+
+示例配置位于 `config/providers/example/provider.yaml`，使用保留域名 `.invalid`，不可用于真实采购。
+
+## 并发与数据库
+
+正式采购必须使用 `purchase.OpenSQLiteStore` 打开共享数据库，并将该 Store 注入 `purchase.NewServiceWithStore`。同一台机器上的多个进程共享同一个 SQLite 文件即可进行原子幂等占用；数据库文件必须放在持久化目录，不能放在临时目录或随容器销毁的文件系统中。
+
+SQLite 适用于共享同一可靠本地文件的多进程部署。跨机器部署必须替换为集中式数据库/协调层，不能让多台机器各自使用独立 SQLite 文件。当前 CLI 尚未接入采购 Service，因此真实采购闭环仍未开放。
 
 ## 开源协议
 
