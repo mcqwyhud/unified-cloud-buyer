@@ -102,6 +102,10 @@ func (p *Provider) Purchase(ctx context.Context,request purchase.Request,offer p
 	var order purchase.Order
 	if err:=json.Unmarshal(body,&order); err!=nil { return purchase.Order{},fmt.Errorf("%w: decode normalized order: %v",providerruntime.ErrResultUnknown,err) }
 	if order.ProviderID=="" { order.ProviderID=p.ID() }
+	for i:=range order.Resources {
+		if order.Resources[i].ProviderID=="" { order.Resources[i].ProviderID=p.ID() }
+		if order.Resources[i].Category=="" { order.Resources[i].Category=request.Category }
+	}
 	return order,nil
 }
 
