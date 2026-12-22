@@ -132,6 +132,7 @@ func (p *Provider) GetResource(ctx context.Context,resourceID string)(purchase.R
 		for i,enrichment:=range operation.Enrichments {
 			name:=fmt.Sprintf("resource_get_enrichment_%d",i)
 			enrichmentOperation:=providerconfig.Operation{Effect:"read",Method:enrichment.Method,Path:enrichment.Path,AuthProfile:enrichment.AuthProfile,QueryMapping:enrichment.QueryMapping,ResponseCollectionPath:enrichment.ResponseCollectionPath,ResponseItemMapping:enrichment.ResponseItemMapping,MaxResponseBytes:operation.MaxResponseBytes,Timeout:operation.Timeout}
+			for key := range enrichment.QueryTemplates { enrichmentOperation.AllowedQueryParameters = append(enrichmentOperation.AllowedQueryParameters, key) }
 			if enrichmentOperation.AuthProfile=="" { enrichmentOperation.AuthProfile=operation.AuthProfile }
 			enrichmentOperation.RPCAction=enrichment.RPCAction
 			enrichmentOperation.RPCVersion=enrichment.RPCVersion
