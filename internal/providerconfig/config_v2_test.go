@@ -52,7 +52,7 @@ func TestFormAPIKeyRequiresFormCodec(t *testing.T) {
 func TestAPIKeyMappingConflictIsRejected(t *testing.T) {
 	cfg, err := Load(strings.NewReader(validYAML))
 	if err != nil { t.Fatal(err) }
-	cfg.AuthProfiles = map[string]Auth{"key":{Type:"api_key_env",CredentialRef:"main",KeyLocation:"query",KeyName:"api_key"}}
+	cfg.AuthProfiles = map[string]Auth{"key":{Type:"api_key",CredentialRef:"main",KeyLocation:"query",KeyName:"api_key"}}
 	op := cfg.Operations["discover"]
 	op.AuthProfile = "key"
 	op.QueryMapping = map[string]string{"api_key":"request.parameters.api_key"}
