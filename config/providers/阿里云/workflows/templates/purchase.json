@@ -1,0 +1,10 @@
+{
+  "RegionId": "{{request.requirements.region}}",
+  "ImageId": "{{request.parameters.image_id}}",
+  "InstanceType": "{{offer.product_id}}",
+  "SecurityGroupId": "{{request.parameters.security_group_id}}",
+  "VSwitchId": "{{request.parameters.vswitch_id}}",
+  "InstanceChargeType": "{{request.parameters.instance_charge_type?}}",
+  "InternetMaxBandwidthOut": "{{request.parameters.internet_max_bandwidth_out?}}",
+  "Amount": "1"
+}
