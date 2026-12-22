@@ -93,8 +93,8 @@ unified-cloud-buyer/
 - `cmd/buyer`：唯一或主要可执行程序入口，只负责启动 bootstrap。
 - `pkg/toolapi`：必要的、协议无关的公开工具契约类型。它不是完整 SDK，不暴露内部业务实现。
 - `internal/bootstrap`：组装配置、仓储、供应商运行时、应用服务、工具注册表和 CLI。
-- `internal/cli`：Cobra 命令、参数解析、终端输入输出和退出码。
-- `internal/domain`：实体、值对象、领域规则和领域错误；不依赖具体数据库、HTTP、Cobra 或供应商。
+- `internal/cli`：标准库命令解析、参数、终端输入输出和退出码。
+- `internal/domain`：实体、值对象、领域规则和领域错误；不依赖具体数据库、HTTP、CLI 实现或供应商。
 - `internal/application`：业务用例编排，定义所需仓储/供应商端口并执行业务策略。
 - `internal/tools`：工具定义、注册表、输入输出校验和工具处理器；处理器调用 application。
 - `internal/provider`：供应商 YAML 加载、工作流解释器、认证、分页及 HTTP 适配。
@@ -159,7 +159,7 @@ Go 的 `internal` 目录有语言级导入限制。未来 Sui MCP 若以独立 G
 - domain 内部实体和数据库模型。
 - SQLite 连接、仓储实现或文件路径。
 - 供应商认证凭证、HTTP Client 和工作流解释器内部类型。
-- Cobra 命令或终端 UI 类型。
+- CLI 命令或终端 UI 类型。
 - MCP SDK 类型或 MCP Session。
 
 工具注册表和 handler 初期保留在 `internal/tools`。是否需要公开一个可嵌入的 runtime facade，等跨仓库集成方式确定后再评审，避免过早承诺 Go API。
@@ -179,7 +179,7 @@ Go 的 `internal` 目录有语言级导入限制。未来 Sui MCP 若以独立 G
 | quote | 金额、币种、计费周期、报价时间 | 采购确认 |
 | order | 采购意图、订单状态、幂等关联 | 终端交互 |
 | resource | 已交付 VPS/IP 资源和生命周期 | 供应商认证 |
-| policy | 预算、数量、白名单等纯业务规则 | 读取环境变量或数据库 |
+| procurement | 采购确认、数量和交易约束 | 直接调用供应商 HTTP API |
 
 建议应用用例：
 - catalog：搜索商品、获取商品、检查库存、获取报价。
@@ -199,7 +199,7 @@ Go 的 `internal` 目录有语言级导入限制。未来 Sui MCP 若以独立 G
 - pagination：有界分页策略。
 - transport：受主机白名单、TLS、重定向、DNS/IP 策略约束的 HTTP 传输。
 
-供应商运行时不得自行决定预算、用户确认和订单状态策略；这些属于领域/应用层。供应商原始响应必须先校验、映射和脱敏，不能直接成为工具输出。
+供应商运行时不得自行决定用户确认和订单状态策略；这些属于领域/应用层。供应商原始响应必须先校验、映射和脱敏，不能直接成为工具输出。
 
 ## 7. 工具注册和启动流程
 
@@ -246,7 +246,7 @@ Go 的 `internal` 目录有语言级导入限制。未来 Sui MCP 若以独立 G
 3. 建立 application 端口和一个只读用例。
 4. 建立 pkg/toolapi 最小契约类型与 internal/tools registry。
 5. 建立 fake adapter 和契约测试，验证工具可独立调用。
-6. 接入 Cobra，使 CLI 命令调用工具/应用用例。
+6. 接入 CLI 命令，使其调用工具/应用用例。
 7. 接入配置加载、provider runtime 和 SQLite。
 8. 先实现只读供应商流程，再逐步实现订单写操作。
 9. 等工具接口稳定后，再与 Sui MCP 仓库确定适配方式。
