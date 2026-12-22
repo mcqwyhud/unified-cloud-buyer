@@ -156,7 +156,7 @@ response_resource_defaults:
 ```
 
 - `response_resources_path` 指向供应商响应中的数组；仅用于写操作（通常是 purchase）。
-- `response_resource_mapping` 将每个数组元素映射为通用 Resource 字段。目标路径支持点号嵌套，`attributes.*` 下的字段完全由配置决定。
+- `response_resource_mapping` 将每个数组元素映射为通用 Resource 字段，必须映射 `id`。目标路径支持点号嵌套，`attributes.*` 下的字段完全由配置决定。
 - `response_resource_defaults` 只在对应字段没有被映射时补默认值。
 - `response_mapping` 和 `response_defaults` 仍用于订单自身字段；二者可与资源映射同时使用。
 - 映射采用显式白名单，不会把供应商原始响应整体复制到 attributes。敏感字段只有在明确映射时才会返回；调用方应保护结果，日志不得输出凭证或完整资源响应。
