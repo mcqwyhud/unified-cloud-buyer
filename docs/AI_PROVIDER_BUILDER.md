@@ -72,7 +72,7 @@ config/providers/<provider-id>/
 
 以上操作文件均为可选项。**文件存在即表示配置了该操作；文件不存在即表示不支持该操作。** 不要创建空文件，也不要猜测端点。
 
-provider.yaml 只保存供应商身份、API 基础设置、允许访问的主机和认证配置。HTTP 方法、路径、请求/响应映射放在对应 workflow 中。复杂请求体放在 templates 目录中。
+provider.yaml 只保存供应商身份、API 基础设置、允许访问的主机和凭证引用。真实凭证统一放在 config/credentials.yaml，provider.yaml、workflow 和模板中禁止写入密钥。HTTP 方法、路径、请求/响应映射放在对应 workflow 中。复杂请求体放在 templates 目录中。
 
 每个 workflow 只描述一次 HTTP API 调用，不要把多个 API 步骤伪装成一个 workflow。
 
@@ -133,7 +133,7 @@ UpCloud 配置可作为结构参考，但新供应商必须重新核对其自己
 
 1. 官方文档来源（链接）及核对过的 API。
 2. 新增/修改的配置文件。
-3. 所需环境变量和认证方式。
+3. 所需凭证文件字段和认证方式（不得要求 API 密钥环境变量）。
 4. 已配置的操作，以及未配置的操作和原因。
 5. 重要生命周期前置条件、异步语义和数据保留行为。
 6. 当前 Runtime 未覆盖的 API 能力。
