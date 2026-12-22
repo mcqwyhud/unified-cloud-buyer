@@ -18,7 +18,8 @@
 - [x] Example 配置拆分为 discover、purchase、resource_get、renew。
 - [x] UpCloud 新供应商通过 provider.yaml、4 个 workflow YAML 和 1 个 JSON 模板接入；没有新增供应商专属 Go Runtime 代码。
 - [x] CI 同时执行 Go 单元测试和供应商配置校验。
-- [x] AI 供应商配置生成规范改为官方 API 文档到 YAML/JSON 模板。\n- [x] API Token、API Key、Basic 凭据统一从 config/credentials.yaml 读取；不支持环境变量认证。
+- [x] AI 供应商配置生成规范改为官方 API 文档到 YAML/JSON 模板。
+- [x] API Token、API Key、Basic 凭据统一从 config/credentials.yaml 读取；不支持环境变量认证。
 
 ## 仍未验证/未实现
 
