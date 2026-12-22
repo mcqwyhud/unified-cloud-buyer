@@ -1,0 +1,11 @@
+effect: destructive
+method: POST
+path: /
+rpc_action: DeleteInstance
+rpc_version: "2014-05-26"
+request_format: form
+request_mapping:
+  InstanceId: request.resource_id
+success_status: [200]
+definitive_failure_status: [400, 401, 403, 404, 409]
+auth_profile: main
