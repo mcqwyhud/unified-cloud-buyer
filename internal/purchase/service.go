@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 )
 
 var (
@@ -114,7 +115,17 @@ func (s *Service) Purchase(ctx context.Context, req Request) (Result, error) {
 		}
 		return Result{},wrapped
 	}
+	if order.ProviderID!="" && order.ProviderID!=provider.ID() {
+		message:="provider returned an order for a different provider"
+		_ = s.store.Complete(context.Background(),req.IdempotencyKey,record.OwnerToken,"result_unknown",nil,message)
+		return Result{},fmt.Errorf("%w: %s",ErrPurchaseOutcomeUnknown,message)
+	}
 	if order.ProviderID=="" { order.ProviderID=provider.ID() }
+	if order.ID=="" && order.ProviderOrderID=="" {
+		message:="provider response did not include an order identifier"
+		_ = s.store.Complete(context.Background(),req.IdempotencyKey,record.OwnerToken,"result_unknown",nil,message)
+		return Result{},fmt.Errorf("%w: %s",ErrPurchaseOutcomeUnknown,message)
+	}
 	if order.Status=="" { order.Status=OrderResultUnknown }
 	result:=Result{PurchaseID:req.IdempotencyKey,SelectedOffer:selected,Order:order}
 	payload,err:=json.Marshal(result)
@@ -186,13 +197,39 @@ func (s *Service) Renew(ctx context.Context, req RenewalRequest) (RenewalResult,
 		_ = s.store.Complete(context.Background(),storeKey,record.OwnerToken,"result_unknown",nil,wrapped.Error())
 		return RenewalResult{},wrapped
 	}
+	if renewal.ProviderID!="" && renewal.ProviderID!=req.ProviderID {
+		message:="provider returned a renewal for a different provider"
+		_ = s.store.Complete(context.Background(),storeKey,record.OwnerToken,"result_unknown",nil,message)
+		return RenewalResult{},fmt.Errorf("%w: %s",ErrPurchaseOutcomeUnknown,message)
+	}
 	if renewal.ProviderID=="" { renewal.ProviderID=req.ProviderID }
+	if renewal.Resource.ID!="" && renewal.Resource.ID!=req.ResourceID {
+		message:="provider returned a renewal for a different resource"
+		_ = s.store.Complete(context.Background(),storeKey,record.OwnerToken,"result_unknown",nil,message)
+		return RenewalResult{},fmt.Errorf("%w: %s",ErrPurchaseOutcomeUnknown,message)
+	}
 	if renewal.Resource.ID=="" { renewal.Resource=resource }
+	if renewal.Resource.ProviderID!="" && renewal.Resource.ProviderID!=req.ProviderID {
+		message:="provider returned a renewal resource from a different provider"
+		_ = s.store.Complete(context.Background(),storeKey,record.OwnerToken,"result_unknown",nil,message)
+		return RenewalResult{},fmt.Errorf("%w: %s",ErrPurchaseOutcomeUnknown,message)
+	}
+	if renewal.ID=="" && renewal.ProviderOrderID=="" {
+		message:="provider response did not include a renewal identifier"
+		_ = s.store.Complete(context.Background(),storeKey,record.OwnerToken,"result_unknown",nil,message)
+		return RenewalResult{},fmt.Errorf("%w: %s",ErrPurchaseOutcomeUnknown,message)
+	}
 	if renewal.PreviousExpiresAt=="" { renewal.PreviousExpiresAt=resource.ExpiresAt }
 	if renewal.ExpiresAt=="" { renewal.ExpiresAt=renewal.Resource.ExpiresAt }
 	if renewal.Resource.ExpiresAt=="" { renewal.Resource.ExpiresAt=renewal.ExpiresAt }
 	if renewal.Status=="" { renewal.Status=OrderResultUnknown }
-	if renewal.Status==OrderFulfilled && (renewal.ExpiresAt=="" || renewal.ExpiresAt==resource.ExpiresAt) { renewal.Status=OrderResultUnknown }
+	if renewal.Status==OrderFulfilled {
+		nextExpiry,nextErr:=time.Parse(time.RFC3339Nano,renewal.ExpiresAt)
+		oldExpiry,oldErr:=time.Parse(time.RFC3339Nano,resource.ExpiresAt)
+		if renewal.ExpiresAt=="" || nextErr!=nil || (resource.ExpiresAt!="" && (oldErr!=nil || !nextExpiry.After(oldExpiry))) {
+			renewal.Status=OrderResultUnknown
+		}
+	}
 	result:=RenewalResult{RenewalID:req.IdempotencyKey,Renewal:renewal}
 	payload,err:=json.Marshal(result)
 	if err!=nil { _=s.store.Complete(context.Background(),storeKey,record.OwnerToken,"result_unknown",nil,"unable to persist renewal result"); return RenewalResult{},fmt.Errorf("%w: unable to persist renewal result",ErrPurchaseOutcomeUnknown) }
