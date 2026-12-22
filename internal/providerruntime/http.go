@@ -16,7 +16,10 @@ import (
 	"github.com/mcqwyhud/unified-cloud-buyer/internal/providerconfig"
 )
 
-var ErrResultUnknown = errors.New("provider write result is unknown")
+var (
+	ErrResultUnknown = errors.New("provider write result is unknown")
+	ErrDefinitiveRejection = errors.New("provider definitively rejected the write")
+)
 
 type Response struct {
 	StatusCode int
@@ -100,7 +103,7 @@ func (r *Runtime) DoWithQuery(ctx context.Context, cfg providerconfig.Config, op
 		if !contains(op.DefinitiveFailureStatus, resp.StatusCode) {
 			return Response{}, fmt.Errorf("%w: HTTP status %d", ErrResultUnknown, resp.StatusCode)
 		}
-		return Response{}, fmt.Errorf("provider definitively rejected request: HTTP status %d", resp.StatusCode)
+		return Response{}, fmt.Errorf("%w: HTTP status %d", ErrDefinitiveRejection, resp.StatusCode)
 	}
 	if op.Effect == "read" && (resp.StatusCode < 200 || resp.StatusCode > 299) {
 		return Response{}, fmt.Errorf("provider returned HTTP status %d", resp.StatusCode)
