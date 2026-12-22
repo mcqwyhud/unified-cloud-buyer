@@ -1,70 +1,112 @@
 # 业务工具接口契约
 
-> 状态：架构设计提案，尚未实现。工具层是协议无关的业务入口；未来 Sui MCP 负责适配和 MCP 暴露。
+> 状态：自动采购工具契约设计基线，尚未实现。统一云商提供协议无关的业务工具；未来 Sui MCP 负责协议适配。
 
-## 1. 目标与边界
+## 1. 目标
 
-工具封装稳定业务用例，供 CLI、测试和未来外部适配器复用。统一云商不实现 MCP Client/Server，不依赖 MCP SDK。适配器不得绕过应用层、采购策略、授权、确认、幂等和订单核对。
+调用方提交采购需求和可选策略，统一云商自动完成商品发现、筛选、选择、下单和结果归一化。所有品类共用同一个 purchase 工具、Application Service、订单模型和 Provider HTTP Runtime。
 
-工具应以通用交易与目录语义为基础，不能把 VPS/IP 固定为唯一资源类型。Product、Offer、Quote、Order、Fulfillment、Resource、Entitlement 和能力扩展见 [DOMAIN_MODEL.md](DOMAIN_MODEL.md)。
+不提供 VPS/IP 专用采购工具，不要求调用方先查询报价、人工挑选商品或执行确认步骤。统一云商不实现 MCP Client/Server，也不提供对外 HTTP Server。
 
-能力 Schema 是领域属性契约，业务工具 Schema 是应用用例契约，二者分别版本化。工具可引用能力 ID、Schema 版本和操作 ID，但不得允许调用方覆盖 effect、确认、权限或幂等策略。分类/能力注册与兼容规则见 [CAPABILITY_SYSTEM.md](CAPABILITY_SYSTEM.md)。
+## 2. 核心工具
 
-## 2. Go 接口原则
+首版核心写工具：
 
-使用纯 Go 类型和 context.Context，不引入 MCP 类型。建议概念接口：
+- tool_id：purchase
+- effect：write
+- 描述：根据需求和策略自动选择符合条件的供应商 Offer，并提交购买。
+- 输入：统一采购请求。
+- 输出：统一订单状态、选中的 Offer 摘要、交付结果或待核实状态。
 
-    type Tool interface {
-        Definition() Definition
-        Execute(ctx context.Context, input json.RawMessage) (Result, error)
-    }
-
-Definition 至少包含稳定 ID、契约版本、描述、InputSchema、OutputSchema、Effect、确认要求、超时和 tags。注册表显式注册并冻结；禁止自动暴露任意函数。
-
-## 3. 输入输出
-
-- JSON 对象、snake_case 字段。
-- 所有字段有 Schema；拒绝未声明字段，除非明确允许。
-- 金额使用精确十进制字符串和币种，不使用浮点数。
-- 数量包含单位；时间使用 RFC 3339。
-- Product ID、ProviderOffer ID、Provider SKU、Resource ID、Provider Resource ID 必须区分。
-- 类别属性通过 Capability Schema 校验；不得透传无约束供应商 JSON。
-- 输出统一封装 data、warnings、request_id；data 使用领域契约结构。
-- 错误使用稳定 code/message/retryable/request_id/details；RESULT_UNKNOWN 不能当普通失败自动重试。
-
-## 4. 首批工具目录（提案）
+必要辅助工具：
 
 | 工具 ID | 用途 | Effect |
 |---|---|---|
-| provider.list | 列出供应商 | read |
-| catalog.category.list | 列出分类 | read |
-| catalog.capability.list | 列出标准能力及版本 | read |
-| product.search | 按分类、能力、规格搜索统一商品 | read |
-| product.get | 获取统一商品详情 | read |
-| offer.list | 列出商品的供应商销售项 | read |
-| offer.get | 获取供应商销售项详情 | read |
-| quote.get | 获取报价快照 | read |
-| availability.check | 检查可用性 | read |
-| order.preview | 生成采购预览和策略检查 | read |
-| order.create | 提交已确认采购意图 | write |
-| order.get | 查询订单 | read |
-| fulfillment.get | 查询履约状态 | read |
-| resource.list | 列出已交付资源 | read |
-| resource.get | 获取资源详情 | read |
-| entitlement.list | 列出授权/订阅权益 | read |
-| usage.query | 查询按量用量 | read |
-| resource.action | 执行某能力声明的生命周期操作 | 按操作定义 |
+| purchase | 自动匹配、决策并提交购买 | write |
+| purchase.get | 查询采购任务/订单 | read |
+| catalog.search | 查询可购买商品及能力 | read |
+| provider.list | 列出已启用供应商 | read |
+| resource.list | 查询已交付资源 | read |
+| resource.get | 查询资源详情 | read |
+| resource.action | 执行资源声明支持的生命周期操作 | 依操作定义 |
 
-resource.action 必须引用明确 capability operation，不能接受任意供应商 API 路径或方法。write/destructive 的确认策略由服务端决定。
+不把 quote.get、order.preview、order.confirm 设为自动采购必经工具。供应商确实要求先取价或预校验时，由内部 workflow 自动完成。
 
-## 5. 副作用与安全
+## 3. purchase 输入契约（v1 草案）
 
-read、write、destructive 等级不可由调用方参数覆盖。写操作必须经过授权、确认、幂等和持久化。可能已生效但结果不明时返回 RESULT_UNKNOWN 并保留对账信息。适配器不得把工具调用成功等同于履约成功。
+    {
+      "category": "compute.virtual-machine",
+      "requirements": {
+        "region": "US",
+        "cpu_cores": 4,
+        "memory_gib": 8,
+        "storage_gib": 100
+      },
+      "constraints": {
+        "providers": ["provider_a", "provider_b"],
+        "excluded_providers": [],
+        "max_price": {
+          "amount": "15",
+          "currency": "USD",
+          "period": "month"
+        }
+      },
+      "selection": {
+        "strategy": "lowest_price"
+      },
+      "quantity": 1,
+      "idempotency_key": "caller-generated-stable-key"
+    }
 
-## 6. 未来 Sui MCP 适配
+规则：
 
-Sui MCP 只暴露经过显式白名单允许的工具，按工具契约版本映射参数、结果和错误。具体加载/调用方式待跨仓库评估；本仓库不预设 Go module、子进程或 HTTP 方案。
+- category 是分类标识；requirements 是由对应 Capability Schema 校验的属性。
+- constraints 全部可选；缺省不施加该限制。max_price 是可选安全约束，不是财务/预算系统。
+- 价格只在供应商提供可靠、可比较的价格数据且调用方设置 max_price 或选择策略需要价格比较时参与决策。未知价格不得视为零，也不得通过猜测折算。
+- providers/excluded_providers 用于供应商白名单/排除；同时出现时必须校验无冲突。
+- selection.strategy 首版支持 best_match 和 lowest_price；lowest_price 仅在价格口径可比较时使用，否则跳过不可比较项或返回无合格候选。
+- quantity 默认 1，必须是正整数；类别特定数量语义由能力/商品约束扩展。
+- idempotency_key 由调用方提供或由适配器稳定生成；相同 key 和相同请求不得重复创建订单。相同 key 不同请求返回冲突。
+- 不接受调用方传入供应商 URL、HTTP 方法、认证头、任意工作流步骤或 effect。
 
-## 7. 测试
+## 4. 自动执行流程
 
-工具需覆盖输入/输出 Schema、错误、取消、超时、Effect、授权、幂等和 unknown。测试至少使用多种不同类别商品验证，不可只用 VPS/IP 样例。
+1. 校验输入、能力 Schema、授权上下文和幂等键。
+2. 根据 category、requirements、constraints 查询候选 Offer。
+3. 对候选项调用供应商声明支持的实时可用性/价格/资格检查工作流。
+4. 过滤不满足硬性要求的候选项；unknown 不得当作 available。
+5. 按 selection 策略确定唯一候选。没有候选或无法安全比较时，不下单并返回明确原因。
+6. 在提交前执行必要的供应商侧最终校验；供应商有价格/库存变化时以其下单响应为准。
+7. 持久化采购尝试和幂等状态，再调用供应商创建订单工作流。
+8. 归一化订单与履约状态；如已同步交付则返回资源，否则返回处理中状态。
+9. 对写请求超时、连接中断或响应无法解析的情况标记 RESULT_UNKNOWN，先按供应商订单查询/幂等能力核实，禁止盲目重放。
+
+## 5. 自动化与安全边界
+
+- purchase 默认自动提交，不要求人工确认；调用方发起 purchase 即代表授权该次采购副作用。
+- 只有明确配置为禁止自动购买、供应商未审核/未启用、候选不满足约束、价格超过 max_price、关键价格未知且策略要求价格、或请求存在歧义时才停止。
+- 供应商 YAML 必须经过 Schema 校验、模拟测试和审核后才能启用；AI 生成配置不得直接用于真实采购。
+- 工具 effect、供应商主机白名单、Secret、最大请求数、超时、响应体上限和重试规则由程序/配置控制，调用方不能覆盖。
+- 写操作的授权、幂等和 RESULT_UNKNOWN 保护不可关闭。
+- 不做供应商余额同步；余额不足由供应商在下单时拒绝并返回规范化错误。
+- 不擅自对失败订单更换供应商重试。只有确认原请求未生效，且采购策略明确允许 fallback 时，才可尝试下一候选，避免双重购买。
+
+## 6. 统一结果
+
+成功或处理中结果至少包含：
+
+- request_id、purchase_id、status。
+- selected_offer：provider_id、product_id、provider_offer_id。
+- provider_order_id（供应商已返回时）。
+- resources / entitlements（已交付时）。
+- warnings、created_at、updated_at。
+
+统一状态建议：submitting、accepted、provisioning、fulfilled、rejected、result_unknown。供应商原始状态只作为脱敏诊断元数据保留。
+
+错误使用稳定 code/message/retryable/request_id/details。RESULT_UNKNOWN 不是普通失败，调用方不得据此创建新幂等键重新购买。
+
+## 7. Go 接口与测试
+
+工具使用纯 Go 类型和 context.Context，不引入 MCP 类型。CLI 与外部适配器复用同一 Tool Handler/Application Service。
+
+测试至少覆盖：多品类能力匹配、供应商筛选、价格上限、价格未知、不可比较报价、无候选、幂等重复、幂等冲突、供应商拒绝、超时 unknown、订单核实和异步履约。默认使用 Fake Provider，不触发真实付费订单。
