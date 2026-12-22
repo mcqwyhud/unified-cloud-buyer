@@ -18,6 +18,8 @@ func LoadDirectory(configDir string) ([]Config, error) {
     root := filepath.Join(configDir, "providers")
     entries, err := os.ReadDir(root)
     if err != nil { return nil, fmt.Errorf("read provider directory: %w", err) }
+    credentials, err := loadCredentials(filepath.Join(configDir, "credentials.yaml"))
+    if err != nil { return nil, err }
     configs := make([]Config, 0, len(entries))
     for _, entry := range entries {
         if !entry.IsDir() { continue }
@@ -31,6 +33,24 @@ func LoadDirectory(configDir string) ([]Config, error) {
         if err != nil { return nil, fmt.Errorf("load provider %s: %w", entry.Name(), err) }
         if cfg.Provider.ID != entry.Name() { return nil, fmt.Errorf("provider directory %q does not match provider.id %q", entry.Name(), cfg.Provider.ID) }
         cfg.ProviderDir = providerDir
+        providerCredentials, hasProviderCredentials := credentials.Providers[cfg.Provider.ID]
+        usedCredentials := map[string]bool{}
+        for profileName, auth := range cfg.AuthProfiles {
+            credential, ok := providerCredentials[auth.CredentialRef]
+            if !ok { continue }
+            usedCredentials[auth.CredentialRef] = true
+            switch auth.Type {
+            case "bearer": auth.Token = credential.Token
+            case "api_key": auth.APIKey = credential.APIKey
+            case "basic": auth.Username, auth.Password = credential.Username, credential.Password
+            }
+            cfg.AuthProfiles[profileName] = auth
+        }
+        if hasProviderCredentials {
+            for ref := range providerCredentials {
+                if !usedCredentials[ref] { return nil, fmt.Errorf("provider %s: credentials contain an unknown auth profile reference %q", cfg.Provider.ID, ref) }
+            }
+        }
         if cfg.Operations == nil { cfg.Operations = make(map[string]Operation) }
         workflowsDir := filepath.Join(providerDir, "workflows")
         workflows, err := os.ReadDir(workflowsDir)
