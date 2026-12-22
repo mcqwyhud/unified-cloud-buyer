@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"os"
 	"path/filepath"
 	"time"
 
@@ -40,6 +41,7 @@ func OpenSQLiteStore(filename string) (*SQLiteStore, error) {
 		updated_at TEXT NOT NULL
 	)`
 	if _, err := db.ExecContext(ctx, schema); err != nil { db.Close(); return nil, fmt.Errorf("initialize purchase database: %w", err) }
+	if err:=os.Chmod(absolute,0600); err!=nil { db.Close(); return nil,fmt.Errorf("secure SQLite database permissions: %w",err) }
 	return store, nil
 }
 
