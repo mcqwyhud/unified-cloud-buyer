@@ -1,0 +1,14 @@
+effect: write
+method: POST
+path: /isp/orders
+request_format: json
+body_file: workflows/templates/purchase.json
+response_mapping:
+  id: order_id
+  provider_order_id: order_id
+response_defaults:
+  status: accepted
+auth_profile: main
+success_status: [201]
+definitive_failure_status: [402, 409]
+max_response_bytes: 4194304
