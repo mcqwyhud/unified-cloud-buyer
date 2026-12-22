@@ -192,7 +192,11 @@ func (r *Runtime) DoWithOptions(ctx context.Context, cfg providerconfig.Config, 
 		var decoded any
 		if err := json.Unmarshal(normalized, &decoded); err != nil { return Response{}, fmt.Errorf("decode success response condition: %w", err) }
 		value, ok := responseField(decoded, op.SuccessResponse.Path)
-		if !ok || fmt.Sprint(value) != op.SuccessResponse.Equals {
+		if !ok {
+			if op.Effect != "read" { return Response{}, fmt.Errorf("%w: provider business response omitted configured success field", ErrResultUnknown) }
+			return Response{}, errors.New("provider business response omitted configured success field")
+		}
+		if fmt.Sprint(value) != op.SuccessResponse.Equals {
 			if op.Effect != "read" { return Response{}, fmt.Errorf("%w: provider business response did not match configured success condition", ErrDefinitiveRejection) }
 			return Response{}, errors.New("provider business response did not match configured success condition")
 		}
