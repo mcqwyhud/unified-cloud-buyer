@@ -72,7 +72,7 @@ definitive_failure_status: [400, 401, 403, 404, 422]
 auth_profile: main
 ```
 
-支持的字段以当前配置结构和校验器为准，包含 path_parameters、query_mapping、header_mapping、body_file、request_format、response_format、response_mapping、response_defaults、response_collection_path、response_item_mapping、response_item_defaults、response_resources_path、response_resource_mapping、response_resource_defaults、success_status、definitive_failure_status、success_response（JSON 业务成功条件）、auth_profile、timeout 和 max_response_bytes。只读操作支持 GET 或 POST；POST 只读请求可通过 body_file 提供 JSON 请求体。续费周期由供应商 API 和请求模板表达，Runtime 不内置产品周期规则。路径参数必须显式映射，拒绝路径穿越。
+支持的字段以当前配置结构和校验器为准，包含 path_parameters、query_mapping、header_mapping、body_file、request_format、response_format、response_mapping、response_defaults、response_collection_path、response_item_mapping、response_item_defaults、response_resources_path、response_resource_mapping、response_resource_defaults、enrichments（资源详情补充查询）、success_status、definitive_failure_status、success_response（JSON 业务成功条件）、auth_profile、timeout 和 max_response_bytes。只读操作支持 GET 或 POST；POST 只读请求可通过 body_file 提供 JSON 请求体。续费周期由供应商 API 和请求模板表达，Runtime 不内置产品周期规则。路径参数必须显式映射，拒绝路径穿越。
 
 ### 请求体模板
 
@@ -163,3 +163,32 @@ response_resource_defaults:
 - 数组可以为空，表示本次响应尚未提供资源。异步受理状态应按供应商语义映射为 `accepted` 或 `provisioning`，不能伪装成 `fulfilled`。
 
 如果购买接口只返回任务编号而没有资源数组，先映射订单 ID/状态。后续资源信息需要调用方在合适时机使用已配置的 `resource_get` 工作流查询；当前 Runtime 不内置轮询、等待或后台任务。只有供应商真实支持查询 API 时才创建相应工作流。
+
+## 资源详情补充查询（enrichments）
+
+资源查询主 API 返回基础信息后，可在 `resource_get` 中声明 `enrichments`，按顺序执行额外只读 API，并将各自映射的集合合并到同一个 Resource。它不是任意工作流引擎：只允许在资源查询中使用，只执行显式声明的只读请求，不支持循环、条件、脚本或写操作。
+
+```yaml
+enrichments:
+  - method: GET
+    path: /
+    rpc_action: DescribeDisks
+    rpc_version: "2014-05-26"
+    query_mapping:
+      RegionId: resource.attributes.region
+      InstanceId: resource_id
+    response_collection_path: Disks.Disk
+    response_item_mapping:
+      id: DiskId
+      status: Status
+      attributes.size_gib: Size
+    target_path: attributes.disks
+```
+
+- `method`、`path`、`query_mapping` 描述额外只读 API 请求；认证默认继承主 `resource_get`，也可单独指定 `auth_profile`。
+- `rpc_action` / `rpc_version` 仅在所用认证为 `alibaba_rpc` 时使用。
+- 查询映射的来源路径可读取 `resource_id` 和主查询映射后的 `resource.*` 字段。
+- 响应必须通过 `response_collection_path` 指定数组，并通过 `response_item_mapping` 显式白名单映射；每个集合项必须映射通用 `id`。
+- `target_path` 指定合并到资源对象的位置，例如 `attributes.disks`。不同补充查询应使用不同目标路径。
+- 补充查询失败时，整个资源查询返回错误，不会静默返回缺少部分信息的结果。
+- 所有补充查询受同一 API 主机白名单、超时、响应大小限制和凭证保护约束。
