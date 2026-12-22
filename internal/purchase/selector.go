@@ -52,7 +52,7 @@ func SelectOffer(req Request, offers []Offer) (Offer, error) {
 }
 
 func withinPriceLimit(price *Price, limit PriceLimit) bool {
-	if price == nil || !samePriceBasis(*price, limit) || !validDecimal(price.Amount) {
+	if price == nil || !validComparablePrice(*price) || !samePriceBasis(*price, limit) {
 		return false
 	}
 	cmp, err := compareDecimal(price.Amount, limit.Amount)
@@ -65,7 +65,7 @@ func lowestPrice(offers []Offer) (Offer, error) {
 	found := false
 
 	for _, offer := range offers {
-		if offer.Price == nil || !validDecimal(offer.Price.Amount) {
+		if offer.Price == nil || !validComparablePrice(*offer.Price) {
 			continue
 		}
 		if !found {
@@ -91,8 +91,12 @@ func lowestPrice(offers []Offer) (Offer, error) {
 	return selected, nil
 }
 
+func validComparablePrice(p Price) bool {
+	return validDecimal(p.Amount) && len(p.Currency) == 3 && p.Currency == strings.ToUpper(p.Currency) && strings.TrimSpace(p.Period) != ""
+}
+
 func samePriceBasis(a Price, b PriceLimit) bool {
-	return strings.EqualFold(a.Currency, b.Currency) && a.Period == b.Period
+	return a.Currency == b.Currency && a.Period == b.Period
 }
 
 // compareDecimal compares non-negative decimal strings without floating-point conversion.
