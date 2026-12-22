@@ -1,6 +1,6 @@
 # 开发进度
 
-> MCP Client/Server 已建立设计提案，尚未实现；详见 [MCP_INTEGRATION.md](MCP_INTEGRATION.md)。
+> Sui MCP Client 接入方向已明确并形成设计文档，尚未实现；统一云商不实现 MCP Server。详见 [MCP_INTEGRATION.md](MCP_INTEGRATION.md)。
 
 > 最后更新：2026-12-22  
 > 当前阶段：设计与文档基线  
@@ -31,6 +31,8 @@
 - [x] 建立虚构 VPS 供应商端到端场景，覆盖商品、库存、下单、异步开通和结果未知恢复。
 - [x] 统一工作流 HTTP 请求字段层级、分页表达式作用域、步骤输出结构和 unknown 终止结果的文档契约（仍属提案，尚未实现）。
 - [x] 新增工作流字段契约与静态校验规则提案，细化步骤字段、CEL 作用域、控制流检查和副作用结果分类。
+- [x] 阅读组织已有 `mcqwyhud/sui-mcp` README，确认其 MCP Server、STDIO 传输、Master OpenAPI 动态工具发现和凭证管理职责。
+- [x] 明确统一云商只作为 MCP Client 接入 Sui MCP，不另行实现 MCP Server，也不重复实现 Master 连接和认证。
 
 ### 尚未实现
 
@@ -44,6 +46,7 @@
 - [ ] 统一商品、报价、订单和资源领域模型。
 - [ ] SQLite schema、迁移和仓储实现。
 - [ ] 采购确认、预算控制、幂等和订单状态机。
+- [ ] Sui MCP STDIO Client、工具发现、白名单和显式能力映射。
 - [ ] 供应商模拟服务、契约测试和端到端测试。
 - [ ] 可供参考的供应商配置样例。
 - [ ] AI 配置生成后的自动校验和审核流程。
@@ -52,11 +55,11 @@
 
 1. 评审 [WORKFLOW_DSL.md](WORKFLOW_DSL.md)、[WORKFLOW_CONTRACT.md](WORKFLOW_CONTRACT.md) 与 [AUTH_PAGINATION_ORDERS.md](AUTH_PAGINATION_ORDERS.md)，确认字段契约、静态校验、表达式作用域、输出结构和 unknown 路由是否满足首版需求。
 2. 评审并定稿第一版认证类型、分页语义和操作类别。
-2. 明确 Go 项目目录结构和模块边界。
-3. 根据定稿规范定义版本化 JSON Schema。
-4. 将 [虚构供应商端到端场景](EXAMPLE_PROVIDER_WALKTHROUGH.md) 转换为正式 YAML 样例和模拟服务契约。
-5. 用样例反向验证 Schema 和 DSL，并补齐负向安全测试。
-6. 再实现配置加载和校验 CLI，先建立可自动化测试的基础。
+3. 明确 Go 项目目录结构和模块边界。
+4. 根据定稿规范定义版本化 JSON Schema。
+5. 将 [虚构供应商端到端场景](EXAMPLE_PROVIDER_WALKTHROUGH.md) 转换为正式 YAML 样例和模拟服务契约。
+6. 用样例反向验证 Schema 和 DSL，并补齐负向安全测试。
+7. 再实现配置加载和校验 CLI，先建立可自动化测试的基础。
 
 ## 当前风险与待澄清事项
 
@@ -66,6 +69,7 @@
 - SQLite 并发、迁移和数据保留策略需要在实现前确定。
 - 不同供应商的订单查询能力、幂等能力可能不同，需要定义能力声明和降级策略。
 - 统一资源模型需要兼顾 VPS、住宅 IP、ISP 静态 IP 和数据中心 IP 的差异。
+- Sui MCP 当前 README 说明使用 STDIO；统一云商的子进程启动配置、工具映射契约和真实 Master 联调仍待设计/验证。
 
 ## 更新规则
 
