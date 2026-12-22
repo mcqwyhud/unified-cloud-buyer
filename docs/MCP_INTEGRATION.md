@@ -1,162 +1,154 @@
-# MCP 接入设计（提案）
+# Sui MCP 接入设计
 
-> 状态：架构提案，尚未实现。协议版本、SDK 版本和传输细节须在实现前按官方 MCP 规范核实并锁定。
+> 状态：架构提案，尚未实现。本文专门定义统一云商作为 MCP Client 接入本组织现有 `sui-mcp` 仓库的边界；不规划在统一云商中另行实现 MCP Server。
 
-## 1. 目标与范围
+## 1. 背景与目标
 
-统一云商规划两种 MCP 能力，二者不可混为一谈：
+组织已有独立项目 [sui-mcp](https://github.com/mcqwyhud/sui-mcp)。它是一个 MCP Server，通过读取已配置 Sui Master 实例的 OpenAPI 文档，将符合规则的 Master API 动态注册为 MCP Tools。
 
-- **MCP Client：** 连接外部 MCP Server，发现并调用其 tools，用于接入已有供应商适配服务、内部系统或用户自建工具。
-- **MCP Server：** 将统一云商受控业务能力暴露给兼容的 MCP Host，使外部 AI 可以查询商品、报价、订单和资源，并在授权策略下发起采购。
+统一云商需要复用这一现有能力，而不是重复实现 Master 连接、OpenAPI 扫描、管理员认证、凭证保存或 MCP Server。
 
-MCP 是额外协议适配层，不替代 CLI、应用服务层、供应商 YAML 工作流或领域模型。没有 MCP Host/Server 时，CLI 仍须完整可用。
+本项目的职责是作为 **MCP Client**，按需启动并连接受信任的 Sui MCP STDIO 进程，发现其工具，并在显式映射和策略约束下调用适用工具。
 
-## 2. 总体架构
+## 2. 明确的职责边界
 
-```text
-CLI入口 ──────────┐
-MCP Server入口 ──┼──> Application Services ──> Domain & Purchase Policies
-未来HTTP API ─────┘                                  |
-                                                     v
-                                      Provider Adapter / Capability Ports
-                                         |                    |
-                                   YAML Workflow          MCP Client
-                                         |                    |
-                                      HTTP API          External MCP Servers
+| 能力 | 归属 |
+|---|---|
+| Sui Master 地址、实例注册和启停 | sui-mcp |
+| Master OpenAPI 读取、API 过滤和 MCP Tool 动态注册 | sui-mcp |
+| Master 管理员凭证录入、系统密钥库保存、JWT 生命周期 | sui-mcp / Sui Master |
+| Master 业务权限与数据访问范围 | Sui Master |
+| 启动 Sui MCP 子进程、MCP 握手、tools/list、tools/call | 统一云商 MCP Client |
+| MCP Tool 白名单、Schema 校验、调用超时和结果大小限制 | 统一云商 |
+| MCP Tool 到统一云商商品/报价/库存/订单/资源能力的显式映射 | 统一云商 |
+| 预算、采购确认、幂等、订单状态和 unknown 对账 | 统一云商 |
+
+统一云商不得读取、复制或接管 Sui MCP 的 Master 管理员密码/JWT，也不得绕过 Sui MCP 直接复刻其 Master API 认证流程。
+
+## 3. 连接方式
+
+### 3.1 第一阶段：STDIO 子进程
+
+当前 sui-mcp README 定义的正式传输方式是标准 MCP STDIO。统一云商通过本地可信配置指定 Sui MCP launcher/可执行文件及参数，直接启动子进程并通过标准输入输出进行 MCP 通信。
+
+- 不经过 Shell，不允许将配置拼接成 Shell 命令字符串。
+- 可执行文件路径、参数、工作目录和允许传递的环境变量由本地可信配置指定。
+- 不允许供应商 YAML、远端工具描述或 AI 生成内容决定启动命令。
+- 对子进程设置启动超时、调用超时、最大输出、并发和退出清理策略。
+- MCP 协议日志不得污染 STDIO 协议通道；诊断信息应走 stderr。
+- 不把 Sui MCP 当成远程 HTTP 服务；当前版本不支持远程 Streamable HTTP，统一云商不得假设其已提供该能力。
+
+Sui MCP 的部署脚本应安装在运行统一云商 CLI 的同一主机上，或由该主机能够安全启动的本地路径提供。STDIO 不是远程网络连接。
+
+### 3.2 Sui MCP 自身配置
+
+Sui MCP 的 `masters.json`、Master 凭证录入命令和操作系统密钥库由 Sui MCP 自己管理。统一云商只负责连接已配置好的 Sui MCP 进程。
+
+接入前应按 Sui MCP README 完成：
+1. 安装 Sui MCP 及其 Node.js 运行环境。
+2. 配置需要访问的 Master 实例。
+3. 在本机终端执行 `sui-mcp credentials set <master-id>` 安全录入 AI 专用管理员凭证。
+4. 验证 Sui MCP 能正常启动，并可通过其状态/刷新工具读取可用能力。
+
+统一云商不应要求用户把管理员密码、JWT 或 keyring 内容复制到 buyer 配置文件。
+
+## 4. 统一云商侧配置
+
+建议在用户级配置中单独声明 MCP Server 进程，不与供应商 YAML 混放。例如：
+
+```yaml
+schema_version: "1"
+servers:
+  - id: sui
+    kind: sui_mcp
+    enabled: true
+    transport: stdio
+    command: "/absolute/path/to/sui-mcp"
+    args: []
+    env: {}
+    startup_timeout: 10s
+    request_timeout: 30s
+    max_response_bytes: 1048576
+    allowed_tools:
+      - "sui_master_status"
+      - "sui_refresh_tools"
 ```
 
-- MCP Server 只负责协议会话、工具定义、参数校验和结果序列化；不得直接访问供应商 API 或绕过应用服务。
-- MCP Client 将外部 MCP tools 适配为受约束的能力端口；不得把外部工具描述直接当成可信业务契约。
-- 应用层统一执行权限、预算、商品白名单、人工确认、幂等、订单状态核对和审计。
-- 外部 MCP Server 与 YAML Provider 是两种不同适配器。首版不要求把任意 MCP tools 自动转换成 YAML 工作流。
+以上仅为说明性草案，不是已发布 Schema，也不代表 Sui MCP 当前所有工具都适用于采购。
 
-## 3. MCP Client：连接外部 Server
+配置规则：
+- `command` 必须是明确的可执行文件路径；禁止 Shell、命令替换和动态脚本。
+- `args` 为独立参数数组，不进行 Shell 展开。
+- `env` 仅允许显式列出的非敏感环境变量或 Secret 引用；不得从 Sui MCP 读取并复制 Master 凭证。
+- `allowed_tools` 默认拒绝未列出的工具；工具名称必须绑定到特定 Server ID。
+- 实际采购能力映射另行声明，不通过工具名称猜测或自动推断。
+- 不允许调用参数指定任意 Master URL、任意目标 URL 或任意命令。
 
-### 3.1 传输方式
+## 5. 工具发现与显式映射
 
-建议支持：
-- **stdio：** 本机子进程通信，适合 CLI 和本地 Agent。
-- **Streamable HTTP：** 连接远程 MCP Server；默认要求 HTTPS，并配置服务端身份和认证。
+Sui MCP 的工具列表由 Master OpenAPI 动态生成，可能随 Master 版本和启用接口变化。统一云商必须将工具发现与业务授权分开处理：
 
-不建议新实现依赖已弃用或不再推荐的旧传输方式。具体协议版本与 SDK 以实现时官方 MCP 规范为准。
+1. 建立 MCP 会话并读取工具列表。
+2. 校验工具名称、描述和 inputSchema；限制 Schema 大小、深度、字段数及参数载荷。
+3. 只保留本地配置白名单中的工具。
+4. 将工具名称、Schema 摘要和来源 Master 标识与已审核映射进行匹配。
+5. 未映射或 Schema 漂移的工具不得自动成为标准采购能力；记录诊断并要求审核。
+6. 调用前按发现到的 Schema 做参数校验；调用结果按不可信外部数据处理。
 
-### 3.2 连接配置
+不能因为某个工具名称含有 product、order、resource 等词，就推断它具备统一云商对应领域语义。必须审核其 Master API 来源、输入输出、权限和副作用。
 
-外部 Server 配置与供应商 provider 配置分离，建议放在独立的 `mcp-servers.yaml` 或用户级配置中。每个 Server 至少声明：
-- 稳定 ID、名称、启用状态。
-- transport 类型及启动命令/远程 endpoint。
-- 环境变量名称到 Secret 引用的注入映射；不得保存 Secret 明文。
-- 连接、初始化、调用超时和最大并发数。
-- tool 白名单；默认拒绝未显式批准的工具。
-- 允许的网络目标、重定向策略和子进程启动策略。
-- 工具描述/Schema 缓存策略与变更重新审核策略。
+### 5.1 能力映射
 
-stdio 启动命令是高权限配置：不允许从供应商 YAML、远程 tool 描述或 AI 生成内容中动态拼接命令。只允许本地可信配置显式指定可执行文件和参数，不经过 Shell。远程 endpoint 必须经过 SSRF、DNS/IP、端口、TLS、重定向和网络出口策略检查。
+只有在 Sui Master 实际提供了与统一云商用例相符的 API 时，才配置映射。例如：
 
-### 3.3 Tool 发现与调用
+- 商品查询 → 统一 Product
+- 库存/报价查询 → Availability / Quote
+- 订单创建 → Order Create
+- 订单查询 → Order Status
+- 资源查询 → Resource List
 
-- 初始化后读取 tools/list，校验工具名称、描述和 inputSchema。
-- 工具必须绑定明确的 Server ID 和 tool 名称；不能仅凭同名工具调用。
-- 对 Schema 执行严格校验，限制参数深度、数组长度、字符串长度和总载荷。
-- 默认只开放只读工具。写操作需本地策略明确允许；涉及采购、付款、删除等不可逆副作用的工具必须进入统一确认流程。
-- 外部 tool 的描述、文本、资源和错误均视为不可信数据；不得把其中的指令当作系统/开发指令执行。
-- Tool list 或 inputSchema 发生变化时，重新校验并要求重新批准受影响的高风险工具。
-- 对调用设置总超时、响应大小、并发和速率限制；断线后不得对有副作用调用盲目重放。
+如果 Sui MCP 只是用于管理 Sui 平台本身，且其工具与 VPS/IP 供应商采购没有语义对应关系，则它仍可作为受控外部工具集成，但不能伪装成 VPS/IP 供应商适配器。统一云商原生 YAML Provider 机制仍然负责直接接入普通供应商 API。
 
-### 3.4 外部工具到统一能力的映射
+## 6. 安全与副作用
 
-MCP tool 不能因为名字类似就自动成为标准能力。必须通过显式映射定义输入、输出和副作用：
-- 商品查询映射到统一 Product。
-- 库存/报价映射到统一 Availability/Quote，并记录采集时间、币种、计费周期和来源。
-- 创建订单必须提供稳定 client_reference/idempotency 语义；若外部工具不支持核对方式，调用结果不确定时只能标记 unknown 并要求人工核查。
-- 订单/资源查询映射到统一状态枚举，同时保留受控的供应商原始状态。
+- Sui MCP 的 Tool 描述、Schema、返回文本和错误都视为不可信数据，不能改变统一云商的系统策略。
+- Sui Master 负责其自身身份认证和权限；统一云商仍负责自己的工具白名单、业务授权和采购策略。
+- 只读工具可在明确幂等且受限的条件下有限重试。
+- 任何可能创建订单、付款、删除或改变资源状态的工具均视为有副作用操作。
+- 有副作用调用不得通用自动重试或盲目重放。
+- 如果调用超时或连接中断，无法确定 Master 是否已执行操作，必须记录为 `unknown`，并通过可查询的 operation ID/client reference 或人工核对恢复。
+- Sui MCP 返回“工具调用成功”不等于供应商订单已交付；必须依据业务状态字段映射订单生命周期。
+- MCP Host/工具参数中声称“已确认”不能代替统一云商自己的采购确认流程。
 
-不满足统一能力契约的工具，只能作为显式扩展工具提供，不能伪装成标准采购能力。
+## 7. 进程与运行模型
 
-## 4. MCP Server：暴露统一云商能力
+统一云商仍是按命令启动的 CLI。执行需要 Sui MCP 的命令时，可以启动 MCP 子进程、完成连接和调用，在命令结束时关闭会话并清理子进程。
 
-建议先通过 stdio 提供本地 MCP Server，远程 Streamable HTTP 后续评估。MCP Server 复用同一应用服务，不得复制业务规则。
+这不意味着统一云商主程序需要常驻。Sui MCP 子进程的生命周期仅覆盖当前 MCP 会话；跨命令订单状态仍由统一云商 SQLite 持久化。
 
-建议工具（名称为提案）：
+## 8. 测试要求
 
-| Tool | 风险级别 | 说明 |
-|---|---|---|
-| `provider_list` | 只读 | 列出已启用供应商 |
-| `product_search` | 只读 | 按资源类型/区域/规格搜索 |
-| `quote_get` | 只读 | 获取报价及有效时间 |
-| `stock_check` | 只读 | 查询可用性 |
-| `order_prepare` | 前置操作 | 生成采购预览，不提交订单 |
-| `order_create` | 高风险写操作 | 经过预算和确认策略后提交 |
-| `order_status` | 只读 | 查询订单状态 |
-| `resource_list` | 只读 | 查询已交付资源 |
+- 使用模拟 STDIO MCP Server 验证握手、工具发现、调用和进程退出。
+- 使用 Sui MCP 测试实例验证真实 tools/list 和 Schema 兼容性。
+- 覆盖工具增删、Schema 漂移、未授权工具和恶意描述/返回内容。
+- 覆盖启动失败、超时、异常退出、超大响应和并发限制。
+- 覆盖有副作用工具执行后断线，验证不会盲目重放。
+- 测试不得调用真实付费供应商或创建真实订单。
+- 不把 Sui MCP 内部的 Master 凭证复制到统一云商测试配置。
 
-不要提供执行任意命令、任意 URL 或任意工作流的通用工具。MCP Server 不应暴露 Secret、原始认证配置、任意文件读取、任意 Shell 或不受限 SQL。
+## 9. 实施阶段
 
-### 4.1 采购确认
+1. 实现通用 MCP Client STDIO 传输与子进程生命周期管理。
+2. 增加 Sui MCP 专用连接配置和健康诊断。
+3. 实现工具发现、白名单、Schema 校验和工具能力清单。
+4. 根据真实 Sui Master OpenAPI/工具清单，选择确有业务价值的工具，建立显式映射。
+5. 通过模拟服务和测试 Master 完成契约测试。
+6. 只有在确认工具具备可靠幂等和订单核对语义后，才允许接入有副作用的采购操作。
 
-MCP Host 的“用户已同意”文本或 tool 参数不能单独作为采购授权凭证。采购确认必须由统一云商自己的可信策略/确认机制完成：
+## 10. 当前不在范围内
 
-1. 先调用 `order_prepare`，返回供应商、商品、数量、币种、价格、周期费用、已知附加费用和策略检查结果。
-2. 应用层生成短时、一次性、绑定订单内容摘要的确认票据，或要求明确的本地交互确认。
-3. `order_create` 重新验证票据、预算、商品白名单、价格变化和幂等引用。
-4. 价格、商品、数量等关键字段变化时，原确认失效。
-5. 无法证明调用未生效时进入 unknown；不得由 Host 自动重试下单。
-
-非交互式 MCP Host 下，默认拒绝真实采购，除非用户事先配置范围明确、金额封顶、供应商/商品受限且可审计的自动采购策略。
-
-### 4.2 会话与运行模型
-
-MCP Server 可以作为 CLI 子命令按需启动，例如 `buyer mcp serve --transport stdio`。stdio 模式下进程在 Host 会话期间运行是协议所需，不意味着统一云商主程序必须部署成常驻守护服务。进程退出后，订单状态仍由 SQLite 持久化。
-
-远程 HTTP Server 若未来实现，应单独评估身份认证、租户隔离、授权、网络暴露、部署与生命周期；不得默认对公网开放。
-
-## 5. 安全模型
-
-- **最小权限：** 每个 Server、tool 和操作类型单独授权；默认 deny。
-- **身份边界：** 区分 MCP Host、Server、最终用户和供应商凭据。
-- **Secret：** 通过 Secret Resolver 注入；不进入 tool 参数、结果、日志、模型上下文或 SQLite 执行记录。
-- **提示注入：** tool 描述、返回文本、资源内容和错误信息均视为不可信输入，不能改变系统策略或授权。
-- **网络安全：** 远程 endpoint 和工具可能触发的下游网络请求必须经过目标地址策略；阻止 localhost、私网、链路本地、云元数据地址等非授权目标，除非显式本地策略允许。
-- **stdio 安全：** 限制可执行文件路径、参数、环境变量、工作目录、运行时长和输出大小；不使用 Shell。
-- **审计：** 记录 Server ID、tool 名称、调用者、参数摘要（脱敏）、策略判定、确认票据 ID、耗时和结果类别。
-- **数据隔离：** 外部 Server 结果按来源标注，不可与可信供应商 API 响应混淆。
-- **拒绝服务防护：** 限制工具数量、Schema 大小、嵌套深度、响应字节数、并发和调用频率。
-
-## 6. 错误与副作用语义
-
-MCP 调用可能在 Server 已执行操作后发生传输中断。对有副作用工具：
-- 不能把客户端超时解释为操作失败。
-- 不能通用自动重试或自动重放。
-- 必须具备可查询的 operation ID/client_reference，或明确进入人工核查。
-- 本地保存调用意图、Server/tool 标识、幂等引用和结果状态。
-- 无法核实是否已生效时使用统一 unknown 状态。
-
-只读工具可在明确幂等且受限的条件下有限重试。
-
-## 7. 测试要求
-
-- stdio 与 Streamable HTTP 协议兼容性测试。
-- tools/list、Schema 校验、工具增删改和 Schema 漂移测试。
-- 超时、断线、超大响应、恶意描述/返回文本和提示注入测试。
-- 未授权 tool、写工具、危险工具和越权参数必须被拒绝。
-- 采购确认票据过期、重复使用、内容变化和并发提交测试。
-- 有副作用调用在 Server 已执行后断线，验证不会盲目重放。
-- 测试使用模拟 MCP Server，不调用真实供应商或创建付费订单。
-
-## 8. 分阶段实现建议
-
-1. 设计阶段：确认 MCP Client 与 Server 双向需求、传输方式、权限与确认模型。
-2. 第一版 Client：stdio + Streamable HTTP、工具发现、白名单、只读调用、严格 Schema/载荷/超时限制。
-3. 第一版 Server：stdio，只暴露查询工具和不提交订单的 order_prepare。
-4. 受控采购：设计并测试确认票据、预算、幂等、unknown 对账后，再开放 order_create。
-5. 远程 Server：身份认证、授权、审计和部署边界明确后再提供远程服务。
-
-## 9. 待评审问题
-
-- 是否确认第一阶段同时规划 MCP Client 与 MCP Server，还是先实现其中一侧？
-- 远程 MCP Client 是否允许用户自定义 endpoint，默认仅 HTTPS？
-- MCP Server 第一版是否仅 stdio？
-- 采购确认采用本地交互确认、一次性确认票据，还是两者并存？
-- 是否需要把 MCP tool 映射声明独立定义为版本化 YAML？
-
-在这些问题评审完成前，本文是设计提案，不代表仓库已有 MCP 实现。
+- 在统一云商中实现 MCP Server。
+- 将统一云商的商品、报价、订单和资源能力反向暴露给其他 MCP Host。
+- 在统一云商中重复实现 Sui Master OpenAPI 扫描、管理员登录、JWT 刷新和凭证管理。
+- 假设 Sui MCP 已支持远程 Streamable HTTP。
+- 自动将所有 Sui MCP Tools 转换为供应商 YAML 工作流。
