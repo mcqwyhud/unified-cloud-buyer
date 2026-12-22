@@ -8,6 +8,7 @@
 - [分类与能力体系](CAPABILITY_SYSTEM.md)：分类树、能力 Schema、版本兼容、供应商映射和比较规则。
 - [统一计费模型](PRICING_MODEL.md)：轻量计费模型、报价快照、可比性和复杂报价处理。
 - [系统架构](ARCHITECTURE.md)：统一 HTTP API、应用层和通用供应商 HTTP Runtime 的边界。
+- [统一 HTTP API 契约 v1](HTTP_API.md)：统一端点、JSON 结构、认证授权、错误、幂等与采购安全。
 
 ## 阶段 0：设计与规范
 
@@ -21,13 +22,16 @@
 - [x] 形成 Go 工程目录、包职责、依赖方向和测试布局提案。
 - [x] 明确协议无关业务工具层与未来 Sui MCP 适配边界。
 - [x] 形成轻量计费模型提案：三种基础模型，复杂价格由供应商报价工作流计算。
-- [ ] 定稿统一 HTTP API 的资源路径、请求/响应 JSON Schema、认证授权和错误格式。
+- [x] 形成统一 HTTP API v1 设计基线：资源路径、请求/响应结构、认证授权、错误格式、分页、幂等与订单 unknown。
 - [ ] 评审并定稿领域模型、分类目录和能力 Schema 版本策略。
 - [ ] 定稿 Money、Quantity、Quote 和多币种订单规则。
 - [ ] 定稿工作流 DSL、认证、分页、异步订单规范。
 - [ ] 定稿供应商与工具 JSON Schema。
 
 ## 阶段 1：配置与应用基础设施
+
+- [ ] 按 HTTP_API.md 冻结的契约实现统一 HTTP Server、认证中间件和 Handler。
+- [ ] 生成并校验 HTTP 请求/响应 JSON Schema 或等价 Go 契约测试。
 
 - [ ] 初始化 Go module 和 CLI 工程。
 - [ ] 实现供应商配置加载、版本识别和 Schema 校验。
@@ -56,7 +60,7 @@
 
 ## 阶段 4：统一 HTTP API 与持久化
 
-- [ ] 实现版本化 HTTP API Handler、请求/响应校验和统一错误格式。
+- [ ] 实现 HTTP_API.md 定义的版本化 Handler、请求/响应校验、认证授权和统一错误格式。
 - [ ] 确保 HTTP Handler 不包含采购规则，全部调用 Application Service。
 - [ ] 建立 SQLite schema 和迁移机制。
 - [ ] 实现 Resource、Entitlement 的基础模型和查询。
