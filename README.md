@@ -44,7 +44,12 @@
 
 ## 文档导航
 
+- [项目总体规划](docs/PROJECT_PLAN.md)
 - [系统架构](docs/ARCHITECTURE.md)
+- [设计决策记录](docs/DESIGN_DECISIONS.md)
+- [开发进度](docs/DEVELOPMENT.md)
+- [项目路线图](docs/ROADMAP.md)
+- [AI 开发协作规范](docs/AI_DEVELOPMENT.md)
 - [供应商定义格式](docs/PROVIDER_FORMAT.md)
 - [AI 供应商配置生成指南](docs/AI_PROVIDER_BUILDER.md)
 - [安全设计](docs/SECURITY.md)
