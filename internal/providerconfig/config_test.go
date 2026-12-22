@@ -84,3 +84,20 @@ func TestOptionalRequestMappingLoads(t *testing.T) {
 		t.Fatalf("optional request mapping not loaded: %+v",cfg.Operations["purchase"].OptionalRequestMapping)
 	}
 }
+
+func TestResponseCollectionNameRequiresCollectionAndLoads(t *testing.T) {
+	yaml := strings.Replace(validYAML,
+		"    path: /v1/products\n    auth_profile: main",
+		"    path: /v1/products\n    response_collection_path: data.items\n    response_collection_name: resources\n    response_item_mapping:\n      id: id\n    auth_profile: main", 1)
+	cfg, err := Load(strings.NewReader(yaml))
+	if err != nil { t.Fatal(err) }
+	if cfg.Operations["discover"].ResponseCollectionName != "resources" {
+		t.Fatalf("response collection name was not loaded: %+v", cfg.Operations["discover"])
+	}
+	bad := strings.Replace(validYAML,
+		"    path: /v1/products\n    auth_profile: main",
+		"    path: /v1/products\n    response_collection_name: resources\n    auth_profile: main", 1)
+	if _, err := Load(strings.NewReader(bad)); err == nil {
+		t.Fatal("expected collection name without collection path to be rejected")
+	}
+}
