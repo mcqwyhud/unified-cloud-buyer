@@ -1,65 +1,56 @@
 # 项目路线图
 
-实现状态以 DEVELOPMENT.md 为准。
+实现状态以 [DEVELOPMENT.md](DEVELOPMENT.md) 为准。
 
-## 阶段 0：产品与架构边界
+## 阶段 0：架构边界
 
-- [x] 多品类共用一个自动采购工具。
-- [x] 默认自动提交，不要求人工确认。
-- [x] 价格作为可选策略数据，不建设财务系统。
-- [x] CLI 按需执行，不提供对外 HTTP Server。
-- [x] 协议无关业务工具与未来 Sui MCP 适配边界。
-- [x] 所有 YAML 配置统一放在 config/，安装时随程序一起部署。
+- [x] 多品类统一采购入口。
+- [x] 按需 CLI，不提供对外 HTTP Server。
+- [x] YAML 全部统一放在 config/，安装时随程序部署。
+- [x] MCP 协议由外部适配器负责。
 
-## 阶段 1：自动采购核心
+## 阶段 1：购买与续费应用服务
 
-- [x] PurchaseRequest / Policy / Offer 初始类型。
-- [x] 通用候选约束过滤和选择策略。
-- [x] 统一 Provider 接口和 Purchase Application Service。
-- [x] 进程内幂等与 Fake Provider 测试。
-- [ ] Capability Schema 驱动的需求校验。
-- [ ] CLI / Tool Handler 接入应用服务。
+- [x] Purchase Request、Offer、Order 和统一 Provider 接口。
+- [x] 候选筛选、best_match / lowest_price。
+- [x] Purchase Application Service。
+- [x] Resource、RenewalRequest、Renewal 和续费应用服务。
+- [x] 购买与续费均使用持久化幂等仓储。
+- [x] 续费先读取资源并校验供应商、资源身份、状态和可续费标记。
+- [x] 写请求未知结果不自动重放。
 
-## 阶段 2：供应商配置与 HTTP Runtime
+## 阶段 2：配置驱动供应商接入
 
-- [x] Provider YAML 首版严格加载器。
-- [x] API 主机白名单、认证 profile、操作方法/路径校验。
-- [x] 统一 HTTP Runtime 基础层。
-- [x] 超时、响应体限制、响应头白名单和写请求 RESULT_UNKNOWN 保护。
-- [x] Fake HTTP Server 测试。
-- [x] config/ 统一配置根目录及安装打包。
-- [ ] products.yaml 和 Capability 字段映射。
-- [ ] 完整 Workflow DSL 解释器、分页和异步轮询。
-- [ ] Provider 实现调用统一 HTTP Runtime。
+- [x] Provider YAML 严格加载和目录扫描。
+- [x] 统一受限 HTTP Runtime。
+- [x] Bearer 环境变量认证、主机白名单、超时、响应体上限。
+- [x] 受限 request/response 字段映射。
+- [x] Provider HTTP Adapter 连接购买与续费 Service。
+- [x] products.yaml 加载及 Capability 引用/属性校验。
+- [ ] 完整 Workflow DSL（分支、有限分页、异步轮询）。
+- [ ] 真实供应商官方 API 对接和沙箱验证。
 
-## 阶段 3：持久化与安全恢复
+## 阶段 3：工具入口与运行
 
-- [x] SQLite 持久化幂等键和采购状态。
-- [x] 多进程原子占用与请求指纹冲突检查。
-- [x] submitting 状态持久化，避免进程崩溃后自动重复提交。
-- [ ] RESULT_UNKNOWN 订单核实和恢复工作流。
-- [ ] 供应商订单标识、选中 Offer 和完整尝试历史持久化。
-- [ ] 跨机器集中式数据库适配（仅在实际需要时）。
+- [x] 协议无关 Tool Handler：purchase、resource.renew。
+- [x] CLI：providers list/validate、capabilities list、purchase、renew、tool。
+- [x] CLI 默认打开持久化 SQLite。
+- [x] config 目录自动发现和安装携带。
+- [ ] purchase.get / resource.get / result_unknown 核实工具。
+- [ ] 订单和资源状态历史的完整持久化模型。
 
-## 阶段 4：资源生命周期与业务工具\n\n- [ ] 统一 resource.renew 契约与续费应用服务。\n- [ ] 续费幂等记录、状态持久化和 RESULT_UNKNOWN 对账。\n- [ ] 资源查询、到期时间归一化及供应商续费工作流。\n- [ ] 供应商托管自动续费开关（仅供应商支持时）。\n- [ ] 外部调度器触发续费；统一云商本身不增加常驻 worker。\n
+## 阶段 4：生产可靠性
 
-- [ ] 统一工具注册表、输入输出契约与错误语义。
-- [ ] CLI 与工具处理器共用 Application Service。
-- [ ] 订单和资源查询工具。
+- [x] SQLite 同机多进程原子幂等占用。
+- [x] 购买与续费写请求前持久化 submitting。
+- [ ] 供应商订单查询、result_unknown 对账和人工/外部核实恢复。
+- [ ] 跨机器集中式数据库适配（确有多机部署需求时）。
 
-## 阶段 5：真实供应商和 MCP 协作
+## 阶段 5：外部集成
 
-- [ ] 基于官方 API 文档接入首家真实供应商。
-- [ ] 使用供应商沙箱验证真实工作流。
-- [ ] 与 Sui MCP 仓库确认工具加载/调用契约。
-- [ ] 实现 Sui MCP 适配，不把 MCP SDK 引入本仓库。
-
-## 阶段 6：扩展品类
-
-- [ ] 通过 Capability Schema 增加计算、网络、存储、数据库和数字服务。
-- [ ] AI 辅助起草供应商 YAML，经过验证和审核后启用。
-- [ ] 仅按真实需求增加生命周期能力。
+- [ ] Sui MCP 适配，依据其真实工具加载/调用契约实现。
+- [ ] 外部调度器触发自动续费；统一云商本身不运行常驻定时服务。
 
 ## 排序原则
 
-先确保跨进程幂等和状态恢复，再让真实供应商写操作进入生产。新增品类优先增加 Capability Schema 和商品映射，不修改采购主流程。
+先打通一个有官方 API 文档和沙箱的真实供应商，再验证映射 DSL 是否覆盖真实差异。未接入真实供应商前，不宣称可直接自动购买任意供应商商品。
