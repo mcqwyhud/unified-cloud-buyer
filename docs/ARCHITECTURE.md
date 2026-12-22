@@ -19,19 +19,19 @@ CLI 退出后，供应商侧的订单处理可能仍在继续。后续再次执�
 ## 2. 逻辑分层
 
 ```text
-CLI 命令入口       MCP Server 入口       未来 HTTP API
-    |                    |                    |
-    +--------------------+--------------------+
-                         |
-                    应用服务层
+CLI 命令入口
+    |
+应用服务层
     |
 领域模型与业务策略
     |
-供应商适配端口
+供应商/外部能力端口
     |-----------------------------|
-YAML 工作流运行时             MCP Client
+YAML Provider Adapter        Sui MCP Client
     |                             |
-HTTP 客户端                 外部 MCP Servers
+HTTP API                 本地 Sui MCP STDIO 进程
+                                  |
+                             Sui Master API
     |
 SQLite、密钥解析、日志、时钟
 ```
@@ -39,10 +39,10 @@ SQLite、密钥解析、日志、时钟
 - **CLI 层：** 负责参数解析、结果展示和退出码，不应包含采购业务规则。
 - **应用层：** 提供商品搜索、报价、创建订单、查询订单、列出资源等用例。
 - **领域层：** 定义统一资源、金额、订单状态、采购策略和业务不变量。
-- **供应商适配层：** 通过 YAML 工作流或受控 MCP Client 连接外部供应商/工具。
-- **MCP Server 入口：** 将应用服务能力暴露给 MCP Host，不包含采购业务规则。
-- **供应商运行时：** 校验并执行声明式工作流。
-- **基础设施层：** 实现 HTTP 传输、SQLite 仓储、密钥解析、日志和时间服务。
+- **YAML Provider Adapter：** 通过受限 YAML 工作流直接连接普通供应商 HTTP API。
+- **Sui MCP Client：** 作为 MCP Client 连接组织已有的 `sui-mcp` MCP Server；负责启动 STDIO 子进程、工具发现、白名单、Schema 校验和调用，不负责 Master 认证。
+- **Sui MCP：** 独立项目，负责 Master 注册、OpenAPI 动态工具生成、Master 管理员认证及 MCP Server 协议服务。
+- **基础设施层：** 实现 HTTP 传输、MCP STDIO 传输、SQLite 仓储、密钥解析、日志和时间服务。
 
 应用层不能依赖 Cobra 或终端输出。这样未来增加 HTTP API 时，可以复用同一组应用服务。
 
@@ -137,16 +137,19 @@ SQLite 初期用于保存：
 
 错误信息应能帮助定位问题，但不能泄露密钥。可以保留供应商 ID、工作流 ID、步骤 ID、HTTP 状态码和安全的关联 ID。
 
-## 10. MCP 接入边界
+## 10. Sui MCP 接入边界
 
-MCP Client 与 MCP Server 是独立协议适配层，详细契约见 [MCP_INTEGRATION.md](MCP_INTEGRATION.md)。外部 tool 描述和返回值均是不可信数据；工具发现不等于授权。所有写操作仍须经过应用层权限、预算、人工确认、幂等和 unknown 对账。MCP Server 不得直接访问供应商 API 或暴露任意命令、URL、文件和 SQL。
+统一云商只作为 MCP Client 接入组织已有的 `sui-mcp` 项目，当前按其已支持的 STDIO 方式启动本地子进程。Master 注册、OpenAPI 动态工具生成、管理员认证、凭证保存和业务权限仍由 Sui MCP / Sui Master 负责。
+
+统一云商负责 MCP 会话、工具白名单、Schema 校验、显式能力映射，以及自身的预算、采购确认、幂等和 unknown 对账。详细契约见 [Sui MCP 接入设计](MCP_INTEGRATION.md)。第一阶段不在统一云商中实现 MCP Server。
 
 ## 11. 测试策略
 
 - 领域策略和统一模型的单元测试。
 - 合法与非法供应商配置的 Schema 测试。
-- 工作流跳转、循环、执行限制和错误处理测试。
+- 工作流跳转、执行限制和错误处理测试。
 - 基于本地模拟服务的 HTTP 契约测试。
+- MCP STDIO 子进程、工具发现、Schema 漂移和调用失败测试。
 - 响应字段映射的 Golden Test。
 - 不调用真实采购接口的端到端测试。
 - 验证订单结果未知时不会盲目重复下单的专项测试。
