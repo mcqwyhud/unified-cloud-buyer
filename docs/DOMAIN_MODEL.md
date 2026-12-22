@@ -1,6 +1,6 @@
 # 通用领域模型设计
 
-> 状态：领域模型设计提案，尚未实现。本文是后续 Go 类型、JSON Schema、供应商映射和 SQLite 设计的基线。任何示例均为概念示例，不代表已发布 Schema。
+> 状态：领域模型整体仍为设计提案；Money、Quantity、PricingModel 和基础 Quote 已有 Go 初始实现及单元测试。其余对象和持久化契约尚未实现。本文是后续 Go 类型、JSON Schema、供应商映射和 SQLite 设计的基线。
 
 ## 1. 设计目标与范围
 
@@ -182,11 +182,11 @@ Offer 是可购买项；Inventory/Availability 表示可用性观测；Quote 表
 金额禁止使用 float32/float64。跨边界金额建议使用十进制字符串 + ISO 4217 币种，例如：
 `{"amount":"12.3400","currency":"USD"}`。
 
-金额运算使用明确精度和舍入规则；不能简单假设所有币种均为两位小数。存储层可采用十进制定点表示或整数最小货币单位，但必须保留币种精度规则，禁止隐式浮点转换。
+当前 Go 初始实现校验并规范化十进制字符串，不执行金额加减或舍入，也不内置币种注册表；币种只校验三位大写字母格式。后续金额运算必须明确精度和舍入规则，不能假设所有币种均为两位小数。存储层需保留十进制精度，禁止隐式浮点转换。
 
 ### 6.2 Quantity
 
-数量是数值与单位的组合，例如 1 instance、100 GB、5000 requests、2 licenses。数量单位由受控单位目录或能力 Schema 定义，不允许在不同商品间无语义比较。
+数量是数值与单位的组合，例如 1 instance、100 GB、5000 requests、2 licenses。当前 Go 初始实现校验正数十进制字符串和非空单位；单位目录及跨商品换算由能力 Schema 定义，不允许在不同商品间无语义比较。
 
 ### 6.3 PricingModel
 
@@ -320,7 +320,7 @@ Schema 变更规则：
 第一版优先保证模型正确，不追求一次实现所有计价和资源能力：
 1. 通用 Provider、Product、ProviderOffer。
 2. Category、Capability 引用与 Schema 校验机制。
-3. Money、Quantity、基础 Quote（一次性和固定周期）。
+3. Money、Quantity、基础 Quote（一次性、固定周期、按量和自定义询价）。
 4. Order、OrderLine、Confirmation、Idempotency 和 unknown 状态。
 5. Fulfillment 的异步状态。
 6. Resource 的通用身份、状态、能力和属性。
@@ -331,7 +331,7 @@ Schema 变更规则：
 
 - 分类目录由项目维护还是允许组织自定义扩展。
 - Capability Schema 的发布/分发方式和版本兼容窗口。
-- Money 的 Go 实现和 SQLite 定点存储方案。
+- Money 的精确运算、币种注册表校验和 SQLite 定点存储方案。
 - 多币种订单是否允许同单，及汇率快照策略。
 - 第一版明确支持的 PricingModel 子集。
 - Resource、Entitlement 和 UsageRecord 的持久化优先级。
