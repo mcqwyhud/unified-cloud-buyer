@@ -40,6 +40,9 @@ operations:
       product_id: offer.product_id
       quantity: request.quantity
       requirements: request.requirements
+    optional_request_mapping:
+      metadata: request.parameters.metadata
+      callback_url: request.parameters.callback_url
     response_mapping:
       id: order_id
       provider_order_id: order_id

@@ -161,7 +161,7 @@ func (c Config) Validate() error {
 		if op.XMLRoot!="" && op.RequestFormat!="xml" { return fmt.Errorf("operation %s: xml_root requires request_format xml",name) }
 		if op.QueryParameter!="" && (op.Effect!="read" || strings.TrimSpace(op.QueryParameter)!=op.QueryParameter) { return fmt.Errorf("operation %s: query_parameter is allowed only for read operations",name) }
 		if op.QueryParameter!="" && len(op.QueryMapping)>0 { return fmt.Errorf("operation %s: use query_parameter or query_mapping, not both",name) }
-		if len(op.QueryMapping)>0 && len(op.RequestMapping)>0 { return fmt.Errorf("operation %s: use query_mapping or request_mapping, not both",name) }
+		if len(op.QueryMapping)>0 && (len(op.RequestMapping)>0 || len(op.OptionalRequestMapping)>0) { return fmt.Errorf("operation %s: use query_mapping or request body mappings, not both",name) }
 		if op.ResponseCollectionPath!="" && len(op.ResponseMapping)>0 { return fmt.Errorf("operation %s: use response_mapping or response_collection_path, not both",name) }
 		if op.ResponseCollectionPath!="" && op.Effect!="read" { return fmt.Errorf("operation %s: response collections are only allowed for read operations",name) }
 		for target,source:=range op.QueryMapping { if !validFieldPath(target) || !validFieldPath(source) || op.Effect!="read" { return fmt.Errorf("operation %s: invalid query_mapping",name) } }

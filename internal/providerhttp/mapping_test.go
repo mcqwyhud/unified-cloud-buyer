@@ -30,3 +30,28 @@ func TestQueryParameterMapping(t *testing.T) {
 	if err!=nil { t.Fatal(err) }
 	if values["region"]!="us" || values["count"]!="2" { t.Fatalf("unexpected query mapping: %#v",values) }
 }
+
+func TestOptionalRequestMappingOmitsMissingAndPreservesTypes(t *testing.T) {
+	op:=providerconfig.Operation{
+		RequestMapping:map[string]string{"region":"request.requirements.region","plan":"offer.product_id"},
+		OptionalRequestMapping:map[string]string{
+			"enable_ipv6":"request.parameters.enable_ipv6",
+			"ssh_key_ids":"request.parameters.ssh_key_ids",
+			"snapshot_id":"request.parameters.snapshot_id",
+		},
+	}
+	source:=map[string]any{
+		"request":map[string]any{
+			"requirements":map[string]any{"region":"nrt"},
+			"parameters":map[string]any{"enable_ipv6":false,"ssh_key_ids":[]any{"key-1"}},
+		},
+		"offer":map[string]any{"product_id":"vc2-1c-1gb"},
+	}
+	payload,err:=requestPayload(op,source)
+	if err!=nil { t.Fatal(err) }
+	object:=payload.(map[string]any)
+	if object["region"]!="nrt" || object["plan"]!="vc2-1c-1gb" { t.Fatalf("required fields missing: %#v",object) }
+	if value,ok:=object["enable_ipv6"].(bool); !ok || value { t.Fatalf("boolean type/value not preserved: %#v",object["enable_ipv6"]) }
+	if value,ok:=object["ssh_key_ids"].([]any); !ok || len(value)!=1 || value[0]!="key-1" { t.Fatalf("array type/value not preserved: %#v",object["ssh_key_ids"]) }
+	if _,ok:=object["snapshot_id"]; ok { t.Fatalf("missing optional field should be omitted: %#v",object) }
+}

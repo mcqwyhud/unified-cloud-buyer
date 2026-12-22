@@ -23,7 +23,7 @@
 - HTTPS API、显式主机白名单、超时、响应体大小限制。
 - JSON / Form / XML 基础请求编码；JSON / XML 响应解码。
 - Bearer、Basic、API Key（Header / Query / Form）环境变量认证。
-- Path 参数、Query、Header、JSON/Form Body 的受限字段映射。
+- Path 参数、Query、Header、JSON/Form Body 的受限字段映射；请求体支持必填 `request_mapping` 与缺失即省略的 `optional_request_mapping`，并保留 JSON 原生类型。
 - 响应字段映射、默认值、列表 collection/item 映射。
 - read、write、destructive 操作语义和成功/确定拒绝状态码分类。
 - purchase、resource_get、renew、release 等统一生命周期操作（具体供应商需声明对应 YAML operation）。
@@ -53,7 +53,7 @@ config/
 
 - 使用当前配置加载器接受的字段，严格校验未知字段。
 - API base URL 和 allowed_hosts 只包含必要官方主机。
-- requirements 放商品筛选属性；parameters 放下单专属参数。
+- requirements 放商品筛选属性；parameters 放下单专属参数。供应商下单参数中，必填项使用 `request_mapping`，非必填项使用 `optional_request_mapping`；不要为可选参数设置虚假的默认空值。
 - 不把缺失字段默认成 available、成功、零价格或可续费。
 - 资源删除必须配置为 destructive effect；不能把 stop 映射成 release。
 - 只把官方文档明确属于确定拒绝的 4xx 放入 definitive_failure_status。

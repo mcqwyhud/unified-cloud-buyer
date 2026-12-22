@@ -21,6 +21,7 @@ export VULTR_API_KEY="your-vultr-api-key"
   "requirements": {"region": "lax", "vcpu": 1, "memory_mib": 2048},
   "parameters": {
     "os_id": 1743,
+    "snapshot_id": "optional-snapshot-id",
     "enable_ipv6": false,
     "ssh_key_ids": [],
     "user_data": "",
@@ -32,7 +33,7 @@ export VULTR_API_KEY="your-vultr-api-key"
 }
 ```
 
-`user_data` 由调用方自行 Base64 编码。套餐发现和创建尚未经过真实账户端到端验证。
+`user_data` 由调用方自行 Base64 编码。`os_id`、`snapshot_id`、`enable_ipv6`、`ssh_key_ids`、`user_data`、`label`、`tag` 均为可选参数；未提供时不会发送对应字段。`os_id` 与 `snapshot_id` 等镜像来源参数应按 Vultr API 规则择一使用。套餐发现和创建尚未经过真实账户端到端验证。
 
 ## 释放请求
 

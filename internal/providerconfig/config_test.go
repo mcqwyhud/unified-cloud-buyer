@@ -69,3 +69,14 @@ func TestRepositoryExampleProviderDirectoryLoads(t *testing.T) {
 	if err!=nil { t.Fatal(err) }
 	if len(configs)!=2 || configs[0].Provider.ID!="example" || configs[1].Provider.ID!="vultr" { t.Fatalf("unexpected provider configs: %+v",configs) }
 }
+
+func TestOptionalRequestMappingLoads(t *testing.T) {
+	yaml:=strings.Replace(validYAML,
+		"    auth_profile: main\n    success_status:",
+		"    auth_profile: main\n    optional_request_mapping:\n      note: request.parameters.note\n    success_status:",1)
+	cfg,err:=Load(strings.NewReader(yaml))
+	if err!=nil { t.Fatal(err) }
+	if cfg.Operations["purchase"].OptionalRequestMapping["note"]!="request.parameters.note" {
+		t.Fatalf("optional request mapping not loaded: %+v",cfg.Operations["purchase"].OptionalRequestMapping)
+	}
+}

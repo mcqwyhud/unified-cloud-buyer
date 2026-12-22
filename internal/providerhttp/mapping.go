@@ -12,13 +12,17 @@ import (
 )
 
 func requestPayload(operation providerconfig.Operation, source any)(any,error) {
-	if len(operation.RequestMapping)==0 { return source,nil }
+	if len(operation.RequestMapping)==0 && len(operation.OptionalRequestMapping)==0 { return source,nil }
 	var decoded any
 	encoded,err:=json.Marshal(source); if err!=nil{return nil,err}
 	if err=json.Unmarshal(encoded,&decoded); err!=nil{return nil,err}
 	result:=map[string]any{}
 	for target,path:=range operation.RequestMapping {
 		value,ok:=getPath(decoded,path); if !ok { return nil,fmt.Errorf("request mapping source %q is missing",path) }
+		if err:=setPath(result,target,value); err!=nil{return nil,err}
+	}
+	for target,path:=range operation.OptionalRequestMapping {
+		value,ok:=getPath(decoded,path); if !ok { continue }
 		if err:=setPath(result,target,value); err!=nil{return nil,err}
 	}
 	return result,nil

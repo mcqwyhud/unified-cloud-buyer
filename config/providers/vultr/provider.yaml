@@ -42,7 +42,9 @@ operations:
     request_mapping:
       region: request.requirements.region
       plan: offer.product_id
+    optional_request_mapping:
       os_id: request.parameters.os_id
+      snapshot_id: request.parameters.snapshot_id
       enable_ipv6: request.parameters.enable_ipv6
       ssh_key_ids: request.parameters.ssh_key_ids
       user_data: request.parameters.user_data
@@ -72,6 +74,12 @@ operations:
       attributes.vcpu_count: instance.vcpu_count
       attributes.region: instance.region
       attributes.plan: instance.plan
+      attributes.main_ip: instance.main_ip
+      attributes.v6_main_ip: instance.v6_main_ip
+      attributes.os_id: instance.os_id
+      attributes.label: instance.label
+      attributes.tag: instance.tag
+      attributes.date_created: instance.date_created
     response_defaults:
       provider_id: vultr
       category: compute.virtual-machine

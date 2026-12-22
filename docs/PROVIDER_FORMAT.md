@@ -57,7 +57,8 @@ operations:
 | request_format | json（默认）、form、xml |
 | response_format | json（默认）、xml |
 | xml_root | XML 请求根元素 |
-| request_mapping | 请求体目标字段到输入点路径的映射 |
+| request_mapping | 必填请求体字段映射；源路径缺失时报错 |
+| optional_request_mapping | 可选请求体字段映射；源路径缺失时跳过该字段 |
 | response_mapping | 统一输出字段到供应商响应字段的映射 |
 | response_defaults | 响应缺失字段时补充的静态默认值 |
 | response_collection_path | 从列表响应提取集合的点路径 |
@@ -68,7 +69,7 @@ operations:
 | auth_profile | 引用认证配置 |
 | timeout / max_response_bytes | 操作级超时和响应体上限 |
 
-字段映射只支持安全点路径，不支持 CEL、数组遍历、条件表达式、脚本或任意 URL。Form 不支持对象数组；XML 是基础对象编解码，不是任意 XML 模板系统。
+字段映射只支持安全点路径，不支持 CEL、数组遍历、条件表达式、脚本或任意 URL。请求体映射保留 JSON 原生类型（字符串、数字、布尔、数组、对象和 null）；可选字段应放入 `optional_request_mapping`，缺失时直接省略，不会自动填入空字符串或 null。必填与可选映射不能使用相同目标字段。Form 不支持对象数组；XML 是基础对象编解码，不是任意 XML 模板系统。
 
 ## 统一操作名称
 
