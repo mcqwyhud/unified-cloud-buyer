@@ -51,6 +51,7 @@ provider:
   id: demo-cloud
   name: Demo Cloud
   categories: [compute.virtual-machine]
+  max_quantity: 1
 api:
   base_url: https://api.example.test
   allowed_hosts:
@@ -79,6 +80,8 @@ operations:
 
 - `schema_version` 当前必须为字符串 `"1"`。
 - `provider.id` 使用小写 slug。
+- `provider.categories` 可选，用于声明该 Provider 接受的统一 category；未声明时不按类别预过滤。
+- `provider.max_quantity` 可选，用于限制单次采购数量；未声明或为 0 时不在 Provider 层限制。
 - `api.base_url` 必须为绝对 HTTPS URL；仅 loopback 测试地址允许 HTTP。
 - `allowed_hosts` 必须显式包含 API 主机名；不允许 URL 中嵌入用户名/密码。
 - timeout 使用 Go duration 字符串，API 总超时最多 2 分钟。
