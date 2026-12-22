@@ -93,6 +93,7 @@ type Enrichment struct {
 	RPCVersion string `yaml:"rpc_version,omitempty"`
 	AuthProfile string `yaml:"auth_profile,omitempty"`
 	QueryMapping map[string]string `yaml:"query_mapping"`
+	QueryTemplates map[string]string `yaml:"query_templates,omitempty"`
 	ResponseCollectionPath string `yaml:"response_collection_path"`
 	ResponseItemMapping map[string]string `yaml:"response_item_mapping"`
 	TargetPath string `yaml:"target_path"`
@@ -236,6 +237,7 @@ func (c Config) Validate() error {
 			if !validFieldPath(enrichment.ResponseCollectionPath) || len(enrichment.ResponseItemMapping)==0 || !validFieldPath(enrichment.TargetPath) { return fmt.Errorf("%s: response collection, item mapping, and target_path are required",prefix) }
 			if _,ok:=enrichment.ResponseItemMapping["id"]; !ok { return fmt.Errorf("%s: response_item_mapping must map id",prefix) }
 			for key,path:=range enrichment.QueryMapping { if !validParameterName(key) || !validFieldPath(path) { return fmt.Errorf("%s: invalid query_mapping",prefix) } }
+			for key:=range enrichment.QueryTemplates { if !validParameterName(key) { return fmt.Errorf("%s: invalid query_templates key",prefix) }; if _,exists:=enrichment.QueryMapping[key]; exists { return fmt.Errorf("%s: query parameter %q is mapped twice",prefix,key) } }
 			for target,path:=range enrichment.ResponseItemMapping { if !validFieldPath(target) || !validFieldPath(path) { return fmt.Errorf("%s: invalid response_item_mapping",prefix) } }
 		}
 		if op.SuccessResponse!=nil && (!validFieldPath(op.SuccessResponse.Path) || strings.TrimSpace(op.SuccessResponse.Equals)=="") { return fmt.Errorf("operation %s: success_response requires a valid path and non-empty equals",name) }
