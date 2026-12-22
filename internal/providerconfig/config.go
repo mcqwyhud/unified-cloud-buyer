@@ -64,6 +64,8 @@ type Auth struct {
 	APIKey string `yaml:"-" json:"-"`
 	Username string `yaml:"-" json:"-"`
 	Password string `yaml:"-" json:"-"`
+	AccessKeyID string `yaml:"-" json:"-"`
+	AccessKeySecret string `yaml:"-" json:"-"`
 }
 
 type Credential struct {
@@ -71,6 +73,8 @@ type Credential struct {
 	APIKey string `yaml:"api_key,omitempty"`
 	Username string `yaml:"username,omitempty"`
 	Password string `yaml:"password,omitempty"`
+	AccessKeyID string `yaml:"access_key_id,omitempty"`
+	AccessKeySecret string `yaml:"access_key_secret,omitempty"`
 }
 
 type CredentialsFile struct {
@@ -86,6 +90,8 @@ type Operation struct {
 	HeaderMapping map[string]string `yaml:"header_mapping,omitempty"`
 	Timeout Duration `yaml:"timeout,omitempty"`
 	AuthProfile string `yaml:"auth_profile,omitempty"`
+	RPCAction string `yaml:"rpc_action,omitempty"`
+	RPCVersion string `yaml:"rpc_version,omitempty"`
 	SuccessStatus []int `yaml:"success_status,omitempty"`
 	DefinitiveFailureStatus []int `yaml:"definitive_failure_status,omitempty"`
 	MaxResponseBytes int64 `yaml:"max_response_bytes,omitempty"`
@@ -150,6 +156,7 @@ func (c Config) Validate() error {
 			if auth.KeyLocation=="header" && !validHeaderName(auth.KeyName) { return fmt.Errorf("auth profile %q: invalid API key header name",name) }
 			if auth.KeyLocation!="header" && !validParameterName(auth.KeyName) { return fmt.Errorf("auth profile %q: invalid API key parameter name",name) }
 		case "basic":
+		case "alibaba_rpc":
 		default:
 			return fmt.Errorf("auth profile %q: unsupported auth type %q",name,auth.Type)
 		}
@@ -192,6 +199,10 @@ func (c Config) Validate() error {
 		if op.ResponseCollectionPath=="" && len(op.ResponseItemMapping)>0 { return fmt.Errorf("operation %s: response_item_mapping requires response_collection_path",name) }
 		if op.AuthProfile!="" {
 			auth:=c.AuthProfiles[op.AuthProfile]
+			if auth.Type=="alibaba_rpc" {
+				if op.RPCAction=="" || op.RPCVersion=="" { return fmt.Errorf("operation %s: alibaba_rpc requires rpc_action and rpc_version",name) }
+				if op.RequestFormat!="" && op.RequestFormat!="form" { return fmt.Errorf("operation %s: alibaba_rpc only supports form requests",name) }
+			} else if op.RPCAction!="" || op.RPCVersion!="" { return fmt.Errorf("operation %s: rpc_action and rpc_version require alibaba_rpc auth",name) }
 			if auth.Type=="api_key" && auth.KeyLocation=="form" && (op.RequestFormat!="form" || op.Effect=="read") { return fmt.Errorf("operation %s: form API key requires a non-read operation with request_format form",name) }
 			if auth.Type=="api_key" && auth.KeyLocation=="header" { for header:=range op.HeaderMapping { if strings.EqualFold(header,auth.KeyName) { return fmt.Errorf("operation %s: API key header conflicts with header_mapping",name) } } }
 			if auth.Type=="api_key" && auth.KeyLocation=="query" { if _,exists:=op.QueryMapping[auth.KeyName]; exists { return fmt.Errorf("operation %s: API key query parameter conflicts with query_mapping",name) } }
