@@ -249,12 +249,21 @@ request:
 - 未知供应商状态不映射为成功。
 - 重新执行命令不会重复创建订单。
 
-## 7. 尚待评审的问题
+## 7. 建议的第一版范围
 
-1. 是否将 OAuth2 Client Credentials 纳入第一版，还是先实现 Bearer/API Key/Basic，待真实供应商需求出现再增加 OAuth2。
-2. Secret Resolver 第一版是否只支持环境变量引用。
-3. 是否要求每个 HTTP 请求显式声明 `operation: read|write|destructive`，由它约束分页、重放和审计。
-4. 对 page_number/offset 的结束判定，是否只允许显式 `has_more_expr`，不提供基于页大小的推断。
-5. 分页达到上限时，调用方是否默认拒绝把 truncated 数据用于采购决策。
+为控制首版复杂度，建议采用以下基线：
+
+- 认证先实现 Bearer、API Key Header 和 Basic；OAuth2 Client Credentials 保留为第二阶段能力，除非首个真实供应商明确需要。
+- Secret Resolver 首版只支持环境变量引用，但接口设计为可替换实现。
+- 每个 HTTP 请求必须声明 `operation: read|write|destructive`，分页和认证失败重放只允许 read。
+- page_number 和 offset 必须有明确的 `has_more_expr`；cursor 以空游标终止。首版不根据页大小猜测是否结束。
+- 分页达到上限时标记 truncated；默认禁止将 truncated 商品/报价结果用于采购决策，除非调用方显式支持并展示不完整状态。
+- 对 write/destructive 请求，传输结果不确定时必须走独立 `on_unknown` 分支，最终保存为 unknown；不允许通用重放。
+
+## 8. 尚待评审的问题
+
+1. 是否接受上述第一版范围作为正式基线。
+2. 首个真实供应商是否确实需要 OAuth2 Client Credentials。
+3. 是否存在无法使用 HTTP Header 认证、必须 query 参数认证的目标供应商（如有需单独安全评估）。
 
 在这些问题评审通过前，相关能力保持提案状态。
