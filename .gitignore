@@ -9,6 +9,8 @@
 secrets/
 config.local.yaml
 config.local.yml
+config/credentials.yaml
+config/credentials.yml
 
 # Local state and databases
 *.db
