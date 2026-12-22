@@ -74,4 +74,10 @@ func TestHandlerCallsProviderWorkflow(t *testing.T) {
 	if len(decoded["resources"]) != 1 || decoded["resources"][0]["id"] != "i-1" {
 		t.Fatalf("unexpected workflow result: %s", raw)
 	}
+}\n
+func TestHandlerRejectsCapabilityWithoutRegistry(t *testing.T) {
+	service,err:=purchase.NewService(fakeProvider{}); if err!=nil { t.Fatal(err) }
+	handler,_:=New(service)
+	input:=json.RawMessage(`{"category":"compute.virtual-machine","capability_id":"compute.virtualization","capability_version":"1.0.0","requirements":{"vcpu":2},"quantity":1,"idempotency_key":"missing-schema"}`)
+	if _,err:=handler.Call(context.Background(),"purchase",input); err==nil { t.Fatal("expected missing capability registry error") }
 }
