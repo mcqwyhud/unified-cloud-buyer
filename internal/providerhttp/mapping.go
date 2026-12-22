@@ -138,8 +138,14 @@ func mapFields(source any,mapping map[string]string)(map[string]any,error) {
 func getPath(source any,path string)(any,bool) {
 	current:=source
 	for _,part:=range strings.Split(path,".") {
-		object,ok:=current.(map[string]any); if !ok{return nil,false}
-		current,ok=object[part]; if !ok{return nil,false}
+		switch typed := current.(type) {
+		case map[string]any:
+			value,ok:=typed[part]; if !ok{return nil,false}; current=value
+		case []any:
+			index,err:=strconv.Atoi(part); if err!=nil || index<0 || index>=len(typed){return nil,false}; current=typed[index]
+		default:
+			return nil,false
+		}
 	}
 	return current,true
 }
