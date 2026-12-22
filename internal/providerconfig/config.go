@@ -57,12 +57,25 @@ type API struct {
 
 type Auth struct {
 	Type string `yaml:"type"`
-	TokenEnv string `yaml:"token_env,omitempty"`
-	KeyEnv string `yaml:"key_env,omitempty"`
+	CredentialRef string `yaml:"credential_ref"`
 	KeyLocation string `yaml:"key_location,omitempty"`
 	KeyName string `yaml:"key_name,omitempty"`
-	UsernameEnv string `yaml:"username_env,omitempty"`
-	PasswordEnv string `yaml:"password_env,omitempty"`
+	Token string `yaml:"-" json:"-"`
+	APIKey string `yaml:"-" json:"-"`
+	Username string `yaml:"-" json:"-"`
+	Password string `yaml:"-" json:"-"`
+}
+
+type Credential struct {
+	Token string `yaml:"token,omitempty"`
+	APIKey string `yaml:"api_key,omitempty"`
+	Username string `yaml:"username,omitempty"`
+	Password string `yaml:"password,omitempty"`
+}
+
+type CredentialsFile struct {
+	SchemaVersion string `yaml:"schema_version"`
+	Providers map[string]map[string]Credential `yaml:"providers"`
 }
 
 type Operation struct {
@@ -128,16 +141,15 @@ func (c Config) Validate() error {
 	if _,ok:=allowed[strings.ToLower(base.Hostname())]; !ok { return errors.New("api.base_url host must appear in api.allowed_hosts") }
 	for name,auth:=range c.AuthProfiles {
 		if !idPattern.MatchString(name) { return fmt.Errorf("invalid auth profile name %q",name) }
+		if strings.TrimSpace(auth.CredentialRef)=="" { return fmt.Errorf("auth profile %q: credential_ref is required",name) }
 		switch auth.Type {
-		case "bearer_env":
-			if strings.TrimSpace(auth.TokenEnv)=="" { return fmt.Errorf("auth profile %q: token_env is required",name) }
-		case "api_key_env":
-			if strings.TrimSpace(auth.KeyEnv)=="" || strings.TrimSpace(auth.KeyName)=="" { return fmt.Errorf("auth profile %q: key_env and key_name are required",name) }
+		case "bearer":
+		case "api_key":
+			if strings.TrimSpace(auth.KeyName)=="" { return fmt.Errorf("auth profile %q: key_name is required",name) }
 			if auth.KeyLocation!="header" && auth.KeyLocation!="query" && auth.KeyLocation!="form" { return fmt.Errorf("auth profile %q: key_location must be header, query, or form",name) }
 			if auth.KeyLocation=="header" && !validHeaderName(auth.KeyName) { return fmt.Errorf("auth profile %q: invalid API key header name",name) }
 			if auth.KeyLocation!="header" && !validParameterName(auth.KeyName) { return fmt.Errorf("auth profile %q: invalid API key parameter name",name) }
-		case "basic_env":
-			if strings.TrimSpace(auth.UsernameEnv)=="" || strings.TrimSpace(auth.PasswordEnv)=="" { return fmt.Errorf("auth profile %q: username_env and password_env are required",name) }
+		case "basic":
 		default:
 			return fmt.Errorf("auth profile %q: unsupported auth type %q",name,auth.Type)
 		}
@@ -180,9 +192,9 @@ func (c Config) Validate() error {
 		if op.ResponseCollectionPath=="" && len(op.ResponseItemMapping)>0 { return fmt.Errorf("operation %s: response_item_mapping requires response_collection_path",name) }
 		if op.AuthProfile!="" {
 			auth:=c.AuthProfiles[op.AuthProfile]
-			if auth.Type=="api_key_env" && auth.KeyLocation=="form" && (op.RequestFormat!="form" || op.Effect=="read") { return fmt.Errorf("operation %s: form API key requires a non-read operation with request_format form",name) }
-			if auth.Type=="api_key_env" && auth.KeyLocation=="header" { for header:=range op.HeaderMapping { if strings.EqualFold(header,auth.KeyName) { return fmt.Errorf("operation %s: API key header conflicts with header_mapping",name) } } }
-			if auth.Type=="api_key_env" && auth.KeyLocation=="query" { if _,exists:=op.QueryMapping[auth.KeyName]; exists { return fmt.Errorf("operation %s: API key query parameter conflicts with query_mapping",name) } }
+			if auth.Type=="api_key" && auth.KeyLocation=="form" && (op.RequestFormat!="form" || op.Effect=="read") { return fmt.Errorf("operation %s: form API key requires a non-read operation with request_format form",name) }
+			if auth.Type=="api_key" && auth.KeyLocation=="header" { for header:=range op.HeaderMapping { if strings.EqualFold(header,auth.KeyName) { return fmt.Errorf("operation %s: API key header conflicts with header_mapping",name) } } }
+			if auth.Type=="api_key" && auth.KeyLocation=="query" { if _,exists:=op.QueryMapping[auth.KeyName]; exists { return fmt.Errorf("operation %s: API key query parameter conflicts with query_mapping",name) } }
 		}
 		seen:=map[int]struct{}{}
 		for _,status:=range op.SuccessStatus { if status<200 || status>299 { return fmt.Errorf("operation %s: invalid success status",name) }; seen[status]=struct{}{} }
