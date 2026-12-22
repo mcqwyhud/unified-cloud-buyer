@@ -27,7 +27,7 @@
 - 成功状态码、错误状态码和响应 JSON 路径
 - 资源 ID 的类型及其创建、查询、续费、释放生命周期
 - 异步创建/删除语义、状态查询方式、幂等性和前置条件
-- 分页、区域、商品目录等影响 discover 的规则
+- 分页、区域、实时商品发现等影响 discover 的规则
 
 不要只看 API 的 happy path。特别核实释放是否要求先停止资源、是否会连带删除磁盘/快照，以及异步操作如何确认最终状态。
 
@@ -62,7 +62,7 @@
 ```text
 config/providers/<provider-id-or-localized-name>/
 ├── provider.yaml
-├── products.yaml                 # 确有静态商品数据时才创建
+
 └── workflows/
     ├── discover.yaml
     ├── purchase.yaml
