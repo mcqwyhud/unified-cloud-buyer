@@ -1,4 +1,4 @@
-# 统一云商（Unified Cloud Buyer）
+# 统一服务工具（Unified Service Tool）
 
 一个按需执行、可嵌入 Go SDK、配置驱动的通用云服务采购工具。VPS、住宅 IP、代理、存储等品类共用同一套采购与资源生命周期业务层。
 
@@ -25,12 +25,12 @@ import (
     "context"
     "encoding/json"
 
-    buyer "github.com/mcqwyhud/unified-cloud-buyer"
+    buyer "github.com/mcqwyhud/unified-service-tool"
 )
 
 client, err := buyer.New(buyer.Options{
     ConfigDir: "./config",
-    DatabasePath: "./buyer-state.db",
+    DatabasePath: "./ust-state.db",
 })
 if err != nil { /* handle error */ }
 defer client.Close()
@@ -52,29 +52,29 @@ SDK 也提供 GetResource、Renew、Release、状态查询和通用 Call。SQLit
 Linux / macOS：
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/mcqwyhud/unified-cloud-buyer/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/mcqwyhud/unified-service-tool/main/install.sh | sh
 ```
 
 Windows PowerShell：
 
 ```powershell
-irm https://raw.githubusercontent.com/mcqwyhud/unified-cloud-buyer/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/mcqwyhud/unified-service-tool/main/install.ps1 | iex
 ```
 
 ## CLI
 
 ```sh
-buyer version
-buyer providers list
-buyer providers validate
-buyer capabilities list
-buyer purchase request.json
-buyer renew renewal.json
-buyer tool resource.get resource.json
-buyer tool resource.release release.json
+ust version
+ust providers list
+ust providers validate
+ust capabilities list
+ust purchase request.json
+ust renew renewal.json
+ust tool resource.get resource.json
+ust tool resource.release release.json
 ```
 
-工具输入为 JSON 文件，也可通过标准输入 - 传入。环境变量：BUYER_CONFIG_DIR、BUYER_DB_PATH。
+工具输入为 JSON 文件，也可通过标准输入 - 传入。环境变量：UST_CONFIG_DIR、UST_DB_PATH。
 
 ## 配置目录
 
