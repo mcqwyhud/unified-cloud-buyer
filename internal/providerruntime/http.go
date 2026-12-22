@@ -46,7 +46,10 @@ func (r *Runtime) DoWithOptions(ctx context.Context, cfg providerconfig.Config, 
 	if op.Effect == "read" && payload != nil && op.QueryParameter == "" && op.Method != http.MethodPost { return Response{}, errors.New("read request bodies require the POST method") }
 	for key := range options.Path { if _, ok := op.PathParameters[key]; !ok { return Response{}, fmt.Errorf("undeclared provider path parameter %q", key) } }
 	for key := range options.Headers { if _, ok := op.HeaderMapping[key]; !ok { return Response{}, fmt.Errorf("undeclared provider header mapping %q", key) } }
-	for key := range options.Query { if _, ok := op.QueryMapping[key]; !ok { return Response{}, fmt.Errorf("undeclared provider query mapping %q", key) } }
+	allowedQuery := make(map[string]struct{}, len(op.QueryMapping)+len(op.AllowedQueryParameters))
+	for key := range op.QueryMapping { allowedQuery[key] = struct{}{} }
+	for _, key := range op.AllowedQueryParameters { allowedQuery[key] = struct{}{} }
+	for key := range options.Query { if _, ok := allowedQuery[key]; !ok { return Response{}, fmt.Errorf("undeclared provider query mapping %q", key) } }
 
 	base, _ := url.Parse(cfg.API.BaseURL)
 	pathValue := op.Path
