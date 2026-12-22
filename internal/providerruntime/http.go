@@ -90,7 +90,7 @@ func (r *Runtime) DoWithOptions(ctx context.Context, cfg providerconfig.Config, 
 	var body io.Reader
 	contentType := ""
 	if payload != nil || auth.Type == "api_key" && auth.KeyLocation == "form" {
-		if auth.Type == "api_key_env" && auth.KeyLocation == "form" {
+		if auth.Type == "api_key" && auth.KeyLocation == "form" {
 			var object map[string]any
 			if payload != nil {
 				encoded, err := json.Marshal(payload); if err != nil { return Response{}, err }
@@ -139,7 +139,7 @@ func (r *Runtime) DoWithOptions(ctx context.Context, cfg providerconfig.Config, 
 	}
 	resp, err := client.Do(req)
 	if err != nil {
-		if auth.Type == "api_key_env" && auth.KeyLocation == "query" {
+		if auth.Type == "api_key" && auth.KeyLocation == "query" {
 			if op.Effect != "read" { return Response{}, fmt.Errorf("%w: provider transport failed", ErrResultUnknown) }
 			return Response{}, errors.New("provider transport failed")
 		}
