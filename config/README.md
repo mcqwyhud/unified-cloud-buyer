@@ -27,7 +27,7 @@ config/
 - credentials.yaml 集中保存 API Token、API Key 或 Basic 用户名/密码。
 - 一个 API 操作对应一个 workflow YAML。
 - 一个 workflow 可通过 body_file 引用独立 JSON 请求体模板。
-- 文件存在即表示支持该操作；不支持的操作不创建文件。
+- 文件存在即表示支持该操作；不支持的操作不创建文件。\n- 不创建 products.yaml；商品、套餐和 SKU 由 discover API 实时返回。
 - 新供应商原则上只需要新增配置，不需要新增 Go 代码。
 - 模板占位符只支持安全路径引用，不执行脚本或表达式。
 
