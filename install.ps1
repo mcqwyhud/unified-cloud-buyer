@@ -1,6 +1,6 @@
 param(
     [string]$Version = "latest",
-    [string]$InstallDir = "$env:LOCALAPPDATA\Programs\UnifiedCloudBuyer"
+    [string]$InstallDir = "$env:LOCALAPPDATA\Programs\UnifiedServiceTool"
 )
 
 $ErrorActionPreference = "Stop"
@@ -11,8 +11,8 @@ switch ($architecture) {
     default { throw "Unsupported Windows architecture: $architecture" }
 }
 
-$asset = "unified-cloud-buyer_windows_$arch.zip"
-$repo = "mcqwyhud/unified-cloud-buyer"
+$asset = "unified-service-tool_windows_$arch.zip"
+$repo = "mcqwyhud/unified-service-tool"
 if ($Version -eq "latest") {
     $url = "https://github.com/$repo/releases/latest/download/$asset"
 } else {
@@ -26,16 +26,16 @@ try {
     Invoke-WebRequest -Uri $url -OutFile $archive
     Expand-Archive -Path $archive -DestinationPath $temp -Force
 
-    $binary = Join-Path $temp "buyer.exe"
+    $binary = Join-Path $temp "ust.exe"
     $sourceConfig = Join-Path $temp "config"
     if (!(Test-Path -LiteralPath $binary -PathType Leaf) -or
         !(Test-Path -LiteralPath $sourceConfig -PathType Container)) {
-        throw "Downloaded package is missing buyer.exe or config/."
+        throw "Downloaded package is missing ust.exe or config/."
     }
 
     $destinationConfig = Join-Path $InstallDir "config"
     New-Item -ItemType Directory -Path $destinationConfig -Force | Out-Null
-    Copy-Item -LiteralPath $binary -Destination (Join-Path $InstallDir "buyer.exe") -Force
+    Copy-Item -LiteralPath $binary -Destination (Join-Path $InstallDir "ust.exe") -Force
 
     # Copy only missing files. Existing provider settings and credentials are
     # user data and must survive upgrades unchanged.
@@ -49,7 +49,7 @@ try {
         }
     }
 
-    [Environment]::SetEnvironmentVariable("BUYER_CONFIG_DIR", $destinationConfig, "User")
+    [Environment]::SetEnvironmentVariable("UST_CONFIG_DIR", $destinationConfig, "User")
     $userPath = [Environment]::GetEnvironmentVariable("Path", "User")
     $pathEntries = @($userPath -split ";" | Where-Object { $_ })
     if ($pathEntries -notcontains $InstallDir) {
@@ -59,7 +59,7 @@ try {
 
     Write-Host "Installed buyer to $InstallDir"
     Write-Host "Configuration directory: $destinationConfig"
-    Write-Host "Open a new terminal to use: buyer version"
+    Write-Host "Open a new terminal to use: ust version"
 }
 finally {
     Remove-Item $temp -Recurse -Force -ErrorAction SilentlyContinue
