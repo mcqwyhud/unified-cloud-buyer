@@ -33,8 +33,6 @@ func TestSQLiteStoreRejectsDifferentRequestForSameKey(t *testing.T) {
 func TestSQLiteStoreSubmittingCannotBeClaimedAgain(t *testing.T) {
 	store,err:=OpenSQLiteStore(filepath.Join(t.TempDir(),"purchases.db")); if err!=nil { t.Fatal(err) }; defer store.Close()
 	record,claimed,err:=store.Claim(context.Background(),"key","hash"); if err!=nil||!claimed { t.Fatalf("claim: %v",err) }
-	_,err=store.db.Exec(`UPDATE purchases SET updated_at=? WHERE idempotency_key=?`,time.Now().Add(-reservationLease-time.Second).UTC().Format(time.RFC3339Nano),"key")
-	if err!=nil { t.Fatal(err) }
 	if err:=store.MarkSubmitting(context.Background(),record.Key,record.OwnerToken); err!=nil { t.Fatal(err) }
 	again,claimed,err:=store.Claim(context.Background(),"key","hash"); if err!=nil { t.Fatal(err) }
 	if claimed||again.Status!="submitting" { t.Fatalf("unexpected second claim: claimed=%v status=%s",claimed,again.Status) }
@@ -43,6 +41,8 @@ func TestSQLiteStoreSubmittingCannotBeClaimedAgain(t *testing.T) {
 func TestSQLiteStoreCanTakeOverReservedClaim(t *testing.T) {
 	store,err:=OpenSQLiteStore(filepath.Join(t.TempDir(),"purchases.db")); if err!=nil { t.Fatal(err) }; defer store.Close()
 	first,claimed,err:=store.Claim(context.Background(),"key","hash"); if err!=nil||!claimed { t.Fatalf("first claim: %v",err) }
+	_,err=store.db.Exec(`UPDATE purchases SET updated_at=? WHERE idempotency_key=?`,time.Now().Add(-reservationLease-time.Second).UTC().Format(time.RFC3339Nano),"key")
+	if err!=nil { t.Fatal(err) }
 	second,claimed,err:=store.Claim(context.Background(),"key","hash"); if err!=nil||!claimed { t.Fatalf("takeover: claimed=%v err=%v",claimed,err) }
 	if first.OwnerToken==second.OwnerToken { t.Fatal("reservation owner token was not replaced") }
 	if err:=store.MarkSubmitting(context.Background(),"key",first.OwnerToken); !errors.Is(err,ErrPurchaseInProgress) { t.Fatalf("stale owner should not submit: %v",err) }
