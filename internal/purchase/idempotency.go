@@ -14,6 +14,7 @@ import (
 var (
 	ErrPurchaseInProgress = errors.New("purchase with this idempotency key is already in progress")
 	ErrPurchaseOutcomeUnknown = errors.New("purchase outcome is unknown and must be reconciled")
+	ErrIdempotencyNotFound = errors.New("idempotency record not found")
 )
 
 const reservationLease = 2 * time.Minute
@@ -31,6 +32,7 @@ type IdempotencyRecord struct {
 
 type IdempotencyStore interface {
 	Claim(ctx context.Context, key, requestHash string) (IdempotencyRecord, bool, error)
+	Get(ctx context.Context, key string) (IdempotencyRecord, error)
 	MarkSubmitting(ctx context.Context, key, ownerToken string) error
 	Complete(ctx context.Context, key, ownerToken, status string, result []byte, message string) error
 	Release(ctx context.Context, key, ownerToken string) error
@@ -76,6 +78,14 @@ func (s *memoryStore) Claim(ctx context.Context, key, hash string) (IdempotencyR
 	record := IdempotencyRecord{Key:key, RequestHash:hash, Status:"reserved", OwnerToken:token, UpdatedAt:time.Now().UTC()}
 	s.records[key] = record
 	return record, true, nil
+}
+
+func (s *memoryStore) Get(ctx context.Context,key string)(IdempotencyRecord,error) {
+	if err:=ctx.Err(); err!=nil{return IdempotencyRecord{},err}
+	s.mu.Lock(); defer s.mu.Unlock()
+	record,ok:=s.records[key]; if !ok{return IdempotencyRecord{},ErrIdempotencyNotFound}
+	record.ResultJSON=append([]byte(nil),record.ResultJSON...)
+	return record,nil
 }
 
 func (s *memoryStore) MarkSubmitting(ctx context.Context, key, token string) error {
