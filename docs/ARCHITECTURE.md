@@ -27,7 +27,10 @@ SDK、CLI 和协议无关 Tool Handler 复用同一业务服务。本项目不�
 ## 配置驱动供应商
 
 ```text
-config/\n├── credentials.yaml             # 本地凭证，Git 忽略\n├── credentials.example.yaml\n└── providers/<provider-id>/
+config/
+├── credentials.yaml             # 本地凭证，Git 忽略
+├── credentials.example.yaml
+└── providers/<provider-id>/
 ├── provider.yaml
 
 └── workflows/
