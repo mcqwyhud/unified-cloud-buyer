@@ -1,6 +1,6 @@
 # 供应商配置格式
 
-所有供应商 YAML 和请求体模板统一放在 `config/providers/<provider-id-or-localized-name>/`。目录名可使用中文展示名；`provider.id` 始终使用稳定的小写英文标识，凭证按该 ID 存放。一个供应商目录由基础信息、可选商品目录和若干操作工作流组成。
+所有供应商 YAML 和请求体模板统一放在 `config/providers/<provider-id-or-localized-name>/`。目录名可使用中文展示名；`provider.id` 始终使用稳定的小写英文标识，凭证按该 ID 存放。一个供应商目录由基础信息和若干操作工作流组成；商品与套餐由 discover 工作流实时获取，不维护静态商品目录。
 
 设计目标是**配置驱动接入**：供应商 API 的差异优先通过 YAML 映射和 JSON 请求体模板表达。新增供应商原则上不需要新增供应商专属 Go 代码。Runtime 只处理通用字段路径和 JSON 结构，不判断字段所代表的产品类型；类别字符串是调用方与配置之间的通用分类值。
 
@@ -9,7 +9,7 @@
 ```text
 config/providers/<provider-id>/
 ├── provider.yaml
-├── products.yaml                 # 可选
+
 └── workflows/
     ├── discover.yaml             # 支持发现时才创建
     ├── purchase.yaml             # 支持购买时才创建
