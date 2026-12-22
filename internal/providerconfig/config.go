@@ -63,6 +63,10 @@ type Operation struct {
 	DefinitiveFailureStatus []int         `yaml:"definitive_failure_status,omitempty"`
 	MaxResponseBytes        int64         `yaml:"max_response_bytes,omitempty"`
 	QueryParameter string `yaml:"query_parameter,omitempty"`
+	RequestMapping map[string]string `yaml:"request_mapping,omitempty"`
+	ResponseMapping map[string]string `yaml:"response_mapping,omitempty"`
+	ResponseCollectionPath string `yaml:"response_collection_path,omitempty"`
+	ResponseItemMapping map[string]string `yaml:"response_item_mapping,omitempty"`
 }
 
 func LoadFile(filename string) (Config, error) {
@@ -133,6 +137,10 @@ func (c Config) Validate() error {
 		}
 		if err := validatePath(op.Path); err != nil { return fmt.Errorf("operation %s: %w", name, err) }
 		if op.QueryParameter!="" && (op.Effect!="read" || strings.TrimSpace(op.QueryParameter)!=op.QueryParameter) { return fmt.Errorf("operation %s: query_parameter is allowed only for read operations",name) }
+		for target,source:=range op.RequestMapping { if !validFieldPath(target) || !validFieldPath(source) { return fmt.Errorf("operation %s: invalid request_mapping path",name) } }
+		for target,source:=range op.ResponseMapping { if !validFieldPath(target) || !validFieldPath(source) { return fmt.Errorf("operation %s: invalid response_mapping path",name) } }
+		for target,source:=range op.ResponseItemMapping { if !validFieldPath(target) || !validFieldPath(source) { return fmt.Errorf("operation %s: invalid response_item_mapping path",name) } }
+		if op.ResponseCollectionPath!="" && (!validFieldPath(op.ResponseCollectionPath) || len(op.ResponseItemMapping)==0) { return fmt.Errorf("operation %s: response_collection_path requires a valid response_item_mapping",name) }
 		if op.Timeout < 0 || time.Duration(op.Timeout) > time.Duration(c.API.Timeout) { return fmt.Errorf("operation %s: timeout exceeds API timeout", name) }
 		if op.MaxResponseBytes < 0 || op.MaxResponseBytes > 16<<20 { return fmt.Errorf("operation %s: max_response_bytes must be <= 16 MiB", name) }
 		if op.AuthProfile != "" { if _, ok := c.AuthProfiles[op.AuthProfile]; !ok { return fmt.Errorf("operation %s: unknown auth_profile", name) } }
@@ -170,4 +178,11 @@ func isLoopbackHost(host string) bool {
 	if strings.EqualFold(host, "localhost") { return true }
 	ip := net.ParseIP(host)
 	return ip != nil && ip.IsLoopback()
+}
+
+
+func validFieldPath(value string) bool {
+	if value=="" || strings.HasPrefix(value,".") || strings.HasSuffix(value,".") || strings.Contains(value,"..") { return false }
+	for _,r:=range value { if !(r>='a'&&r<='z') && !(r>='A'&&r<='Z') && !(r>='0'&&r<='9') && r!='_' && r!='-' && r!='.' { return false } }
+	return true
 }
