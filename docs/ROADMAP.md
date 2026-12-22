@@ -30,10 +30,10 @@
 
 ## 阶段 1：配置与应用基础设施
 
-- [ ] 按 HTTP_API.md 冻结的契约实现统一 HTTP Server、认证中间件和 Handler。
+- [ ] 按 HTTP_API.md 冻结的契约实现统一 HTTP API Handler、认证中间件和请求/响应校验（当前仅有健康检查）。
 - [ ] 生成并校验 HTTP 请求/响应 JSON Schema 或等价 Go 契约测试。
 
-- [ ] 初始化 Go module 和 CLI 工程。
+- [x] 初始化 Go module 和最小 CLI 命令。
 - [ ] 实现供应商配置加载、版本识别和 Schema 校验。
 - [ ] 实现分类/能力 Schema 加载和属性校验。
 - [ ] 实现统一应用服务接口，CLI 与 HTTP Handler 共用。
@@ -55,7 +55,7 @@
 - [ ] 实现 Money、Quantity、Availability 和基础 Quote。
 - [ ] 实现跨供应商规格/单位/计费兼容性判断。
 - [ ] 实现 Order、OrderLine、下单确认和幂等保护。
-- [ ] 实现幂等、订单状态机和 RESULT_UNKNOWN 对账。
+
 - [ ] 实现 Fulfillment 异步及部分履约状态。
 
 ## 阶段 4：统一 HTTP API 与持久化
