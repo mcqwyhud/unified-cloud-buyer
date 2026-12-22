@@ -28,7 +28,7 @@ func TestUnknownCommand(t *testing.T) {
 
 func TestProvidersValidateShippedConfiguration(t *testing.T) {
 	configDir:=filepath.Join("..","..","config")
-	t.Setenv("BUYER_CONFIG_DIR",configDir)
+	t.Setenv("UST_CONFIG_DIR",configDir)
 	var stdout,stderr bytes.Buffer
 	if err:=Run(context.Background(),[]string{"providers","validate"},strings.NewReader(""),&stdout,&stderr); err!=nil { t.Fatal(err) }
 	if !strings.Contains(stdout.String(),"validated ") || !strings.Contains(stdout.String()," provider configuration(s)") { t.Fatalf("unexpected output: %q",stdout.String()) }
