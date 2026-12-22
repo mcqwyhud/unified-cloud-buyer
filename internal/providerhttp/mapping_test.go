@@ -66,3 +66,21 @@ func TestResponseMappingSupportsArrayIndex(t *testing.T) {
 	if err := json.Unmarshal(got, &result); err != nil { t.Fatal(err) }
 	if result["id"] != "i-abc" { t.Fatalf("unexpected array mapping: %s", got) }
 }
+
+
+func TestDeclarativePurchaseResourceMappingSupportsDynamicAttributesAndMultipleResources(t *testing.T) {
+	op:=providerconfig.Operation{
+		ResponseMapping:map[string]string{"id":"order.id","provider_order_id":"order.number","status":"order.state"},
+		ResponseResourcesPath:"data.instances",
+		ResponseResourceMapping:map[string]string{"id":"instance_id","status":"state","attributes.address":"network.ip","attributes.port":"network.port","attributes.credentials.username":"auth.user","attributes.credentials.password":"auth.pass"},
+	}
+	got,err:=normalizeResponse(op,[]byte(`{"order":{"id":"o-1","number":"p-1","state":"fulfilled"},"data":{"instances":[{"instance_id":"r-1","state":"active","network":{"ip":"192.0.2.1","port":8080},"auth":{"user":"u1","pass":"p1"}},{"instance_id":"r-2","state":"active","network":{"ip":"192.0.2.2","port":8081},"auth":{"user":"u2","pass":"p2"}}]}}`),false)
+	if err!=nil { t.Fatal(err) }
+	var result map[string]any
+	if err:=json.Unmarshal(got,&result); err!=nil { t.Fatal(err) }
+	resources,ok:=result["resources"].([]any); if !ok || len(resources)!=2 { t.Fatalf("unexpected mapped resources: %s",got) }
+	first:=resources[0].(map[string]any); attrs:=first["attributes"].(map[string]any)
+	if result["id"]!="o-1" || attrs["address"]!="192.0.2.1" { t.Fatalf("dynamic attributes were not mapped: %s",got) }
+	credentials:=attrs["credentials"].(map[string]any)
+	if credentials["username"]!="u1" || credentials["password"]!="p1" { t.Fatalf("nested attributes were not mapped: %s",got) }
+}
