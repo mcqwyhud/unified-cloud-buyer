@@ -21,7 +21,7 @@
 - [x] 形成 Category / Capability / 版本化属性 Schema 扩展机制提案。
 - [x] 形成 Go 工程目录、包职责、依赖方向和测试布局提案。
 - [x] 明确协议无关业务工具层与未来 Sui MCP 适配边界。
-- [x] 形成轻量计费模型提案：三种基础模型，复杂价格由供应商报价工作流计算。
+- [x] 形成最小价格数据契约：只表达报价，不管理余额或预算。
 - [x] 形成统一 HTTP API v1 设计基线：资源路径、请求/响应结构、认证授权、错误格式、分页、幂等与订单 unknown。
 - [ ] 评审并定稿领域模型、分类目录和能力 Schema 版本策略。
 - [ ] 定稿 Money、Quantity、Quote 和多币种订单规则。
@@ -54,7 +54,7 @@
 - [ ] 实现 Provider、ProviderOffer、Product、Category 和 Capability。
 - [ ] 实现 Money、Quantity、Availability 和基础 Quote。
 - [ ] 实现跨供应商规格/单位/计费兼容性判断。
-- [ ] 实现 Order、OrderLine、预算检查和人工确认。
+- [ ] 实现 Order、OrderLine、下单确认和幂等保护。
 - [ ] 实现幂等、订单状态机和 RESULT_UNKNOWN 对账。
 - [ ] 实现 Fulfillment 异步及部分履约状态。
 
