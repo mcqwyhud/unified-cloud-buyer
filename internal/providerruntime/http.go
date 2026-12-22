@@ -87,7 +87,9 @@ func (r *Runtime) Do(ctx context.Context, cfg providerconfig.Config, operation s
 		if op.Effect != "read" { return Response{}, fmt.Errorf("%w: response exceeded size limit", ErrResultUnknown) }
 		return Response{}, errors.New("provider response exceeded size limit")
 	}
-	if op.Effect != "read" && !contains(op.SuccessStatus, resp.StatusCode) {
+	success := contains(op.SuccessStatus, resp.StatusCode)
+	if len(op.SuccessStatus) == 0 && resp.StatusCode >= 200 && resp.StatusCode <= 299 { success = true }
+	if op.Effect != "read" && !success {
 		if !contains(op.DefinitiveFailureStatus, resp.StatusCode) {
 			return Response{}, fmt.Errorf("%w: HTTP status %d", ErrResultUnknown, resp.StatusCode)
 		}
