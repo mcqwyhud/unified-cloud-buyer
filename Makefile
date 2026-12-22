@@ -1,5 +1,4 @@
 BINARY := buyer
-MODULE := github.com/mcqwyhud/unified-cloud-buyer
 PREFIX ?= /usr/local
 BINDIR ?= $(PREFIX)/bin
 DATADIR ?= $(PREFIX)/share/unified-cloud-buyer
