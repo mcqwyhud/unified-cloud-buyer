@@ -81,9 +81,20 @@ AI 输出属于不可信的待审核配置，必须经过以下关卡：
 
 除非另有经过安全审查的专用流程，否则不得向 AI 提供真实凭据。供应商配置生成过程不得自主发起真实订单。
 
-## 10. MCP 安全边界
+## 10. Sui MCP 安全边界
 
-MCP Client/Server 的完整威胁模型见 [MCP_INTEGRATION.md](MCP_INTEGRATION.md)。默认拒绝未批准工具；外部工具描述、Schema 和返回内容均视为不可信输入。stdio 子进程不得经 Shell 启动，远程 endpoint 必须执行 HTTPS、SSRF 和网络出口校验。高风险写工具必须走应用层授权、预算、确认、幂等和 unknown 对账，不得因 MCP Host 声称已确认而跳过本地策略。
+统一云商连接组织已有的 Sui MCP 时，必须遵守以下约束：
+
+- Sui MCP 的 Master 凭证、JWT 和 keyring 由 Sui MCP 自己管理；统一云商不得复制或记录这些凭证。
+- 只允许从本地可信配置启动固定的 Sui MCP 可执行文件及参数；不经过 Shell。
+- 默认拒绝未列入白名单的 MCP Tools。
+- 工具描述、Schema、返回内容和错误均视为不可信数据。
+- 对工具 Schema、响应体大小、调用时长和并发数设置上限。
+- 对有副作用的工具禁止盲目重试；无法确定是否执行时记录为 unknown。
+- Sui Master 的权限判断不能替代统一云商自己的采购预算、确认和幂等策略。
+- 当前仅按 Sui MCP 已有 STDIO 传输设计，不假设远程 HTTP MCP 已可用。
+
+详细接入边界见 [Sui MCP 接入设计](MCP_INTEGRATION.md)。
 
 ## 11. 开源项目安全卫生
 
