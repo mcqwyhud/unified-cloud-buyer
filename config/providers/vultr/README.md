@@ -24,7 +24,7 @@ config/credentials.yaml 已加入 .gitignore。程序不从环境变量读取 AP
 
 ## 采购请求
 
-\`\`\`json
+```json
 {
   "category": "compute.virtual-machine",
   "requirements": {"region": "lax", "vcpu": 1, "memory_mib": 2048},
@@ -40,25 +40,25 @@ config/credentials.yaml 已加入 .gitignore。程序不从环境变量读取 AP
   "quantity": 1,
   "idempotency_key": "vultr-vm-create-001"
 }
-\`\`\`
+```
 
 user_data 由调用方自行 Base64 编码。os_id、snapshot_id、enable_ipv6、ssh_key_ids、user_data、label、tag 均为可选参数；未提供时不会发送对应字段。os_id 与 snapshot_id 等镜像来源参数应按 Vultr API 规则择一使用。套餐发现和创建尚未经过真实账户端到端验证。
 
 ## 释放请求
 
-\`\`\`json
+```json
 {
   "provider_id": "vultr",
   "resource_id": "vultr-instance-id",
   "idempotency_key": "release-vultr-instance-id"
 }
-\`\`\`
+```
 
 CLI 调用：
 
-\`\`\`sh
+```sh
 buyer tool resource.release release.json
-\`\`\`
+```
 
 释放会永久删除实例及其数据，操作不可逆。必须确认 resource_id 精确无误，并确保实例已备份；不要对生产实例试运行。统一云商先查询实例并核对身份/状态，再发出 DELETE。若请求结果未知，不会自动重试，应先到 Vultr 控制台或查询 API 核实实例是否仍存在。
 
