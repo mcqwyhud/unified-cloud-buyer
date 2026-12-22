@@ -15,5 +15,5 @@ api:
 
 auth_profiles:
   main:
-    type: bearer_env
-    token_env: VULTR_API_KEY
+    type: bearer
+    credential_ref: main
