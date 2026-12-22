@@ -7,12 +7,10 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"net"
 	"net/http"
 	"net/url"
 	"os"
 	"strings"
-	"time"
 
 	"github.com/mcqwyhud/unified-cloud-buyer/internal/providerconfig"
 )
@@ -49,8 +47,8 @@ func (r *Runtime) Do(ctx context.Context, cfg providerconfig.Config, operation s
 		if err != nil { return Response{}, fmt.Errorf("encode provider request: %w", err) }
 		body = bytes.NewReader(encoded)
 	}
-	timeout := cfg.API.Timeout
-	if op.Timeout > 0 && op.Timeout < timeout { timeout = op.Timeout }
+	timeout := time.Duration(cfg.API.Timeout)
+	if time.Duration(op.Timeout) > 0 && time.Duration(op.Timeout) < timeout { timeout = time.Duration(op.Timeout) }
 	requestCtx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 	req, err := http.NewRequestWithContext(requestCtx, op.Method, target.String(), body)
@@ -125,5 +123,3 @@ func contains(values []int, wanted int) bool {
 	return false
 }
 
-var _ = net.IPv4len
-var _ = time.Second
