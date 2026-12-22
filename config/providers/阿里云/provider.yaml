@@ -8,9 +8,9 @@ provider:
   max_quantity: 1
 
 api:
-  base_url: https://ecs.cn-hangzhou.aliyuncs.com
+  base_url: https://ecs.aliyuncs.com
   allowed_hosts:
-    - ecs.cn-hangzhou.aliyuncs.com
+    - ecs.aliyuncs.com
   timeout: 60s
 
 auth_profiles:
