@@ -101,6 +101,11 @@ func (s *Service) Purchase(ctx context.Context, req Request) (Result, error) {
 	release=false
 	order,err:=provider.Purchase(ctx,req,selected)
 	if err!=nil {
+		if errors.Is(err,ErrProviderRejected) {
+			wrapped:=fmt.Errorf("provider %s rejected purchase: %w",provider.ID(),err)
+			_ = s.store.Complete(context.Background(),req.IdempotencyKey,record.OwnerToken,"rejected",nil,wrapped.Error())
+			return Result{},wrapped
+		}
 		wrapped:=fmt.Errorf("%w: provider %s: %w",ErrPurchaseOutcomeUnknown,provider.ID(),err)
 		if c,ok:=s.store.(interface{ CompleteError(context.Context,string,string,string,error) error }); ok {
 			_ = c.CompleteError(context.Background(),req.IdempotencyKey,record.OwnerToken,"result_unknown",wrapped)
@@ -172,6 +177,11 @@ func (s *Service) Renew(ctx context.Context, req RenewalRequest) (RenewalResult,
 	release=false
 	renewal,err:=provider.Renew(ctx,req,resource)
 	if err!=nil {
+		if errors.Is(err,ErrProviderRejected) {
+			wrapped:=fmt.Errorf("provider %s rejected renewal: %w",req.ProviderID,err)
+			_ = s.store.Complete(context.Background(),storeKey,record.OwnerToken,"rejected",nil,wrapped.Error())
+			return RenewalResult{},wrapped
+		}
 		wrapped:=fmt.Errorf("%w: provider %s renewal: %w",ErrPurchaseOutcomeUnknown,req.ProviderID,err)
 		_ = s.store.Complete(context.Background(),storeKey,record.OwnerToken,"result_unknown",nil,wrapped.Error())
 		return RenewalResult{},wrapped
