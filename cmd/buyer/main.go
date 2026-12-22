@@ -7,7 +7,7 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/mcqwyhud/unified-cloud-buyer/internal/cli"
+	"github.com/mcqwyhud/unified-service-tool/internal/cli"
 )
 
 var buildVersion = "dev"
