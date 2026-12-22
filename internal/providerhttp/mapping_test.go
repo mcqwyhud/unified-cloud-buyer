@@ -24,3 +24,9 @@ func TestDeclarativeRequestMapping(t *testing.T) {
 	object:=payload.(map[string]any)
 	if object["sku"]!="vm-1" || object["count"]!=2 { t.Fatalf("unexpected payload: %#v",object) }
 }
+
+func TestQueryParameterMapping(t *testing.T) {
+	values,err:=queryParameters(providerconfig.Operation{QueryMapping:map[string]string{"region":"request.requirements.region","count":"request.quantity"}},map[string]any{"request":map[string]any{"requirements":map[string]any{"region":"us"},"quantity":2}})
+	if err!=nil { t.Fatal(err) }
+	if values["region"]!="us" || values["count"]!="2" { t.Fatalf("unexpected query mapping: %#v",values) }
+}
