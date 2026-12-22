@@ -80,6 +80,8 @@ buyer tool resource.release release.json
 
 \`\`\`text
 config/
+├── credentials.example.yaml
+├── credentials.yaml              # 本地凭证文件，Git 忽略
 ├── capabilities/
 └── providers/
     └── <provider-id>/
@@ -95,6 +97,8 @@ config/
 \`\`\`
 
 以上操作文件均按供应商实际支持情况选择创建，不要求全部存在。
+
+首次使用请复制 config/credentials.example.yaml 为 config/credentials.yaml，填写供应商密钥，并将文件权限设为仅当前用户可读写（Linux/macOS 可执行 chmod 600 config/credentials.yaml）。API 凭证只从该文件读取，不读取环境变量。
 
 ## 当前供应商配置
 
