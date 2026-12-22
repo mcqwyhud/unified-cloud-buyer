@@ -27,7 +27,7 @@ SDK、CLI 和协议无关 Tool Handler 复用同一业务服务。本项目不�
 ## 配置驱动供应商
 
 \`\`\`text
-config/providers/<provider-id>/
+config/\n├── credentials.yaml             # 本地凭证，Git 忽略\n├── credentials.example.yaml\n└── providers/<provider-id>/
 ├── provider.yaml
 ├── products.yaml                 # 可选
 └── workflows/
@@ -39,7 +39,7 @@ config/providers/<provider-id>/
     └── templates/*.json
 \`\`\`
 
-- provider.yaml：供应商身份、API 基础设置、认证。
+- provider.yaml：供应商身份、API 基础设置和凭证引用；真实凭证由 config/credentials.yaml 提供。
 - products.yaml：可选的静态 SKU / Capability 映射。
 - 每个 workflow YAML 描述一次 HTTP 操作。
 - body_file 指向独立 JSON 请求体模板。
@@ -51,7 +51,7 @@ config/providers/<provider-id>/
 
 Purchase、Renew、Release 等写操作使用 SQLite 幂等记录，并在发出外部请求前持久化 submitting。结果未知时进入 result_unknown，不自动重放。
 
-HTTPS、主机白名单、超时、响应体上限、受限认证、路径参数校验和 SQLite 文件权限是基础安全边界。释放必须显式指定精确资源 ID，不能将停止实例等同于释放。
+HTTPS、主机白名单、超时、响应体上限、本地凭证文件认证、路径参数校验和 SQLite 文件权限是基础安全边界。释放必须显式指定精确资源 ID，不能将停止实例等同于释放。
 
 ## 扩展原则
 
