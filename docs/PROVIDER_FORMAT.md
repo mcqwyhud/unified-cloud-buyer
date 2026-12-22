@@ -1,10 +1,12 @@
 # 供应商配置格式
 
-所有供应商 YAML 和请求体模板统一放在 config/providers/<provider-id>/。一个供应商目录由基础信息、可选商品目录和若干操作工作流组成。
+所有供应商 YAML 和请求体模板统一放在 `config/providers/<provider-id>/`。一个供应商目录由基础信息、可选商品目录和若干操作工作流组成。
+
+设计目标是**配置驱动接入**：供应商 API 的差异优先通过 YAML 映射和 JSON 请求体模板表达。新增供应商原则上不需要新增供应商专属 Go 代码。
 
 ## 目录结构
 
-\`\`\`text
+```text
 config/providers/<provider-id>/
 ├── provider.yaml
 ├── products.yaml                 # 可选
@@ -16,15 +18,15 @@ config/providers/<provider-id>/
     ├── release.yaml              # 支持释放时才创建
     └── templates/
         └── purchase.json
-\`\`\`
+```
 
-**文件存在即表示支持该操作，文件不存在即表示不支持。** 不需要在 provider.yaml 中声明 supports_xxx，也不需要为空操作写配置。
+**文件存在即表示配置了该操作；文件不存在即表示不支持该操作。** 不需要在 provider.yaml 中声明 supports_xxx，也不需要为空操作写配置。
 
 ## provider.yaml
 
 只保存供应商身份、API 基础设置和认证信息：
 
-\`\`\`yaml
+```yaml
 schema_version: "1"
 provider:
   id: demo
@@ -38,7 +40,7 @@ auth_profiles:
   main:
     type: bearer_env
     token_env: DEMO_API_TOKEN
-\`\`\`
+```
 
 Secret 只能通过环境变量注入。base_url 必须为 HTTPS（仅 loopback 测试允许 HTTP），allowed_hosts 必须包含 base_url 主机。
 
@@ -46,7 +48,7 @@ Secret 只能通过环境变量注入。base_url 必须为 HTTPS（仅 loopback 
 
 每个工作流只描述一次 HTTP API 调用，不是 DAG 或多步骤编排：
 
-\`\`\`yaml
+```yaml
 effect: write
 method: POST
 path: /instances
@@ -56,34 +58,63 @@ response_mapping:
 success_status: [200, 201, 202]
 definitive_failure_status: [400, 401, 403, 404, 422]
 auth_profile: main
-\`\`\`
+```
 
-支持 path_parameters、query_mapping、header_mapping、body_file、request_format、response_format、response_mapping、response_defaults、response_collection_path、response_item_mapping、response_item_defaults、success_status、definitive_failure_status、auth_profile、timeout 和 max_response_bytes。路径参数必须显式映射，拒绝路径穿越。
+支持的字段以当前配置结构和校验器为准，包含 path_parameters、query_mapping、header_mapping、body_file、request_format、response_format、response_mapping、response_defaults、response_collection_path、response_item_mapping、response_item_defaults、success_status、definitive_failure_status、auth_profile、timeout 和 max_response_bytes。路径参数必须显式映射，拒绝路径穿越。
 
-## JSON 请求体模板
+### 请求体模板
 
-工作流通过 body_file 引用独立 JSON 文件。模板中的占位符使用输入对象路径：
+工作流通过 body_file 引用独立 JSON 文件。模板中的占位符使用统一输入对象路径：
 
-\`\`\`json
+```json
 {
   "region": "{{request.requirements.region}}",
   "plan": "{{offer.product_id}}",
   "enable_ipv6": "{{request.parameters.enable_ipv6?}}",
   "user_data": "{{request.parameters.user_data?}}"
 }
-\`\`\`
+```
 
 - 完整占位符保留原生 JSON 类型：字符串、数字、布尔、数组、对象和 null。
 - 普通占位符是必填值，缺失时执行前报错。
-- 末尾带 ? 的占位符是可选值；缺失时从所在对象中省略整个字段。
+- 末尾带 `?` 的占位符是可选值；缺失时从所在对象中省略整个字段。
 - 可选占位符暂不允许用于数组元素。
 - 字符串内可嵌入占位符；最终 JSON 由编码器安全转义。
 - 只支持路径引用，不执行脚本、函数、表达式或动态 URL。
 
 旧版 request_mapping / optional_request_mapping 仍为兼容保留；新供应商配置应优先使用 body_file 模板。
 
-## 操作发现与安全
+## 操作发现与生命周期
 
-运行时自动读取 workflows 目录中的 YAML。标准名称为 discover、purchase、resource_get、renew、release。供应商只需提供其真实支持的文件。不要猜测 API 端点，也不要把 stop/halt 映射成 release。
+运行时自动读取 workflows 目录中的 YAML。标准名称为 discover、purchase、resource_get、renew、release。供应商只需提供其真实支持的文件。
 
-HTTPS、主机白名单、超时、响应体上限和环境变量认证是基础安全边界。写操作遇到传输错误、超时或未明确分类的响应时，结果保持未知，不自动重放。当前不支持任意代码、CEL、Workflow DAG、通用分页 DSL、OAuth 自动换 Token、HMAC 或 AWS SigV4。
+- 不要猜测 API 端点或状态值。
+- 不要把 stop/halt/power_off 映射成 release。
+- 如果释放要求先停止资源，而当前没有 stop 操作能力，必须明确记录这一限制；不能宣称资源可在任意状态下释放。
+- 如果删除服务器不会删除附属磁盘、快照或备份，必须明确区分资源释放与附属数据清理。
+- 异步 API 返回“已受理”不代表资源已就绪；状态映射必须符合供应商文档。
+- 不支持的操作不创建 workflow 文件，避免产生虚假的能力声明。
+
+## 安全和失败语义
+
+HTTPS、主机白名单、超时、响应体上限和环境变量认证是基础安全边界。
+
+写操作遇到传输错误、超时或未明确分类的响应时，结果保持未知，不自动重放。只有官方明确说明为确定拒绝的状态码才可列入 definitive_failure_status。
+
+当前不支持任意代码、CEL、Workflow DAG、通用分页 DSL、OAuth 自动换 Token、HMAC 或 AWS SigV4。若供应商 API 必须依赖当前 Runtime 不支持的能力，应先报告缺少的**最小通用扩展**，不要写供应商专属 Go 代码绕过限制。
+
+## 配置驱动接入验证
+
+UpCloud 是当前配置驱动接入的验证案例：provider.yaml、操作 workflow YAML 和 JSON 请求体模板足以描述其已覆盖的 API 操作，没有新增供应商专属生产 Go 代码。
+
+该案例同时说明配置不能掩盖 API 约束：UpCloud 删除服务器要求服务器先停止，且默认保留附属存储；当前工具没有 stop 操作，因此配置与交付说明不能暗示可直接释放运行中的服务器，也不能暗示附属磁盘会被删除。
+
+新增供应商时，按以下顺序验证：
+
+```sh
+go test ./...
+go run ./cmd/buyer providers validate
+go run ./cmd/buyer providers list
+```
+
+配置校验通过只表示当前 Runtime 能加载配置，不代表供应商 API 已通过真实账户端到端测试。没有真实凭据时必须明确标注未做真实 API 验证。
