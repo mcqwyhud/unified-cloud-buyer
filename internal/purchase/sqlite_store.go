@@ -79,6 +79,7 @@ func (s *SQLiteStore) Get(ctx context.Context, key string) (IdempotencyRecord, e
 	var updatedAt string
 	err := s.db.QueryRowContext(ctx, `SELECT idempotency_key,request_hash,status,owner_token,result_json,error_message,updated_at
 		FROM purchases WHERE idempotency_key=?`, key).Scan(&r.Key,&r.RequestHash,&r.Status,&r.OwnerToken,&r.ResultJSON,&r.ErrorMessage,&updatedAt)
+	if errors.Is(err,sql.ErrNoRows) { return IdempotencyRecord{},ErrIdempotencyNotFound }
 	if err != nil { return IdempotencyRecord{}, err }
 	r.UpdatedAt, err = time.Parse(time.RFC3339Nano, updatedAt)
 	if err != nil { return IdempotencyRecord{}, fmt.Errorf("parse purchase updated_at: %w",err) }
