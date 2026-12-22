@@ -71,7 +71,7 @@ unified-cloud-buyer/
 │   ├── workflow/
 │   └── tool/
 ├── providers/
-│   └── demo-vps/
+│   └── demo-cloud/
 │       ├── provider.yaml
 │       ├── products.yaml
 │       └── workflows/
@@ -170,7 +170,7 @@ Go 的 `internal` 目录有语言级导入限制。未来 Sui MCP 若以独立 G
 
 ## 5. 领域与应用服务划分
 
-建议首批领域边界：
+建议首批领域边界（详细模型见 [DOMAIN_MODEL.md](DOMAIN_MODEL.md)）：
 
 | 领域包 | 负责内容 | 不负责 |
 |---|---|---|
