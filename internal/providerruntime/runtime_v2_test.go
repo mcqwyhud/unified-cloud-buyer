@@ -75,3 +75,29 @@ func TestRuntimeRejectsUndeclaredRequestParameters(t *testing.T) {
 	_, err := New(nil).DoWithOptions(context.Background(), cfg, "discover", nil, RequestOptions{Query:map[string]string{"arbitrary":"value"}})
 	if err == nil { t.Fatal("expected undeclared query parameter rejection") }
 }
+
+func TestRuntimeSignsAlibabaRPCGetRequest(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		query := r.URL.Query()
+		if query.Get("Action") != "DescribeInstanceTypes" || query.Get("Version") != "2014-05-26" { t.Errorf("missing RPC action/version: %v", query) }
+		if query.Get("AccessKeyId") != "test-access-key" || query.Get("Signature") == "" { t.Errorf("missing RPC credentials/signature: %v", query) }
+		if query.Get("RegionId") != "cn-hangzhou" { t.Errorf("missing mapped region: %v", query) }
+		_, _ = w.Write([]byte(`{"InstanceTypes":{"InstanceType":[]}}`))
+	}))
+	defer server.Close()
+	cfg := testConfig(server.URL)
+	cfg.AuthProfiles = map[string]providerconfig.Auth{"main": {
+		Type: "alibaba_rpc", CredentialRef: "main",
+		AccessKeyID: "test-access-key", AccessKeySecret: "test-access-secret",
+	}}
+	op := cfg.Operations["discover"]
+	op.AuthProfile = "main"
+	op.RPCAction = "DescribeInstanceTypes"
+	op.RPCVersion = "2014-05-26"
+	op.QueryMapping = map[string]string{"RegionId":"request.requirements.region"}
+	cfg.Operations["discover"] = op
+	_, err := New(nil).Do(context.Background(), cfg, "discover", map[string]any{
+		"request": map[string]any{"requirements": map[string]any{"region":"cn-hangzhou"}},
+	})
+	if err != nil { t.Fatal(err) }
+}
