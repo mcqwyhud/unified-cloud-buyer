@@ -15,6 +15,8 @@ type Provider interface {
 	Purchase(ctx context.Context, req Request, offer Offer) (Order, error)
 }
 
+var ErrProviderRejected = errors.New("provider definitively rejected the operation")
+
 type OrderStatus string
 
 const (
