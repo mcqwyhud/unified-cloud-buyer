@@ -127,3 +127,64 @@ func (s *Service) Purchase(ctx context.Context, req Request) (Result, error) {
 	}
 	return result,nil
 }
+
+
+type RenewalResult struct {
+	RenewalID string `json:"renewal_id"`
+	Renewal Renewal `json:"renewal"`
+}
+
+func (s *Service) Renew(ctx context.Context, req RenewalRequest) (RenewalResult, error) {
+	if err:=req.Validate(); err!=nil { return RenewalResult{},err }
+	var provider ResourceLifecycleProvider
+	for _, candidate:=range s.providers {
+		if candidate.ID()==req.ProviderID {
+			var ok bool
+			provider,ok=candidate.(ResourceLifecycleProvider)
+			if !ok { return RenewalResult{},fmt.Errorf("provider %q does not support resource renewal",req.ProviderID) }
+			break
+		}
+	}
+	if provider==nil { return RenewalResult{},fmt.Errorf("provider %q is not configured",req.ProviderID) }
+	encoded,err:=json.Marshal(req); if err!=nil { return RenewalResult{},err }
+	sum:=sha256.Sum256(encoded); hash:=hex.EncodeToString(sum[:])
+	storeKey:="renew:"+req.IdempotencyKey
+	record,claimed,err:=s.store.Claim(ctx,storeKey,hash); if err!=nil { return RenewalResult{},err }
+	if !claimed {
+		switch record.Status {
+		case "reserved","submitting": return RenewalResult{},ErrPurchaseInProgress
+		default:
+			if len(record.ResultJSON)>0 { var result RenewalResult; if err:=json.Unmarshal(record.ResultJSON,&result); err!=nil { return RenewalResult{},err }; return result,nil }
+			if record.Status=="result_unknown" { return RenewalResult{},fmt.Errorf("%w: %s",ErrPurchaseOutcomeUnknown,record.ErrorMessage) }
+			if record.ErrorMessage!="" { return RenewalResult{},errors.New(record.ErrorMessage) }
+			return RenewalResult{},ErrPurchaseInProgress
+		}
+	}
+	release:=true
+	defer func(){ if release { _=s.store.Release(context.Background(),storeKey,record.OwnerToken) } }()
+	resource,err:=provider.GetResource(ctx,req.ResourceID)
+	if err!=nil { return RenewalResult{},fmt.Errorf("get resource before renewal: %w",err) }
+	if resource.ID!=req.ResourceID || (resource.ProviderID!="" && resource.ProviderID!=req.ProviderID) { return RenewalResult{},errors.New("provider returned a mismatched resource identity") }
+	if !resource.Renewable { return RenewalResult{},errors.New("resource is not renewable") }
+	if resource.Status=="cancelled" || resource.Status=="deleted" || resource.Status=="terminated" { return RenewalResult{},errors.New("resource is not active") }
+	if err:=ctx.Err(); err!=nil { return RenewalResult{},err }
+	if err:=s.store.MarkSubmitting(ctx,storeKey,record.OwnerToken); err!=nil { return RenewalResult{},err }
+	release=false
+	renewal,err:=provider.Renew(ctx,req,resource)
+	if err!=nil {
+		wrapped:=fmt.Errorf("%w: provider %s renewal: %w",ErrPurchaseOutcomeUnknown,req.ProviderID,err)
+		_ = s.store.Complete(context.Background(),storeKey,record.OwnerToken,"result_unknown",nil,wrapped.Error())
+		return RenewalResult{},wrapped
+	}
+	if renewal.ProviderID=="" { renewal.ProviderID=req.ProviderID }
+	if renewal.Resource.ID=="" { renewal.Resource=resource }
+	if renewal.PreviousExpiresAt=="" { renewal.PreviousExpiresAt=resource.ExpiresAt }
+	if renewal.Status=="" { renewal.Status=OrderResultUnknown }
+	result:=RenewalResult{RenewalID:req.IdempotencyKey,Renewal:renewal}
+	payload,err:=json.Marshal(result)
+	if err!=nil { _=s.store.Complete(context.Background(),storeKey,record.OwnerToken,"result_unknown",nil,"unable to persist renewal result"); return RenewalResult{},fmt.Errorf("%w: unable to persist renewal result",ErrPurchaseOutcomeUnknown) }
+	status:=string(renewal.Status)
+	switch status { case "accepted","provisioning","fulfilled","rejected","result_unknown": default: status="result_unknown" }
+	if err:=s.store.Complete(context.Background(),storeKey,record.OwnerToken,status,payload,""); err!=nil { return RenewalResult{},fmt.Errorf("%w: persist renewal result: %v",ErrPurchaseOutcomeUnknown,err) }
+	return result,nil
+}
