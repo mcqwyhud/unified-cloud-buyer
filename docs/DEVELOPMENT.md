@@ -44,7 +44,7 @@
 - [ ] 崩溃恢复和订单状态恢复工作流。
 - [ ] CLI / Tool Handler 接入 Application Service，并默认打开持久化 SQLite。
 - [ ] 真实供应商接入和沙箱验证。
-- [ ] Sui MCP 跨仓库适配。
+- [ ] 统一 resource.renew 续费接口、幂等与供应商工作流。\n- [ ] 资源状态、到期时间查询和续费结果核实。\n- [ ] 外部调度器调用续费；不增加常驻定时服务。\n- [ ] Sui MCP 跨仓库适配。
 
 ## 并发与数据库约束
 
@@ -58,7 +58,7 @@
 
 ## 下一步执行顺序
 
-1. 增加 Capability Schema 与 products.yaml 商品映射。
+1. 增加 Capability Schema 与 products.yaml 商品映射。\n2. 定义 Resource / Entitlement 的到期和续费能力 Schema。
 2. 实现 Workflow DSL 解释器，将 YAML operation 与统一 Provider 连接。
 3. 加入订单查询、RESULT_UNKNOWN 核实和崩溃恢复。
 4. 接入 CLI / Tool Handler，并默认使用持久化 SQLite。
