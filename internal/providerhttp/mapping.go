@@ -11,7 +11,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/mcqwyhud/unified-cloud-buyer/internal/providerconfig"
+	"github.com/mcqwyhud/unified-service-tool/internal/providerconfig"
 )
 
 func requestPayloadWithConfig(config providerconfig.Config, operation providerconfig.Operation, source any)(any,error) {
