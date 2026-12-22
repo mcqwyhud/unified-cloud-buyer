@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 
 	"github.com/mcqwyhud/unified-cloud-buyer/internal/purchase"
 )
@@ -39,6 +40,6 @@ func decode(input []byte,target any) error {
 	decoder.DisallowUnknownFields()
 	if err:=decoder.Decode(target); err!=nil { return fmt.Errorf("decode tool input: %w",err) }
 	var extra any
-	if err:=decoder.Decode(&extra); err==nil { return errors.New("tool input must contain one JSON value") }
+	if err:=decoder.Decode(&extra); err!=io.EOF { if err==nil { return errors.New("tool input must contain one JSON value") }; return fmt.Errorf("decode trailing tool input: %w",err) }
 	return nil
 }
