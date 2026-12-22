@@ -86,6 +86,18 @@ type CredentialsFile struct {
 
 type ResponseCondition struct { Path string `yaml:"path"`; Equals string `yaml:"equals"` }
 
+type Enrichment struct {
+	Method string `yaml:"method"`
+	Path string `yaml:"path"`
+	RPCAction string `yaml:"rpc_action,omitempty"`
+	RPCVersion string `yaml:"rpc_version,omitempty"`
+	AuthProfile string `yaml:"auth_profile,omitempty"`
+	QueryMapping map[string]string `yaml:"query_mapping"`
+	ResponseCollectionPath string `yaml:"response_collection_path"`
+	ResponseItemMapping map[string]string `yaml:"response_item_mapping"`
+	TargetPath string `yaml:"target_path"`
+}
+
 type Operation struct {
 	Effect string `yaml:"effect"`
 	Method string `yaml:"method"`
@@ -116,6 +128,7 @@ type Operation struct {
 	ResponseResourcesPath string `yaml:"response_resources_path,omitempty"`
 	ResponseResourceMapping map[string]string `yaml:"response_resource_mapping,omitempty"`
 	ResponseResourceDefaults map[string]any `yaml:"response_resource_defaults,omitempty"`
+	Enrichments []Enrichment `yaml:"enrichments,omitempty"`
 }
 
 func LoadFile(filename string) (Config,error) {
@@ -211,6 +224,20 @@ func (c Config) Validate() error {
 		for target:=range op.ResponseItemDefaults { if !validFieldPath(target) { return fmt.Errorf("operation %s: invalid response_item_defaults path",name) } }
 		for target,source:=range op.ResponseResourceMapping { if !validFieldPath(target) || !validFieldPath(source) { return fmt.Errorf("operation %s: invalid response_resource_mapping path",name) } }
 		for target:=range op.ResponseResourceDefaults { if !validFieldPath(target) { return fmt.Errorf("operation %s: invalid response_resource_defaults path",name) } }
+		if len(op.Enrichments)>0 && name!="resource_get" { return fmt.Errorf("operation %s: enrichments are only allowed for resource_get",name) }
+		for i,enrichment:=range op.Enrichments {
+			prefix:=fmt.Sprintf("operation %s enrichment %d",name,i)
+			if enrichment.Method!="GET" && enrichment.Method!="POST" { return fmt.Errorf("%s: method must be GET or POST",prefix) }
+			if err:=validatePath(enrichment.Path); err!=nil { return fmt.Errorf("%s: %w",prefix,err) }
+			if enrichment.AuthProfile!="" { if _,ok:=c.AuthProfiles[enrichment.AuthProfile]; !ok { return fmt.Errorf("%s: unknown auth_profile",prefix) } }
+			if enrichment.AuthProfile=="" && op.AuthProfile!="" && c.AuthProfiles[op.AuthProfile].Type=="alibaba_rpc" && (enrichment.RPCAction=="" || enrichment.RPCVersion=="") { return fmt.Errorf("%s: Alibaba RPC requires rpc_action and rpc_version",prefix) }
+			if enrichment.AuthProfile!="" && c.AuthProfiles[enrichment.AuthProfile].Type=="alibaba_rpc" && (enrichment.RPCAction=="" || enrichment.RPCVersion=="") { return fmt.Errorf("%s: Alibaba RPC requires rpc_action and rpc_version",prefix) }
+			if enrichment.AuthProfile!="" && c.AuthProfiles[enrichment.AuthProfile].Type!="alibaba_rpc" && (enrichment.RPCAction!="" || enrichment.RPCVersion!="") { return fmt.Errorf("%s: RPC fields require alibaba_rpc auth",prefix) }
+			if !validFieldPath(enrichment.ResponseCollectionPath) || len(enrichment.ResponseItemMapping)==0 || !validFieldPath(enrichment.TargetPath) { return fmt.Errorf("%s: response collection, item mapping, and target_path are required",prefix) }
+			if _,ok:=enrichment.ResponseItemMapping["id"]; !ok { return fmt.Errorf("%s: response_item_mapping must map id",prefix) }
+			for key,path:=range enrichment.QueryMapping { if !validParameterName(key) || !validFieldPath(path) { return fmt.Errorf("%s: invalid query_mapping",prefix) } }
+			for target,path:=range enrichment.ResponseItemMapping { if !validFieldPath(target) || !validFieldPath(path) { return fmt.Errorf("%s: invalid response_item_mapping",prefix) } }
+		}
 		if op.SuccessResponse!=nil && (!validFieldPath(op.SuccessResponse.Path) || strings.TrimSpace(op.SuccessResponse.Equals)=="") { return fmt.Errorf("operation %s: success_response requires a valid path and non-empty equals",name) }
 		if op.SuccessResponse!=nil && op.ResponseFormat!="" && op.ResponseFormat!="json" { return fmt.Errorf("operation %s: success_response requires JSON responses",name) }
 		if op.ResponseCollectionPath!="" && (!validFieldPath(op.ResponseCollectionPath) || len(op.ResponseItemMapping)==0) { return fmt.Errorf("operation %s: response_collection_path requires a valid response_item_mapping",name) }
