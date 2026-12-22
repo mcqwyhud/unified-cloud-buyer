@@ -11,7 +11,7 @@
 - [x] 未知写结果进入 result_unknown，不自动重放。
 - [x] Provider YAML 严格加载和安全校验。
 - [x] JSON / Form / XML 基础编解码。
-- [x] Bearer、Basic、API Key 环境变量认证。
+- [x] Bearer、Basic、API Key 本地 YAML 凭证文件认证。
 - [x] 受限 Path / Query / Header / Body 字段映射。
 - [x] Vultr 套餐发现、创建、实例查询和实例释放 YAML。
 - [x] CI 执行 go test ./...。
@@ -30,7 +30,7 @@
 - 不做常驻 HTTP Server、worker、内置定时器。
 - 不做供应商专用 Go 插件或任意脚本执行。
 - 不预先建设通用分页 DSL、异步轮询引擎、OAuth/HMAC/AWS SigV4；只有真实供应商接入证明必要时，才增加最小可复用实现。
-- 不做财务、余额或账单系统。
+- 不做财务、余额或账单系统。\n- API 凭证统一从 config/credentials.yaml 读取，不支持环境变量认证。
 
 ## 交付原则
 
