@@ -1,136 +1,106 @@
 # AI 供应商配置生成指南
 
-本文档面向 AI 助手或负责接入供应商的开发者，说明如何根据供应商资料编写新的供应商配置。目标是让供应商接入过程可重复、可审计且安全。
+本文档供 AI 助手根据供应商官方资料生成统一云商配置。AI 生成内容一律视为草稿，必须通过配置校验、模拟测试和维护者审核后才能用于真实采购。
 
-> **重要：** AI 生成的供应商 YAML 只能视为待审核草稿。必须通过 Schema 校验、静态检查、模拟测试和人工审核。不能仅因为配置由 AI 生成，就允许它执行真实采购。
+## 1. 必读资料
 
-## 1. 输入资料与阅读顺序
+1. README.md、ARCHITECTURE.md、SECURITY.md。
+2. PROVIDER_FORMAT.md、CAPABILITY_SYSTEM.md、TOOL_CONTRACT.md。
+3. 当前运行时实现：internal/providerconfig、internal/providerhttp、internal/providerruntime、internal/catalog。
+4. 供应商官方 API 文档和官方 OpenAPI 文件。
 
-按以下优先级阅读资料：
+WORKFLOW_DSL.md 是后续完整工作流的设计提案，不代表当前运行时支持其中全部步骤、CEL 或控制流。只生成当前代码实际支持的 provider.yaml / products.yaml 字段。
 
-1. 本仓库的 README、架构文档和安全设计。
-2. 当前供应商配置格式、[工作流 DSL 规范](WORKFLOW_DSL.md)、[认证/分页/异步订单规范](AUTH_PAGINATION_ORDERS.md)、[虚构供应商端到端场景](EXAMPLE_PROVIDER_WALKTHROUGH.md)，以及目标运行时实际实现的 Schema 版本。
-3. 供应商官方 API 文档。
-4. 供应商官方 OpenAPI/Swagger 文件（如果提供）。
-5. 官方示例和更新日志。
-6. 仅在官方资料不完整时参考次级来源，并明确标注来源可信度。
+## 2. 证据规则
 
-在供应商接入说明中记录来源 URL、查阅日期、文档版本，以及相关接口和字段出处。不要将大段受版权保护的供应商文档复制进本仓库。
+只记录官方资料明确支持的事实：
+- API 基础地址、环境、认证方式及权限。
+- 商品列表、商品 ID、变体 ID、可用性和资源属性。
+- 创建订单、查询订单、查询资源、续费接口。
+- 请求参数、响应字段、状态含义、错误语义。
+- 价格和续费周期的计费口径。
+- 限流、超时和幂等支持情况。
 
-统一云商不实现 MCP Client/Server。未来 Sui MCP 适配由独立仓库负责；供应商配置生成不涉及 MCP 协议。
+记录官方来源 URL、文档版本和查阅日期。未知字段保持未知，不根据营销名称猜测规格，不编造接口、SKU、认证参数或状态含义。
 
-## 2. 资料调研清单
+## 3. 统一目录
 
-只提取有依据的事实，不得猜测：
-
-- API 基础地址和环境（生产/沙箱）。
-- 认证流程、Token 有效期、刷新方式和所需权限，并区分官方文档明确支持与推断内容。
-- 分页策略、终止条件、最大页数和响应中的游标字段。
-- 必需请求头和 Content-Type。
-- 商品列表和分页行为。
-- 商品 ID、套餐 ID 和变体 ID。
-- 库存或可用性字段的具体含义。
-- 价格、币种、计费周期、税费和续费规则。
-- 创建订单的请求参数与响应结构。
-- 是否支持幂等键或客户端订单引用。
-- 订单状态查询方式和状态枚举。
-- 资源列表接口和开通完成的判断方式。
-- 频率限制、重试建议和错误格式。
-- API 版本和废弃策略。
-
-任何不确定的项目都应列为待确认问题。严禁编造接口地址、请求字段、商品 ID、认证参数或响应映射。
-
-## 3. 商品数据标准化
-
-将供应商商品映射到项目统一资源分类：
-
-- vps
-- residential_ip
-- isp_static_ip
-- datacenter_ip
-
-必须保留供应商原始商品/套餐 ID。属性使用明确单位；如果无法安全换算，应保留原始值，不得静默转换。
-
-例如，不得擅自将月付价格换算为小时价格，也不得把一次性安装费和周期性费用混为一谈。
-
-## 4. 起草供应商文件
-
-创建目录：
+所有运行时 YAML 必须放在仓库根目录 config/：
 
 ```text
-providers/<provider-id>/
-  provider.yaml
-  products.yaml
-  workflows/
+config/
+  capabilities/
+    <capability>.yaml
+  providers/
+    <provider-id>/
+      provider.yaml
+      products.yaml
+      workflows/   # 当前预留，运行时不执行
 ```
 
-只创建官方资料能够证明存在的工作流。常见工作流包括认证、商品列表、库存查询、创建订单、订单查询和资源查询。
+不得在仓库根目录创建 providers/，也不得按 VPS、住宅 IP 等类别创建独立执行器或配置根目录。
 
-步骤必须使用稳定 ID。跳转关系引用步骤 ID，而不是展示名称。商品目录映射放在 products.yaml 中，API 执行行为放在 workflows 文件中。
+## 4. 当前支持的 provider.yaml
 
-只能使用目标运行时和 Schema 明确支持的格式版本与步骤类型，并遵循 [WORKFLOW_DSL.md](WORKFLOW_DSL.md) 中的数据作用域、跳转和错误语义，以及 [AUTH_PAGINATION_ORDERS.md](AUTH_PAGINATION_ORDERS.md) 中的认证、分页和异步订单规则。如果运行时 Schema 尚不可用，或者供应商需要的能力尚未支持，应停止生成可执行配置并报告缺口，不得自行发明语法。
+顶层使用 schema_version: "1"、provider、api、auth_profiles、operations。
 
-## 5. 安全与采购保护
+每个 operation 只能是一个受限 HTTP 请求：
+- effect：read/write/destructive。
+- method/path：由配置定义，调用方不能覆盖。
+- auth_profile：引用环境变量 Bearer Token。
+- query_mapping：GET 查询参数名映射到输入点路径。
+- request_mapping：请求 JSON 目标字段映射到输入点路径。
+- response_mapping：统一输出字段映射到供应商响应点路径。
+- response_collection_path + response_item_mapping：映射商品列表为 offers。
+- success_status / definitive_failure_status：必须有供应商文档依据。
 
-- 凭据使用密钥引用；生成文件和示例中不得出现真实密钥。
-- API 主机限制为已核实的供应商官方主机。
-- 为请求、响应、重试、轮询和循环设置上限。
-- 不得盲目重试创建订单。
-- 如果提交订单时发生超时，应先通过幂等键或客户端订单引用查询状态，再判断是否可以安全重试。
-- 无法确认结果时，必须保留 unknown（结果未知）状态。
-- 不得绕过采购确认和人工审核。
-- 不得添加任意 Shell、JavaScript 或 Go 代码执行能力。
+点路径仅支持普通对象字段，不支持 CEL、数组遍历、动态 URL、任意脚本或 Shell。缺少映射字段时应报错，不得猜默认值。写请求未被明确拒绝时必须按 result_unknown 处理。
 
-## 6. 校验流程
+当前 Provider Adapter 使用统一 JSON 结构：
+- discover：返回 `{"offers":[...]}`，或通过 response_collection_path 映射。
+- purchase：返回统一 Order 字段。
+- resource_get：返回统一 Resource 字段。
+- renew：返回统一 Renewal 字段。
 
-使用项目实际实现的校验命令。以下命令名仅作规划示例，未实现前不能声称可以执行：
+若供应商响应需要多步骤认证、分页、异步轮询、复杂条件分支或其他当前不支持的行为，停止生成可执行配置，列出能力缺口；不得自行扩展 YAML 语法。
 
-```text
-buyer config validate --provider <provider-id>
-buyer provider test <provider-id> --mock
-buyer workflow test <provider-id>
+## 5. products.yaml 与 Capability
+
+products.yaml 使用 schema_version: "1" 和 products 列表。每个商品至少声明：
+- id：供应商商品/变体 ID，必须与 discover 返回的 product_id 一致。
+- category：标准分类 ID。
+- name：人类可读名称。
+- capabilities：能力 ID、版本及 attributes。
+
+能力文件放在 config/capabilities/，当前 v1 支持属性类型、required 和 string enum。它不是完整 JSON Schema；不支持复杂跨字段规则或单位转换。商品属性必须通过 Registry 校验。
+
+供应商商品映射不能把未证实字段填入标准能力。不要将供应商营销标签直接当成标准属性。
+
+## 6. 校验与测试
+
+在仓库根目录运行：
+
+```sh
+go test ./...
+buyer providers validate
+buyer providers list
 ```
 
-审核至少包括：
+providers validate 会加载所有 provider.yaml、Capability Registry 和 products.yaml。它不发起真实供应商请求，也不代表 API 集成已验证。
 
-1. YAML 语法和重复键检查。
-2. JSON Schema 校验。
-3. 步骤 ID 重复、缺失及跳转引用检查。
-4. CEL 表达式类型和受限环境检查。
-5. URL 白名单和重定向策略检查。
-6. 超时、重试、载荷、循环和轮询上限检查。
-7. 使用脱敏供应商样例进行响应映射测试。
-8. 模拟认证和订单生命周期测试。
-9. 对畸形响应、频率限制和超时进行负向测试。
-10. 验证创建订单结果不确定时不会盲目再次提交。
+使用 httptest/Fake Provider 编写模拟测试，覆盖商品列表和响应映射、未知商品 ID、缺失字段和错误类型、订单创建成功/明确拒绝/结果未知、资源查询/续费/有效期映射、主机白名单/超时/响应体限制/认证失败。
 
-如果运行时或 Schema 尚未实现，必须将供应商配置标记为 **未校验 / 不可执行**。
+不得在测试中创建真实付费订单，除非用户单独明确授权并提供沙箱。
 
-## 7. 人工审核清单
+## 7. 交付要求
 
-合并前逐项确认：
+AI 应交付：
+1. 官方来源与查阅日期。
+2. 已核实 API 端点和字段映射。
+3. config/providers/<id>/provider.yaml。
+4. config/providers/<id>/products.yaml。
+5. 如有新标准能力，提交 config/capabilities/<id>.yaml。
+6. 模拟测试及实际执行结果。
+7. 当前运行时不支持的接口行为和未解决问题。
 
-- [ ] 所有 API 行为都有供应商官方资料作为依据。
-- [ ] 已记录来源 URL 和查阅日期。
-- [ ] 文件中不包含凭据、个人信息或真实客户/订单数据。
-- [ ] 商品类型、单位、币种和计费周期明确。
-- [ ] 工作流引用和步骤 ID 均有效。
-- [ ] 主机访问限制和执行资源上限已配置。
-- [ ] 订单幂等与结果未知处理已经测试。
-- [ ] 模拟测试通过。
-- [ ] 维护者已审核 YAML 和字段映射。
-- [ ] 在单独批准并完成受控验收前，真实采购工作流保持禁用。
-
-## 8. AI 应交付的结果
-
-收到新增供应商的任务时，AI 应提供：
-
-1. 简短的证据报告，包含官方来源链接和未解决问题。
-2. 已核实的接口列表及认证要求。
-3. 统一商品模型映射方案。
-4. 完整的供应商 YAML 文件。
-5. 可用时提供脱敏样例和模拟测试用例。
-6. 校验结果，并明确区分实际执行过的测试和仅基于分析得出的判断。
-7. 需要人工决策的假设和风险清单。
-
-没有实际执行测试时，不得声称测试通过。没有维护者批准和受控端到端验证时，不得声称集成已经达到生产可用状态。
+没有实际运行测试时不得声称通过；没有官方依据和受控沙箱验收时不得声称生产可用。
