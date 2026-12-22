@@ -70,7 +70,7 @@
 
 或：
 
-    ./install.sh
+    sh install.sh
 
 安装过程会同时安装可执行文件和完整的 `config/` 目录：
 
