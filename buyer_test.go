@@ -1,4 +1,4 @@
-package buyer
+package ust
 
 import "testing"
 
