@@ -1,5 +1,7 @@
 # 开发进度
 
+> MCP Client/Server 已建立设计提案，尚未实现；详见 [MCP_INTEGRATION.md](MCP_INTEGRATION.md)。
+
 > 最后更新：2026-12-22  
 > 当前阶段：设计与文档基线  
 > 总体状态：尚未进入可运行程序实现
