@@ -33,6 +33,18 @@ func (h *Handler) Call(ctx context.Context,name string,input json.RawMessage)(an
 			if err:=h.registry.Validate(request.CapabilityID,request.CapabilityVersion,attributes); err!=nil{return nil,fmt.Errorf("validate purchase requirements: %w",err)}
 		}
 		return h.purchases.Purchase(ctx,request)
+	case "purchase.get":
+		var request struct { IdempotencyKey string `json:"idempotency_key"` }
+		if err:=decode(input,&request); err!=nil{return nil,err}
+		return h.purchases.GetPurchase(ctx,request.IdempotencyKey)
+	case "resource.renew.get":
+		var request struct { IdempotencyKey string `json:"idempotency_key"` }
+		if err:=decode(input,&request); err!=nil{return nil,err}
+		return h.purchases.GetRenewal(ctx,request.IdempotencyKey)
+	case "resource.get":
+		var request struct { ProviderID string `json:"provider_id"`; ResourceID string `json:"resource_id"` }
+		if err:=decode(input,&request); err!=nil{return nil,err}
+		return h.purchases.GetResource(ctx,request.ProviderID,request.ResourceID)
 	case "resource.renew":
 		var request purchase.RenewalRequest
 		if err:=decode(input,&request); err!=nil { return nil,err }
