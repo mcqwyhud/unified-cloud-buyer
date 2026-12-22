@@ -93,7 +93,7 @@ operations:
 
 ### 3.2 请求与响应映射字段
 
-Operation 可声明以下可选映射：
+Operation 可声明以下可选映射。请求源对象包含 `request`、`offer`、`resource` 等标准对象；采购请求中的供应商专用下单参数位于 `request.parameters`，不得与用于筛选商品的 `request.requirements` 混淆：
 
 - `query_mapping`：GET 查询参数名到输入点路径的映射，例如 `region: request.requirements.region`。
 - `request_mapping`：JSON 请求体目标字段到输入点路径的映射，例如 `sku: offer.product_id`。
