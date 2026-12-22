@@ -1,6 +1,6 @@
 # 开发进度
 
-> 当前状态：已创建 Go CLI 最小骨架；采购业务能力尚未实现。通用领域模型、工具层和供应商运行时仍以设计文档为准。
+> 当前状态：Go CLI 最小骨架和 Money、Quantity、PricingModel、Quote 初始领域类型已实现；采购应用服务、供应商运行时和持久化尚未实现。
 
 > 最后更新：2026-12-22
 
@@ -33,9 +33,10 @@
 - [x] CLI 单元测试及 GitHub Actions 测试工作流。
 
 - [ ] CLI 与业务工具共用的 Application Service。
-- [ ] 领域模型 Go 类型和值对象。
+- [x] 初始领域值对象：Money、Quantity、PricingModel、Quote（仅校验/规范化，不含金额运算和持久化）。
+- [ ] 其余领域模型 Go 类型和值对象。
 - [ ] 分类目录、能力 Schema 和属性校验器。
-- [ ] Money/Quantity 精确运算和定点持久化。
+- [ ] Money 精确运算、币种注册表校验和定点持久化。
 - [ ] Provider/Product/Offer/Quote/Order/Fulfillment/Resource 仓储。
 - [ ] 供应商 YAML 正式 JSON Schema 和加载器。
 - [ ] 通用 Provider HTTP Runtime、CEL 环境和安全 HTTP transport。
@@ -49,7 +50,7 @@
 
 ## 下一步实现顺序
 
-1. 先实现最小领域值对象：Money、Quantity、Quote；不扩展成计费引擎。
+1. 已实现最小领域值对象 Money、Quantity、Quote；下一步实现目录/Offer 查询和报价应用用例，不扩展成计费引擎。
 2. 实现一组最小应用用例：查询商品/Offer、获取报价。
 3. 用一个 fake provider 打通同一套应用服务与业务工具。
 4. 再根据真实供应商 API 需求实现 YAML 加载和通用 HTTP Runtime。
