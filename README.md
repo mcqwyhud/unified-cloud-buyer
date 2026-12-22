@@ -2,7 +2,7 @@
 
 一个按需执行、可嵌入 Go SDK、配置驱动的通用云服务采购工具。VPS、住宅 IP、代理、存储等品类共用同一套采购与资源生命周期业务层。
 
-> 当前实现：Go SDK、CLI、协议无关 Tool Handler 共用 Application Service；支持采购、资源查询、续费和显式释放；供应商通过 `config/providers/<id>/provider.yaml` 声明 API。真实供应商能力以 [供应商清单](docs/SUPPORTED_PROVIDERS.md) 标注为准。
+> 当前实现：Go SDK、CLI、协议无关 Tool Handler 共用 Application Service；支持采购、资源查询、续费和显式释放。真实供应商能力以 [供应商清单](docs/SUPPORTED_PROVIDERS.md) 标注为准。
 
 ## 设计边界
 
@@ -20,7 +20,12 @@
 外部 Go 项目可直接导入模块根包：
 
 ```go
-import buyer "github.com/mcqwyhud/unified-cloud-buyer"
+import (
+    "context"
+    "encoding/json"
+
+    buyer "github.com/mcqwyhud/unified-cloud-buyer"
+)
 
 client, err := buyer.New(buyer.Options{
     ConfigDir: "./config",
@@ -31,13 +36,31 @@ defer client.Close()
 
 result, err := client.Purchase(ctx, buyer.Request{
     Category: "compute.virtual-machine",
-    Requirements: requirements,
+    Requirements: map[string]json.RawMessage{
+        "region": json.RawMessage(`"lax"`),
+    },
     Quantity: 1,
     IdempotencyKey: "stable-request-key",
 })
 ```
 
 SDK 也提供 `GetResource`、`Renew`、`Release`、状态查询和通用 `Call`。SDK 使用 SQLite 持久化幂等状态；多个进程应共享同一数据库文件。
+
+## 安装
+
+Linux / macOS（下载最新 GitHub Release）：
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/mcqwyhud/unified-cloud-buyer/main/install.sh | sh
+```
+
+Windows PowerShell：
+
+```powershell
+irm https://raw.githubusercontent.com/mcqwyhud/unified-cloud-buyer/main/install.ps1 | iex
+```
+
+指定版本可在安装脚本中传入 `VERSION=vX.Y.Z`（Shell）或 `-Version vX.Y.Z`（PowerShell）。GitHub Actions 在推送 `v*` 标签时构建 Linux、macOS、Windows 的 amd64/arm64 发布包。
 
 ## CLI
 
