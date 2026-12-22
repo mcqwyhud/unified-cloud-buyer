@@ -2,129 +2,55 @@
 
 ## 1. 运行模型
 
-统一云商是一个按需执行的程序，不要求常驻后台。一次 CLI 调用的基本流程：
-
-1. 解析参数并应用命令级策略。
-2. 加载配置和供应商定义。
-3. 校验配置并解析密钥引用。
-4. 在需要持久化时打开本地 SQLite。
-5. 执行一个应用层用例或业务工具。
-6. 保存订单状态和执行记录。
-7. 输出结构化日志与用户可读结果，然后退出。
-
-CLI 退出后，供应商侧的订单处理可能仍在继续。后续再次执行命令时，可以查询供应商并同步订单状态。定时检查可由 Cron 或 systemd timer 调用。
-
-统一采购能力通过协议无关的业务工具提供，不绑定 CLI。当前不提供对外 HTTP Server 或常驻服务；CLI 和未来适配器直接调用同一应用服务/工具处理器。只有出现明确需求时，才重新评估增加新的协议适配器。
+统一云商是按需执行的工具，不是常驻网络服务。每次调用加载配置、校验请求和供应商定义，执行一个采购用例，持久化必要状态，输出结果后退出。当前不提供对外 HTTP Server，不监听端口。
 
 ## 2. 逻辑分层
 
-    CLI / 业务工具适配器
-                    |
-              应用服务层
-                    |
-              领域模型与策略
-                    |
-              供应商端口
-                    |
-           通用 Provider Runtime
-                    |
-          供应商 HTTP API
+    CLI / 未来业务工具适配器
+                 |
+          Tool Handler
+                 |
+          Application Service
+                 |
+       Domain: requirements / policy / order
+                 |
+          Provider Port
+                 |
+       通用 Provider HTTP Runtime
+                 |
+          Provider APIs
 
-- CLI 负责命令解析、展示和退出码，不承载采购业务规则。
-- 业务工具是跨品类的业务入口，不按 VPS、代理、存储等品类拆分工具。
-- 业务工具层提供协议无关的业务工具定义与处理器。
-- 应用层实现目录、报价、采购、订单、履约和资源用例。
-- 领域层定义通用交易对象、能力模型、计费规则和业务不变量。
-- Provider Runtime 使用同一个受限 HTTP 执行引擎运行供应商 YAML 工作流。
-- 未来 Sui MCP 适配器映射业务工具，不属于本项目当前 MCP 协议实现范围。
-- 基础设施层实现供应商 HTTP 客户端、SQLite、密钥解析、日志和时钟。
+- CLI 负责命令解析和结果展示。
+- Tool Handler 是协议无关业务入口。
+- Application Service 编排自动采购流程。
+- Domain 定义需求、约束、选择策略、订单状态和不变量。
+- Provider Port 隔离供应商能力；所有供应商 HTTP 调用共用同一个 Runtime。
+- SQLite 在需要跨进程恢复时保存幂等记录、采购任务和订单状态。
 
-统一云商不实现 MCP Client/Server，不依赖 MCP SDK。未来 Sui MCP 如何加载和调用工具另行评估。
+## 3. 自动采购主流程
 
-## 3. 统一业务工具入口
+唯一核心写工具为 purchase。调用方提供 category、requirements 和可选 constraints/selection。应用层校验后发现候选 Offer，执行供应商声明支持的可用性、资格及必要价格检查，过滤硬性约束，按策略选择候选，持久化幂等状态，再调用供应商创建订单工作流，最后核实并返回订单/资源。
 
-业务工具面向统一业务对象和用例设计，不暴露供应商原始 API，也不为每种商品类别创建独立工具流程。
+采购不要求先创建 Quote、预览或人工确认。供应商确实需要询价时，由内部工作流处理。价格仅作为可选约束和选择数据，不构成独立核心领域服务。
 
-工具按业务动作组织，例如：
+## 4. 自动化安全边界
 
-- 商品与供应商 Offer 查询。
-- 报价创建与查询。
-- 订单预览、确认与创建。
-- 订单、履约和交付结果查询。
-- 资源或授权对象查询及其受支持的生命周期操作。
+- purchase 是 write 工具；调用方调用它代表授权本次采购。
+- 供应商配置须通过 Schema 校验、模拟测试和审核后启用。
+- 采购策略可以限制供应商、地区、规格、价格和选择方式。
+- 未知价格不能当作零；max_price 存在时，无法核验价格的候选不得通过限制。
+- 没有合格候选时明确失败，不擅自放宽条件。
+- 幂等键、持久化采购尝试和 RESULT_UNKNOWN 核实不可绕过。
+- 未确认原订单未生效前，不允许切换供应商重新购买。
 
-工具 ID、输入输出 JSON Schema、权限和版本策略以 [TOOL_CONTRACT.md](TOOL_CONTRACT.md) 为准。
+## 5. 通用模型
 
-同一个订单工具通过统一 Product/Offer 标识、数量、通用约束和能力属性承载不同商品。能力属性由对应版本化 Schema 校验。不能因为商品是 VPS、IP、对象存储或软件订阅，就复制一套订单工具或订单状态机。
+核心关注 Provider、Product、ProviderOffer、PurchaseRequest、PurchasePolicy、Order、Fulfillment、Resource 和 Entitlement。类别属性通过版本化 Capability Schema 承载；供应商 API 差异通过 YAML 工作流承载。
 
-CLI 和未来业务工具适配器必须调用同一组 Application Service / Tool Handler。调用边界只负责输入校验、身份与权限上下文和结果编码；报价有效性、人工确认、幂等、订单 unknown 处理等交易安全规则只能在应用层执行，不能由某个入口绕过。
+## 6. Provider Runtime
 
-业务工具的输入输出、权限、副作用和错误约定见 [TOOL_CONTRACT.md](TOOL_CONTRACT.md)。
+所有供应商 HTTP 请求统一经过同一受限 Runtime。Runtime 负责目标主机限制、认证与 Secret 注入、超时、响应体上限、请求预算、脱敏、受限重试和工作流步骤执行。YAML 不允许执行任意代码。
 
-## 4. 通用交易与目录模型
+## 7. 未来 Sui MCP 适配
 
-领域模型面向可扩展的云资源和数字服务，不限定 VPS/IP。详细设计见 [通用领域模型](DOMAIN_MODEL.md)。
-
-核心对象关系：
-
-    Provider -> ProviderOffer -> Product
-                               |
-                               v
-                              Quote
-                               |
-                               v
-                         Order / OrderLine
-                               |
-                               v
-                          Fulfillment
-                               |
-                      Resource / Entitlement
-
-- Product 是统一商品定义；ProviderOffer 是供应商实际销售的 SKU/套餐。
-- Quote 是时间点报价；Availability 是独立的可用性观测。
-- Order 表示交易；Fulfillment 表示交付过程；Resource/Entitlement 表示交付结果。
-- UsageRecord 用于按量服务，不能与固定资源实例混为一谈。
-- Category 用于目录组织，Capability 用于描述可比较的业务语义。
-- 类型专属属性必须由有版本的 Capability Schema 校验，不采用无约束动态字段。
-
-## 5. 产品类别与扩展原则
-
-未来可能支持计算、GPU、网络、IP、代理、存储、数据库、域名、证书、容器平台、软件授权、API 用量和托管服务等类别。
-
-核心模型只固定跨类别通用字段。类别属性通过 Capability ID、版本和 Schema 描述；供应商特有字段放在命名空间扩展中，默认不参与跨供应商筛选和比较。新增类别优先增加 Schema 与映射，不修改订单主流程。
-
-## 6. 供应商配置边界
-
-供应商 YAML 声明 API 基础 URL、允许访问的主机、认证引用、商品映射、能力映射、请求/响应映射和受限工作流。不得执行任意 Go、JavaScript、Shell 或动态二进制程序。
-
-所有供应商 HTTP 调用由同一个 Provider Runtime 执行。YAML 描述供应商 API 的差异（路径、认证 profile、请求映射、响应映射、分页和状态映射），不定义新的 HTTP 客户端、不创建品类专用执行器，也不改变统一采购业务语义。
-
-一个供应商可以同时销售多个类别的商品；一个类别也可以由多个供应商提供。Provider 与 Category/Capability 不应形成一对一关系。
-
-## 7. 工作流执行
-
-每个步骤必须有稳定 ID、显式跳转、输入输出契约、单步超时和有界资源预算。解释器在执行前拒绝未知步骤类型和无效引用。
-
-## 8. 订单、履约与不确定结果
-
-Order 与 Fulfillment 状态分离。供应商受理订单不代表资源已经交付。异步、部分履约和多交付物必须可表达。写请求结果不确定时标记 unknown，使用幂等信息或供应商查询核对，不盲目重放。
-
-## 9. 本地持久化
-
-SQLite 保存本地订单、订单行、报价快照、履约记录、资源/授权对象、幂等关联和脱敏执行记录。数据库模型不直接等同于供应商响应结构。
-
-## 10. 工具接口与未来适配
-
-业务工具调用统一应用服务，工具契约包含稳定 ID、版本、JSON Schema、副作用等级和错误语义。未来 Sui MCP 适配器映射这些工具；统一云商不实现 MCP 协议。详见 [TOOL_CONTRACT.md](TOOL_CONTRACT.md)。
-
-## 11. Go 工程结构
-
-目录、包职责和依赖方向见 [GO_PROJECT_STRUCTURE.md](GO_PROJECT_STRUCTURE.md)。领域模型的包划分以 [DOMAIN_MODEL.md](DOMAIN_MODEL.md) 为准。
-
-## 12. 测试策略
-
-- 领域对象、金额/单位运算和能力 Schema 校验测试。
-- 不同类别的产品映射和跨供应商可比性测试。
-- 工作流、安全策略、工具契约和订单 unknown 测试。
-- 使用模拟供应商服务做集成和端到端测试。
-- 测试必须覆盖至少三种不同资源/服务类别，验证同一套业务工具、应用服务和供应商 HTTP 执行引擎，而不是建立三套品类专用实现。
+统一云商不实现 MCP Client/Server，不依赖 MCP SDK。未来适配器直接复用 Tool Handler/Application Service；具体跨仓库调用方式根据 Sui MCP 实际接口确定。
