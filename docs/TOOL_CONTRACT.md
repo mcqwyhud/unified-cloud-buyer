@@ -6,7 +6,7 @@
 
 调用方提交采购需求和可选策略，统一云商自动完成商品发现、筛选、选择、下单和结果归一化。所有品类共用同一个 purchase 工具、Application Service、订单模型和 Provider HTTP Runtime。
 
-不提供 VPS/IP 专用采购工具，不要求调用方先查询报价、人工挑选商品或执行确认步骤。统一云商不实现 MCP Client/Server，也不提供对外 HTTP Server。
+不提供 VPS/IP 专用采购工具，不要求调用方先查询报价、人工挑选商品或执行确认步骤。统一云商不实现 MCP Client/Server，也不提供对外 HTTP Server。续费通过统一 resource.renew 操作处理已有资源，不按品类拆分续费工具。
 
 ## 2. 核心工具
 
