@@ -1,0 +1,19 @@
+schema_version: "1"
+
+provider:
+  id: aliyun
+  name: 阿里云
+  categories:
+    - compute.virtual-machine
+  max_quantity: 1
+
+api:
+  base_url: https://ecs.cn-hangzhou.aliyuncs.com
+  allowed_hosts:
+    - ecs.cn-hangzhou.aliyuncs.com
+  timeout: 60s
+
+auth_profiles:
+  main:
+    type: alibaba_rpc
+    credential_ref: main
