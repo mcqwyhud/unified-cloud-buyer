@@ -87,3 +87,29 @@ func TestProviderResourceLookupAndRenewal(t *testing.T) {
 	if err!=nil { t.Fatal(err) }
 	if renewal.ID!="rn-1" || renewal.ExpiresAt!="2027-02-01T00:00:00Z" { t.Fatalf("unexpected renewal: %+v",renewal) }
 }
+
+
+func TestProviderResourceEnrichmentMergesConfiguredCollection(t *testing.T) {
+	server:=httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){
+		w.Header().Set("Content-Type","application/json")
+		switch r.URL.Path {
+		case "/resources":
+			_ = json.NewEncoder(w).Encode(map[string]any{"id":"vm-1","status":"Running","attributes":map[string]any{"region":"cn-test"}})
+		case "/disks":
+			if r.URL.Query().Get("region")!="cn-test" || r.URL.Query().Get("instance")!="vm-1" { t.Errorf("unexpected enrichment query: %s",r.URL.RawQuery) }
+			_ = json.NewEncoder(w).Encode(map[string]any{"data":map[string]any{"items":[]any{map[string]any{"disk_id":"d-1","size":40,"kind":"system"},map[string]any{"disk_id":"d-2","size":100,"kind":"data"}}}})
+		default: http.NotFound(w,r)
+		}
+	}))
+	defer server.Close()
+	cfg:=providerconfig.Config{SchemaVersion:"1",Provider:providerconfig.Provider{ID:"demo",Name:"Demo"},API:providerconfig.API{BaseURL:server.URL,AllowedHosts:[]string{"127.0.0.1"},Timeout:providerconfig.Duration(5e9)},Operations:map[string]providerconfig.Operation{
+		"resource_get":{Effect:"read",Method:"GET",Path:"/resources",ResponseMapping:map[string]string{"id":"id","status":"status","attributes.region":"attributes.region"},Enrichments:[]providerconfig.Enrichment{{Method:"GET",Path:"/disks",QueryMapping:map[string]string{"region":"resource.attributes.region","instance":"resource_id"},ResponseCollectionPath:"data.items",ResponseItemMapping:map[string]string{"id":"disk_id","attributes.size_gib":"size","attributes.type":"kind"},TargetPath:"attributes.disks"}}},
+	}}
+	provider,err:=New(cfg,providerruntime.New(server.Client())); if err!=nil { t.Fatal(err) }
+	resource,err:=provider.GetResource(context.Background(),"vm-1"); if err!=nil { t.Fatal(err) }
+	var attributes map[string]any
+	if err:=json.Unmarshal(resource.Attributes["disks"],&attributes); err==nil { t.Fatal("expected disks to be an array") }
+	var disks []map[string]any
+	if err:=json.Unmarshal(resource.Attributes["disks"],&disks); err!=nil { t.Fatal(err) }
+	if len(disks)!=2 || disks[0]["id"]!="d-1" || disks[1]["attributes"].(map[string]any)["size_gib"]!=float64(100) { t.Fatalf("unexpected enriched resource: %+v",disks) }
+}
