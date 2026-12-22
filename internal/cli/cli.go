@@ -11,12 +11,12 @@ import (
 	"strings"
 	"sort"
 
-	"github.com/mcqwyhud/unified-cloud-buyer/internal/catalog"
-	"github.com/mcqwyhud/unified-cloud-buyer/internal/providerconfig"
-	"github.com/mcqwyhud/unified-cloud-buyer/internal/providerhttp"
-	"github.com/mcqwyhud/unified-cloud-buyer/internal/providerruntime"
-	"github.com/mcqwyhud/unified-cloud-buyer/internal/purchase"
-	"github.com/mcqwyhud/unified-cloud-buyer/internal/toolhandler"
+	"github.com/mcqwyhud/unified-service-tool/internal/catalog"
+	"github.com/mcqwyhud/unified-service-tool/internal/providerconfig"
+	"github.com/mcqwyhud/unified-service-tool/internal/providerhttp"
+	"github.com/mcqwyhud/unified-service-tool/internal/providerruntime"
+	"github.com/mcqwyhud/unified-service-tool/internal/purchase"
+	"github.com/mcqwyhud/unified-service-tool/internal/toolhandler"
 )
 
 const version = "0.2.0-dev"
@@ -104,17 +104,17 @@ func newHandler() (*toolhandler.Handler,func(),error) {
 }
 
 func resolveConfigDir() (string,error) {
-	if value:=strings.TrimSpace(os.Getenv("BUYER_CONFIG_DIR")); value!="" { return value,nil }
-	candidates:=[]string{"config","/usr/local/share/unified-cloud-buyer/config"}
-	if executable,err:=os.Executable(); err==nil { candidates=append(candidates,filepath.Join(filepath.Dir(executable),"..","share","unified-cloud-buyer","config")) }
+	if value:=strings.TrimSpace(os.Getenv("UST_CONFIG_DIR")); value!="" { return value,nil }
+	candidates:=[]string{"config","/usr/local/share/unified-service-tool/config"}
+	if executable,err:=os.Executable(); err==nil { candidates=append(candidates,filepath.Join(filepath.Dir(executable),"..","share","unified-service-tool","config")) }
 	for _,candidate:=range candidates { if info,err:=os.Stat(filepath.Join(candidate,"providers")); err==nil && info.IsDir() { absolute,err:=filepath.Abs(candidate); if err!=nil{return "",err}; return absolute,nil } }
-	return "",errors.New("configuration directory not found; set BUYER_CONFIG_DIR")
+	return "",errors.New("configuration directory not found; set UST_CONFIG_DIR")
 }
 
 func resolveDatabasePath()(string,error) {
-	if value:=strings.TrimSpace(os.Getenv("BUYER_DB_PATH")); value!="" { return value,nil }
+	if value:=strings.TrimSpace(os.Getenv("UST_DB_PATH")); value!="" { return value,nil }
 	home,err:=os.UserHomeDir(); if err!=nil{return "",err}
-	return filepath.Join(home,".local","state","unified-cloud-buyer","state.db"),nil
+	return filepath.Join(home,".local","state","unified-service-tool","state.db"),nil
 }
 
 func readInput(stdin io.Reader,filename string)(json.RawMessage,error) {
@@ -141,5 +141,5 @@ func printUsage(w io.Writer) {
 	fmt.Fprintln(w,"  buyer renew <request.json|->")
 	fmt.Fprintln(w,"  buyer tool <tool-id> <input.json|->")
 	fmt.Fprintln(w,"")
-	fmt.Fprintln(w,"环境变量: BUYER_CONFIG_DIR, BUYER_DB_PATH")
+	fmt.Fprintln(w,"环境变量: UST_CONFIG_DIR, UST_DB_PATH")
 }
