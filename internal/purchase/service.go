@@ -270,6 +270,20 @@ func (s *Service) GetRenewal(ctx context.Context,key string)(RenewalStatus,error
 	return status,nil
 }
 
+// CallWorkflow invokes a provider-declared read workflow by name.
+func (s *Service) CallWorkflow(ctx context.Context, providerID, operationName string, input json.RawMessage) (json.RawMessage, error) {
+	if strings.TrimSpace(providerID) == "" || strings.TrimSpace(operationName) == "" {
+		return nil, errors.New("provider_id and operation are required")
+	}
+	for _, candidate := range s.providers {
+		if candidate.ID() != providerID { continue }
+		caller, ok := candidate.(WorkflowCaller)
+		if !ok { return nil, fmt.Errorf("provider %q does not support generic workflow calls", providerID) }
+		return caller.CallWorkflow(ctx, operationName, input)
+	}
+	return nil, fmt.Errorf("provider %q is not configured", providerID)
+}
+
 func (s *Service) GetResource(ctx context.Context,providerID,resourceID string)(Resource,error) {
 	if strings.TrimSpace(providerID)=="" || strings.TrimSpace(resourceID)=="" { return Resource{},errors.New("provider_id and resource_id are required") }
 	for _,candidate:=range s.providers {
