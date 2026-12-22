@@ -113,6 +113,9 @@ type Operation struct {
 	ResponseCollectionPath string `yaml:"response_collection_path,omitempty"`
 	ResponseItemMapping map[string]string `yaml:"response_item_mapping,omitempty"`
 	ResponseItemDefaults map[string]any `yaml:"response_item_defaults,omitempty"`
+	ResponseResourcesPath string `yaml:"response_resources_path,omitempty"`
+	ResponseResourceMapping map[string]string `yaml:"response_resource_mapping,omitempty"`
+	ResponseResourceDefaults map[string]any `yaml:"response_resource_defaults,omitempty"`
 }
 
 func LoadFile(filename string) (Config,error) {
@@ -193,6 +196,10 @@ func (c Config) Validate() error {
 		if op.QueryParameter!="" && len(op.QueryMapping)>0 { return fmt.Errorf("operation %s: use query_parameter or query_mapping, not both",name) }
 		if len(op.QueryMapping)>0 && (len(op.RequestMapping)>0 || len(op.OptionalRequestMapping)>0) { return fmt.Errorf("operation %s: use query_mapping or request body mappings, not both",name) }
 		if op.ResponseCollectionPath!="" && len(op.ResponseMapping)>0 { return fmt.Errorf("operation %s: use response_mapping or response_collection_path, not both",name) }
+		if op.ResponseResourcesPath!="" && op.Effect!="write" { return fmt.Errorf("operation %s: response_resources_path is only allowed for write operations",name) }
+		if op.ResponseResourcesPath!="" && !validFieldPath(op.ResponseResourcesPath) { return fmt.Errorf("operation %s: invalid response_resources_path",name) }
+		if op.ResponseResourcesPath!="" && len(op.ResponseResourceMapping)==0 { return fmt.Errorf("operation %s: response_resources_path requires response_resource_mapping",name) }
+		if op.ResponseResourcesPath=="" && (len(op.ResponseResourceMapping)>0 || len(op.ResponseResourceDefaults)>0) { return fmt.Errorf("operation %s: response resource mappings require response_resources_path",name) }
 		if op.ResponseCollectionPath!="" && op.Effect!="read" { return fmt.Errorf("operation %s: response collections are only allowed for read operations",name) }
 		for target,source:=range op.QueryMapping { if !validFieldPath(target) || !validFieldPath(source) || op.Effect!="read" { return fmt.Errorf("operation %s: invalid query_mapping",name) } }
 		for target,source:=range op.RequestMapping { if !validFieldPath(target) || !validFieldPath(source) { return fmt.Errorf("operation %s: invalid request_mapping path",name) } }
@@ -201,6 +208,8 @@ func (c Config) Validate() error {
 		for target:=range op.ResponseDefaults { if !validFieldPath(target) { return fmt.Errorf("operation %s: invalid response_defaults path",name) } }
 		for target,source:=range op.ResponseItemMapping { if !validFieldPath(target) || !validFieldPath(source) { return fmt.Errorf("operation %s: invalid response_item_mapping path",name) } }
 		for target:=range op.ResponseItemDefaults { if !validFieldPath(target) { return fmt.Errorf("operation %s: invalid response_item_defaults path",name) } }
+		for target,source:=range op.ResponseResourceMapping { if !validFieldPath(target) || !validFieldPath(source) { return fmt.Errorf("operation %s: invalid response_resource_mapping path",name) } }
+		for target:=range op.ResponseResourceDefaults { if !validFieldPath(target) { return fmt.Errorf("operation %s: invalid response_resource_defaults path",name) } }
 		if op.SuccessResponse!=nil && (!validFieldPath(op.SuccessResponse.Path) || strings.TrimSpace(op.SuccessResponse.Equals)=="") { return fmt.Errorf("operation %s: success_response requires a valid path and non-empty equals",name) }
 		if op.SuccessResponse!=nil && op.ResponseFormat!="" && op.ResponseFormat!="json" { return fmt.Errorf("operation %s: success_response requires JSON responses",name) }
 		if op.ResponseCollectionPath!="" && (!validFieldPath(op.ResponseCollectionPath) || len(op.ResponseItemMapping)==0) { return fmt.Errorf("operation %s: response_collection_path requires a valid response_item_mapping",name) }
