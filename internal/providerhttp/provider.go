@@ -126,8 +126,6 @@ func (p *Provider) GetResource(ctx context.Context,resourceID string)(purchase.R
 func (p *Provider) Renew(ctx context.Context,request purchase.RenewalRequest,resource purchase.Resource)(purchase.Renewal,error) {
 	if _,ok:=p.config.Operations["renew"]; !ok { return purchase.Renewal{},errors.New("provider does not define renew operation") }
 	operation:=p.config.Operations["renew"]
-	if operation.RenewalPeriodUnit!="" && request.Period.Unit!=operation.RenewalPeriodUnit { return purchase.Renewal{},fmt.Errorf("provider %s renewal requires period unit %q",p.ID(),operation.RenewalPeriodUnit) }
-	if len(operation.RenewalPeriodCounts)>0 { allowed:=false; for _,count:=range operation.RenewalPeriodCounts { if request.Period.Count==count { allowed=true; break } }; if !allowed { return purchase.Renewal{},fmt.Errorf("provider %s does not support renewal period %d %s",p.ID(),request.Period.Count,request.Period.Unit) } }
 	source:=map[string]any{"request":request,"resource":resource}
 	payload,err:=requestPayloadWithConfig(p.config,operation,source)
 	if err!=nil{return purchase.Renewal{},err}
