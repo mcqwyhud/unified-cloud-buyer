@@ -9,7 +9,6 @@ providers/<provider-id>/
   provider.yaml
   products.yaml
   workflows/
-    认证 profile 配置（provider.yaml）
     product-list.yaml
     stock-check.yaml
     create-order.yaml
@@ -89,22 +88,32 @@ workflow:
     - id: "request_products"
       type: "http_request"
       request:
+        operation: "read"
         method: "GET"
         path: "/v1/products"
-      timeout: "10s"
+        timeout: "10s"
       on_success: "map_products"
       on_failure: "request_failed"
 
     - id: "map_products"
       type: "transform"
-      # 映射语法尚未标准化。
+      output_expr: "steps.request_products.output.body.data"
       on_success: "return_products"
+      on_failure: "mapping_failed"
+
+    - id: "mapping_failed"
+      type: "fail"
+      code: "PROVIDER_RESPONSE_MAPPING_FAILED"
+      message: "供应商商品响应映射失败"
 
     - id: "request_failed"
-      type: "return_error"
+      type: "fail"
+      code: "PROVIDER_REQUEST_FAILED"
+      message: "供应商商品查询失败"
 
     - id: "return_products"
       type: "return"
+      output_expr: "steps.map_products.output"
 ```
 
 该片段仅用于说明设计意图。准确字段名、表达式语法、跳转语义和步骤属性，必须以未来发布的 JSON Schema 和运行时实现为准。
