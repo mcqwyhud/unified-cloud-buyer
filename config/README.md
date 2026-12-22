@@ -2,7 +2,7 @@
 
 供应商配置、请求模板和本地凭证统一放在本目录。真实凭证只保存在本机 credentials.yaml，不能提交。
 
-\`\`\`text
+```text
 config/
   credentials.example.yaml
   credentials.yaml              # 本地文件，Git 忽略
@@ -19,7 +19,7 @@ config/
         renew.yaml                  # 按需创建
         release.yaml                # 按需创建
         templates/*.json
-\`\`\`
+```
 
 ## 配置规则
 
