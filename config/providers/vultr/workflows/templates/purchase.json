@@ -4,7 +4,7 @@
   "os_id": "{{request.parameters.os_id?}}",
   "snapshot_id": "{{request.parameters.snapshot_id?}}",
   "enable_ipv6": "{{request.parameters.enable_ipv6?}}",
-  "ssh_key_ids": "{{request.parameters.ssh_key_ids?}}",
+  "sshkey_id": "{{request.parameters.ssh_key_ids?}}",
   "user_data": "{{request.parameters.user_data?}}",
   "label": "{{request.parameters.label?}}",
   "tag": "{{request.parameters.tag?}}"
