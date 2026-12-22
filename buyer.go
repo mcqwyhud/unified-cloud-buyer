@@ -11,12 +11,12 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/mcqwyhud/unified-cloud-buyer/internal/catalog"
-	"github.com/mcqwyhud/unified-cloud-buyer/internal/providerconfig"
-	"github.com/mcqwyhud/unified-cloud-buyer/internal/providerhttp"
-	"github.com/mcqwyhud/unified-cloud-buyer/internal/providerruntime"
-	"github.com/mcqwyhud/unified-cloud-buyer/internal/purchase"
-	"github.com/mcqwyhud/unified-cloud-buyer/internal/toolhandler"
+	"github.com/mcqwyhud/unified-service-tool/internal/catalog"
+	"github.com/mcqwyhud/unified-service-tool/internal/providerconfig"
+	"github.com/mcqwyhud/unified-service-tool/internal/providerhttp"
+	"github.com/mcqwyhud/unified-service-tool/internal/providerruntime"
+	"github.com/mcqwyhud/unified-service-tool/internal/purchase"
+	"github.com/mcqwyhud/unified-service-tool/internal/toolhandler"
 )
 
 type Request = purchase.Request
@@ -55,7 +55,7 @@ type Client struct {
 
 func New(options Options) (*Client, error) {
 	configDir := strings.TrimSpace(options.ConfigDir)
-	if configDir == "" { configDir = strings.TrimSpace(os.Getenv("BUYER_CONFIG_DIR")) }
+	if configDir == "" { configDir = strings.TrimSpace(os.Getenv("UST_CONFIG_DIR")) }
 	if configDir == "" { configDir = "config" }
 	configs, err := providerconfig.LoadDirectory(configDir)
 	if err != nil { return nil, err }
@@ -76,11 +76,11 @@ func New(options Options) (*Client, error) {
 		providers = append(providers, provider)
 	}
 	dbPath := strings.TrimSpace(options.DatabasePath)
-	if dbPath == "" { dbPath = strings.TrimSpace(os.Getenv("BUYER_DB_PATH")) }
+	if dbPath == "" { dbPath = strings.TrimSpace(os.Getenv("UST_DB_PATH")) }
 	if dbPath == "" {
 		home, homeErr := os.UserHomeDir()
 		if homeErr != nil { return nil, homeErr }
-		dbPath = filepath.Join(home, ".local", "state", "unified-cloud-buyer", "state.db")
+		dbPath = filepath.Join(home, ".local", "state", "unified-service-tool", "state.db")
 	}
 	if err := os.MkdirAll(filepath.Dir(dbPath), 0700); err != nil { return nil, err }
 	store, err := purchase.OpenSQLiteStore(dbPath)
