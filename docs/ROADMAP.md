@@ -36,7 +36,8 @@
 - [x] CLI：providers list/validate、capabilities list、purchase、renew、tool。
 - [x] CLI 默认打开持久化 SQLite。
 - [x] config 目录自动发现和安装携带。
-- [ ] purchase.get / resource.get / result_unknown 核实工具。
+- [x] purchase.get / resource.get / resource.renew.get 状态查询工具。
+- [ ] result_unknown 自动核实与恢复工作流。
 - [ ] 订单和资源状态历史的完整持久化模型。
 
 ## 阶段 4：生产可靠性
