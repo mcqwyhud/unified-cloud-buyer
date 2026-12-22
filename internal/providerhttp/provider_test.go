@@ -63,3 +63,27 @@ required: [region, vcpu]
 	offers,err=provider.Discover(context.Background(),req); if err!=nil { t.Fatal(err) }
 	if len(offers)!=0 { t.Fatalf("expected no matching offer, got %+v",offers) }
 }
+
+func TestProviderResourceLookupAndRenewal(t *testing.T) {
+	server:=httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){
+		w.Header().Set("Content-Type","application/json")
+		switch r.URL.Path {
+		case "/resources":
+			_ = json.NewEncoder(w).Encode(map[string]any{"item":map[string]any{"resource_id":"vm-1","state":"active","renewable":true,"expires":"2027-01-01T00:00:00Z"}})
+		case "/renewals":
+			_ = json.NewEncoder(w).Encode(map[string]any{"renewal_id":"rn-1","state":"accepted","expires":"2027-02-01T00:00:00Z"})
+		default: http.NotFound(w,r)
+		}
+	}))
+	defer server.Close()
+	cfg:=providerconfig.Config{SchemaVersion:"1",Provider:providerconfig.Provider{ID:"demo",Name:"Demo"},API:providerconfig.API{BaseURL:server.URL,AllowedHosts:[]string{"127.0.0.1"},Timeout:providerconfig.Duration(5e9)},Operations:map[string]providerconfig.Operation{
+		"resource_get":{Effect:"read",Method:"GET",Path:"/resources",QueryMapping:map[string]string{"id":"resource_id"},ResponseMapping:map[string]string{"id":"item.resource_id","status":"item.state","renewable":"item.renewable","expires_at":"item.expires"}},
+		"renew":{Effect:"write",Method:"POST",Path:"/renewals",RequestMapping:map[string]string{"resource_id":"resource.id","period_unit":"request.period.unit","period_count":"request.period.count"},ResponseMapping:map[string]string{"id":"renewal_id","status":"state","expires_at":"expires"}},
+	}}
+	provider,err:=New(cfg,providerruntime.New(server.Client())); if err!=nil { t.Fatal(err) }
+	resource,err:=provider.GetResource(context.Background(),"vm-1"); if err!=nil { t.Fatal(err) }
+	if resource.ID!="vm-1" || !resource.Renewable { t.Fatalf("unexpected resource: %+v",resource) }
+	renewal,err:=provider.Renew(context.Background(),purchase.RenewalRequest{ProviderID:"demo",ResourceID:"vm-1",Period:purchase.RenewalPeriod{Unit:"month",Count:1},IdempotencyKey:"renew-1"},resource)
+	if err!=nil { t.Fatal(err) }
+	if renewal.ID!="rn-1" || renewal.ExpiresAt!="2027-02-01T00:00:00Z" { t.Fatalf("unexpected renewal: %+v",renewal) }
+}
