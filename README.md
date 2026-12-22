@@ -41,7 +41,7 @@
 - [通用领域模型（提案）](docs/DOMAIN_MODEL.md)
 - [分类与能力体系（提案）](docs/CAPABILITY_SYSTEM.md)
 - [统一计费模型（提案）](docs/PRICING_MODEL.md)
-- [Go 工程结构（提案）](docs/GO_PROJECT_STRUCTURE.md)
+- [Go 工程结构](docs/GO_PROJECT_STRUCTURE.md)
 - [业务工具接口契约（提案）](docs/TOOL_CONTRACT.md)
 - [供应商定义格式](docs/PROVIDER_FORMAT.md)
 - [工作流 DSL](docs/WORKFLOW_DSL.md)
