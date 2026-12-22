@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/mcqwyhud/unified-cloud-buyer/internal/providerconfig"
+	"github.com/mcqwyhud/unified-service-tool/internal/providerconfig"
 )
 
 func testConfig(serverURL string) providerconfig.Config {
