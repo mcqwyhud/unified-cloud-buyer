@@ -7,8 +7,8 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/mcqwyhud/unified-cloud-buyer/internal/purchase"
-	"github.com/mcqwyhud/unified-cloud-buyer/internal/providerruntime"
+	"github.com/mcqwyhud/unified-service-tool/internal/purchase"
+	"github.com/mcqwyhud/unified-service-tool/internal/providerruntime"
 )
 
 // SupportsRelease reports whether this provider declares a destructive release operation.
