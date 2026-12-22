@@ -192,7 +192,7 @@ Offer 是可购买项；Inventory/Availability 表示可用性观测；Quote 表
 
 统一计费模型采用小核心：第一版标准化 one_time（一次性）、recurring（周期固定）和 usage_based（按量）三种模型；复杂阶梯价、折扣、套餐和区域组合价由供应商报价工作流计算，核心只校验和保存标准化 Quote。无法准确归一化时使用 custom_quote，不猜测、不伪造月价。
 
-完整字段、单位、比较、预算和 YAML 约定见 [PRICING_MODEL.md](PRICING_MODEL.md)。不要在核心增加通用定价 DSL 或公式解释器。
+价格字段、单位和比较约定见 [PRICING_MODEL.md](PRICING_MODEL.md)。统一云商不维护供应商余额，也不做余额或预算检查。不要在核心增加通用定价 DSL 或公式解释器。
 
 ## 7. Order 与 OrderLine
 
@@ -311,7 +311,7 @@ Schema 变更规则：
 - `internal/domain/fulfillment`：Fulfillment、Delivery status。
 - `internal/domain/resource`：Resource、Entitlement、UsageRecord、Relationship。
 - `internal/domain/provider`：Provider、ProviderAccount、Capability support。
-- `internal/domain/policy`：预算、允许类别、风险等级和采购约束。
+- 采购确认与副作用约束由采购应用服务执行；第一版不单独建立预算/余额策略域。
 
 不要把所有类型堆进一个 domain/common 包。包拆分按依赖和领域边界，而不是为了目录数量。
 
