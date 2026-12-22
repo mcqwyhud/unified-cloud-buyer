@@ -58,6 +58,14 @@ func (s *memoryStore) Claim(ctx context.Context, key, hash string) (IdempotencyR
 	defer s.mu.Unlock()
 	if record, ok := s.records[key]; ok {
 		if record.RequestHash != hash { return IdempotencyRecord{}, false, ErrIdempotencyConflict }
+		// A reserved record has not reached the external write call. It is safe
+		// to take over after a crashed/stalled discovery phase; the previous
+		// owner token can no longer transition it to submitting.
+		if record.Status == "reserved" {
+			record.OwnerToken = token
+			s.records[key] = record
+			return record, true, nil
+		}
 		return record, false, nil
 	}
 	record := IdempotencyRecord{Key:key, RequestHash:hash, Status:"reserved", OwnerToken:token}
