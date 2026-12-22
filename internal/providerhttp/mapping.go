@@ -32,7 +32,13 @@ func responsePayload(operation providerconfig.Operation, raw []byte, collection 
 		items,ok:=value.([]any); if !ok{return nil,errors.New("response collection path is not an array")}
 		mapped:=make([]any,0,len(items))
 		for _,item:=range items {
-			entry,err:=mapFields(item,operation.ResponseItemMapping); if err!=nil{return nil,err}; mapped=append(mapped,entry)
+			entry,err:=mapFields(item,operation.ResponseItemMapping); if err!=nil{return nil,err}
+			for target,defaultValue:=range operation.ResponseItemDefaults {
+				if _,exists:=getPath(entry,target); !exists {
+					if err:=setPath(entry,target,defaultValue); err!=nil{return nil,err}
+				}
+			}
+			mapped=append(mapped,entry)
 		}
 		return json.Marshal(map[string]any{"offers":mapped})
 	}
