@@ -1,6 +1,6 @@
 # 开发进度
 
-> 当前状态：设计与文档基线；尚未进入可运行程序实现。统一 HTTP API、领域模型、工具层和 Go 工程结构均为设计提案。
+> 当前状态：已创建 Go CLI 与 HTTP 服务最小骨架；采购业务能力尚未实现。统一 HTTP API、领域模型、工具层和供应商运行时仍以设计文档为准。
 
 > 最后更新：2026-12-22
 
@@ -28,8 +28,8 @@
 
 ## 尚未实现
 
-- [ ] Go module、程序入口和 CLI 命令。
-- [ ] 按 [HTTP_API.md](HTTP_API.md) 实现统一 HTTP API Handler、请求/响应校验和认证授权。
+- [x] Go module、程序入口、version/help/serve CLI 命令。
+- [ ] 按 [HTTP_API.md](HTTP_API.md) 实现统一 HTTP API Handler、请求/响应校验和认证授权（当前仅有 /healthz）。
 - [ ] CLI 与 HTTP Handler 共用的 Application Service。
 - [ ] 领域模型 Go 类型和值对象。
 - [ ] 分类目录、能力 Schema 和属性校验器。
@@ -38,7 +38,7 @@
 - [ ] 供应商 YAML 正式 JSON Schema 和加载器。
 - [ ] 通用 Provider HTTP Runtime、CEL 环境和安全 HTTP transport。
 - [ ] SQLite schema 与迁移。
-- [ ] 预算、确认、幂等、订单 unknown 对账。
+- [ ] 报价确认、幂等、订单 unknown 对账。
 - [ ] 业务工具接口、注册表和处理器。
 - [ ] 工具契约 JSON Schema 和自动化测试。
 - [ ] 供应商模拟服务和多品类端到端测试。
@@ -51,7 +51,7 @@
 2. 评审 [DOMAIN_MODEL.md](DOMAIN_MODEL.md)、[CAPABILITY_SYSTEM.md](CAPABILITY_SYSTEM.md) 与 [PRICING_MODEL.md](PRICING_MODEL.md)，确定核心交易模型、能力发布规则和第一版计费子集。
 3. 将 compute.virtual-machine、network.ip-address、storage.object-storage 三类虚构商品放进同一目录/报价/订单契约中验证；它们是测试数据，不是三套系统。
 4. 定稿工作流 DSL、Provider YAML Schema 和统一 HTTP Runtime 的最小步骤集。
-5. 立即初始化 Go module，按纵向可运行切片实现领域对象、统一 HTTP API、fake provider、通用供应商 HTTP Runtime 和测试。
+5. 从最小领域对象与应用服务开始，逐步打通统一 HTTP API、fake provider、通用供应商 HTTP Runtime 和测试。
 
 ## 待评审风险
 
