@@ -57,7 +57,7 @@
 目标目录：
 
 ```text
-config/providers/<provider-id>/
+config/providers/<provider-id-or-localized-name>/
 ├── provider.yaml
 ├── products.yaml                 # 确有静态商品数据时才创建
 └── workflows/
@@ -72,11 +72,11 @@ config/providers/<provider-id>/
 
 以上操作文件均为可选项。**文件存在即表示配置了该操作；文件不存在即表示不支持该操作。** 不要创建空文件，也不要猜测端点。
 
-provider.yaml 只保存供应商身份、API 基础设置、允许访问的主机和凭证引用。真实凭证统一放在 config/credentials.yaml，provider.yaml、workflow 和模板中禁止写入密钥。HTTP 方法、路径、请求/响应映射放在对应 workflow 中。复杂请求体放在 templates 目录中。
+目录可使用供应商中文名；provider.id 仍使用稳定的小写英文标识，并用于凭证映射。provider.yaml 只保存供应商身份、API 基础设置、允许访问的主机和凭证引用。真实凭证统一放在 config/credentials.yaml，provider.yaml、workflow 和模板中禁止写入密钥。HTTP 方法、路径、请求/响应映射放在对应 workflow 中。复杂请求体放在 templates 目录中。
 
 每个 workflow 只描述一次 HTTP API 调用，不要把多个 API 步骤伪装成一个 workflow。
 
-### 4. 模板规则
+#当前 Runtime 额外支持通用 `alibaba_rpc` 认证：通过 `access_key_id` / `access_key_secret` 凭证和每个操作的 `rpc_action` / `rpc_version` 配置完成 HMAC-SHA1 签名。阿里云 ECS 可作为 RPC 签名配置示例；不得把签名实现写成供应商专属业务分支。\n\n## 4. 模板规则
 
 - `{{request.requirements.region}}`：必填路径，缺失时报错。
 - `{{request.parameters.user_data?}}`：可选路径，缺失时省略所在 JSON 对象字段。
@@ -116,7 +116,7 @@ go run ./cmd/buyer providers list
 
 ## 已验证的配置驱动案例：UpCloud
 
-UpCloud 已作为配置驱动接入案例。其供应商目录通过 provider.yaml、discover/purchase/resource_get/release workflow 和 purchase JSON 模板描述 API；新增该供应商没有增加生产 Go Runtime 代码。
+UpCloud 和阿里云 ECS 已作为配置驱动接入案例。其供应商目录通过 provider.yaml、discover/purchase/resource_get/release workflow 和 purchase JSON 模板描述 API；新增该供应商没有增加生产 Go Runtime 代码。
 
 该案例也验证了边界必须如实记录：
 - UpCloud 删除服务器要求服务器先处于 stopped 状态；当前没有独立 stop workflow，因此不能把“任意状态均可释放”当作已支持。
