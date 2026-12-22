@@ -15,8 +15,10 @@ config/credentials.yaml 已加入 .gitignore。程序不从环境变量读取 AP
 ## 配置文件
 
 - provider.yaml：Vultr API 地址、主机白名单和认证。
-- workflows/discover.yaml：读取 VPS 套餐。
-- workflows/purchase.yaml + workflows/templates/purchase.json：创建 VPS。
+- workflows/discover.yaml：读取 VPS 套餐；offer.product_id 和 attributes.plan 都映射为 Vultr plan ID，供调用方精确筛选套餐。
+- workflows/os_list.yaml：读取操作系统列表，供 SUI 按 osName 解析 os_id。
+- workflows/list.yaml：列出实例资源。
+- workflows/purchase.yaml + workflows/templates/purchase.json：创建 VPS；SSH Key 参数映射到 Vultr API 的 sshkey_id 字段。
 - workflows/resource_get.yaml：读取实例详情。
 - workflows/release.yaml：通过 DELETE 删除指定实例，成功状态为 HTTP 204。
 
@@ -27,7 +29,7 @@ config/credentials.yaml 已加入 .gitignore。程序不从环境变量读取 AP
 ```json
 {
   "category": "compute.virtual-machine",
-  "requirements": {"region": "lax", "vcpu": 1, "memory_mib": 2048},
+  "requirements": {"region": "lax", "plan": "vc2-1c-1gb"},
   "parameters": {
     "os_id": 1743,
     "snapshot_id": "optional-snapshot-id",
