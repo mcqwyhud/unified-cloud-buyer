@@ -21,6 +21,7 @@
 - [x] Category、Capability 和版本化属性 Schema 扩展机制提案。
 - [x] 分类与能力体系独立设计：命名空间、Schema 兼容、映射、单位和比较规则（见 [CAPABILITY_SYSTEM.md](CAPABILITY_SYSTEM.md)）。
 - [x] Money、Quantity、Availability、PricingModel 和跨供应商可比性原则。
+- [x] 轻量计费模型提案：一次性、周期固定、按量；复杂价格由供应商报价工作流计算（见 [PRICING_MODEL.md](PRICING_MODEL.md)）。
 
 ## 尚未实现
 
@@ -41,7 +42,7 @@
 
 ## 建议下一步
 
-1. 评审 [DOMAIN_MODEL.md](DOMAIN_MODEL.md) 与 [CAPABILITY_SYSTEM.md](CAPABILITY_SYSTEM.md)，确定核心交易模型、能力发布规则和第一版计费子集。
+1. 评审 [DOMAIN_MODEL.md](DOMAIN_MODEL.md)、[CAPABILITY_SYSTEM.md](CAPABILITY_SYSTEM.md) 与 [PRICING_MODEL.md](PRICING_MODEL.md)，确定核心交易模型、能力发布规则和第一版计费子集。
 2. 评审分类与 Capability Schema 的发布和兼容策略。
 3. 将 compute.virtual-machine、network.ip-address、storage.object-storage 三类虚构商品做成模型验证样例。
 4. 定稿 Money/Quantity 的 Go 类型和 SQLite 存储方案。
