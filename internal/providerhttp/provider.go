@@ -37,6 +37,11 @@ func New(config providerconfig.Config, runtime *providerruntime.Runtime, options
 func (p *Provider) ID() string { return p.config.Provider.ID }
 
 func (p *Provider) Discover(ctx context.Context,request purchase.Request)([]purchase.Offer,error) {
+	if len(p.config.Provider.Categories)>0 {
+		allowed:=false
+		for _,category:=range p.config.Provider.Categories { if category==request.Category { allowed=true; break } }
+		if !allowed { return nil,nil }
+	}
 	if _,ok:=p.config.Operations["discover"]; !ok { return nil,errors.New("provider does not define discover operation") }
 	operation:=p.config.Operations["discover"]
 	source:=map[string]any{"request":request}
