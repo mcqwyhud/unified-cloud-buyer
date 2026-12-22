@@ -1,21 +1,45 @@
 # 统一云商（Unified Cloud Buyer）
 
-一个按需执行、配置驱动的通用自动采购工具。所有商品类别共用统一业务入口、Provider Runtime、订单与资源生命周期模型。
+一个按需执行、可嵌入 Go SDK、配置驱动的通用云服务采购工具。VPS、住宅 IP、代理、存储等品类共用同一套采购与资源生命周期业务层。
 
-> **当前状态：** 采购/续费核心、SQLite 幂等、协议无关 Tool Handler、CLI 已实现。Provider Runtime V2 第一批基础能力已加入代码：JSON / Form / XML 请求编码、JSON / XML 响应解码，以及 Bearer、Basic、API Key（Header / Query / Form）认证。Path / Query / Header / Body 的受限字段映射已具备；CEL 表达式和 Workflow DAG 尚未实现。请以 [开发进度](docs/DEVELOPMENT.md) 为准。
+> 当前实现：Go SDK、CLI、协议无关 Tool Handler 共用 Application Service；支持采购、资源查询、续费和显式释放；供应商通过 `config/providers/<id>/provider.yaml` 声明 API。真实供应商能力以 [供应商清单](docs/SUPPORTED_PROVIDERS.md) 标注为准。
 
-## 设计原则
+## 设计边界
 
-- 不按 VPS、住宅 IP、GPU、存储、域名等拆分采购主流程。
-- 首次购买使用 `purchase`；已有资源续费使用 `resource.renew`。
-- 类别属性由 Capability Schema 描述，供应商 API 差异由 YAML 映射。
-- 价格仅是可选策略数据，不建设财务系统。
-- 默认自动提交；调用工具即授权本次副作用。
-- 写请求结果不确定时持久化 `result_unknown`，绝不盲目重试。
-- CLI 按需启动并退出，不提供对外 HTTP Server，不运行常驻 worker。
-- 同机多进程共用 SQLite 文件；多机部署需中心化存储适配。
+- 按需执行，不监听 HTTP 端口、不运行常驻 worker。
+- 不实现 MCP 客户端或服务端；外部适配器调用协议无关 Tool Handler。
+- 所有 YAML 统一放在 `config/`。
+- 不执行 YAML 中的 Shell、Python、JavaScript 或其他任意代码。
+- 不建设 Workflow DAG、CEL 表达式引擎或通用低代码平台。
+- 写请求先持久化 `submitting`；结果未知时进入 `result_unknown`，不自动重放。
+- 释放是显式破坏性操作，必须精确指定 provider_id 和 resource_id。
+- 价格是可选筛选信息，不建设财务系统。
 
-## 命令
+## Go SDK
+
+外部 Go 项目可直接导入模块根包：
+
+```go
+import buyer "github.com/mcqwyhud/unified-cloud-buyer"
+
+client, err := buyer.New(buyer.Options{
+    ConfigDir: "./config",
+    DatabasePath: "./buyer-state.db",
+})
+if err != nil { /* handle error */ }
+defer client.Close()
+
+result, err := client.Purchase(ctx, buyer.Request{
+    Category: "compute.virtual-machine",
+    Requirements: requirements,
+    Quantity: 1,
+    IdempotencyKey: "stable-request-key",
+})
+```
+
+SDK 也提供 `GetResource`、`Renew`、`Release`、状态查询和通用 `Call`。SDK 使用 SQLite 持久化幂等状态；多个进程应共享同一数据库文件。
+
+## CLI
 
 ```sh
 buyer version
@@ -24,22 +48,14 @@ buyer providers validate
 buyer capabilities list
 buyer purchase request.json
 buyer renew renewal.json
-buyer tool resource.renew renewal.json
-buyer tool purchase.get purchase-status.json
-buyer tool resource.renew.get renewal-status.json
 buyer tool resource.get resource.json
-cat request.json | buyer purchase -
+buyer tool resource.release release.json
+buyer tool resource.release.get release-status.json
 ```
 
-## 安装
+工具输入为 JSON 文件，也可通过标准输入 `-` 传入。环境变量：`BUYER_CONFIG_DIR`、`BUYER_DB_PATH`。
 
-```sh
-make install
-# 或
-sh install.sh
-```
-
-## 配置结构
+## 配置目录
 
 ```text
 config/
@@ -47,36 +63,27 @@ config/
 └── providers/
     └── <provider-id>/
         ├── provider.yaml
-        ├── products.yaml
-        └── workflows/
+        └── products.yaml
 ```
 
-所有 YAML 统一放在 `config/`。供应商配置不得包含真实 Secret，不执行任意脚本。V1 与 V2 实现状态以 [开发进度](docs/DEVELOPMENT.md) 为准。
+## 供应商状态
 
-## 已提供的供应商 YAML
-
-| 供应商 | 类别 | 已配置操作 | 状态 |
-|---|---|---|---|
-| [Vultr](config/providers/vultr/) | VPS / `compute.virtual-machine` | 套餐发现、创建实例 | V1 配置；真实下单尚待沙箱/账户验证 |
-| Example（`config/providers/example/`） | 示例 | 仅用于格式演示 | `.invalid` 假地址 |
-
-供应商清单见[已支持供应商](docs/SUPPORTED_PROVIDERS.md)。AI 配置生成指南见 [AI 供应商配置生成教程](docs/AI_PROVIDER_BUILDER.md)。
+| 供应商 | 已配置操作 | 状态 |
+|---|---|---|
+| [Vultr](config/providers/vultr/) | 套餐发现、创建、实例查询、实例释放 | YAML 已提供；真实账户端到端验证待完成 |
+| Example | 格式演示 | 使用 `.invalid` 地址，不可用于真实采购 |
 
 ## 文档
 
 - [系统架构](docs/ARCHITECTURE.md)
 - [开发进度](docs/DEVELOPMENT.md)
 - [路线图](docs/ROADMAP.md)
-- [Provider Runtime V2 架构方案](docs/PROVIDER_RUNTIME_V2.md)
 - [业务工具契约](docs/TOOL_CONTRACT.md)
-- [已提供供应商配置清单](docs/SUPPORTED_PROVIDERS.md)
-- [AI 供应商 YAML 生成教程](docs/AI_PROVIDER_BUILDER.md)
+- [资源生命周期](docs/RESOURCE_LIFECYCLE.md)
 - [供应商配置格式](docs/PROVIDER_FORMAT.md)
-- [能力体系](docs/CAPABILITY_SYSTEM.md)
-- [资源生命周期与续费](docs/RESOURCE_LIFECYCLE.md)
-- [工作流 DSL 提案](docs/WORKFLOW_DSL.md)
-- [安全设计](docs/SECURITY.md)
+- [AI 供应商 YAML 生成教程](docs/AI_PROVIDER_BUILDER.md)
 - [AI 开发协作规范](docs/AI_DEVELOPMENT.md)
+- [安全设计](docs/SECURITY.md)
 
 ## 开源协议
 

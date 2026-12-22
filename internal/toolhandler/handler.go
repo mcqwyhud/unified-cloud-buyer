@@ -1,15 +1,15 @@
 package toolhandler
 
 import (
-	"context"
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 
-	"github.com/mcqwyhud/unified-cloud-buyer/internal/purchase"
 	"github.com/mcqwyhud/unified-cloud-buyer/internal/catalog"
+	"github.com/mcqwyhud/unified-cloud-buyer/internal/purchase"
 )
 
 type Handler struct { purchases *purchase.Service; registry *catalog.Registry }
@@ -41,6 +41,10 @@ func (h *Handler) Call(ctx context.Context,name string,input json.RawMessage)(an
 		var request struct { IdempotencyKey string `json:"idempotency_key"` }
 		if err:=decode(input,&request); err!=nil{return nil,err}
 		return h.purchases.GetRenewal(ctx,request.IdempotencyKey)
+	case "resource.release.get":
+		var request struct { IdempotencyKey string `json:"idempotency_key"` }
+		if err:=decode(input,&request); err!=nil{return nil,err}
+		return h.purchases.GetRelease(ctx,request.IdempotencyKey)
 	case "resource.get":
 		var request struct { ProviderID string `json:"provider_id"`; ResourceID string `json:"resource_id"` }
 		if err:=decode(input,&request); err!=nil{return nil,err}
@@ -49,6 +53,10 @@ func (h *Handler) Call(ctx context.Context,name string,input json.RawMessage)(an
 		var request purchase.RenewalRequest
 		if err:=decode(input,&request); err!=nil { return nil,err }
 		return h.purchases.Renew(ctx,request)
+	case "resource.release":
+		var request purchase.ReleaseRequest
+		if err:=decode(input,&request); err!=nil { return nil,err }
+		return h.purchases.Release(ctx,request)
 	default:
 		return nil,fmt.Errorf("unknown tool %q",name)
 	}

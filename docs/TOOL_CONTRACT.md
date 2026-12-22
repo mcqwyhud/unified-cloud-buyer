@@ -1,92 +1,48 @@
 # 业务工具接口契约
 
-> 当前实现了 purchase、resource.renew、purchase.get、resource.renew.get、resource.get 五个协议无关工具。商品搜索、资源列表和完整对账仍在路线图中。未来 Sui MCP 只负责协议适配。
+Go SDK、CLI 和外部协议适配器共用同一 Application Service。Tool Handler 使用 JSON 输入，不依赖 MCP SDK。
 
-## 1. 核心写工具
+## 工具列表
 
-### purchase
-- effect：write
-- 作用：根据需求和策略发现 Offer、筛选、选择并提交购买。
-- 输入：Purchase Request。
-- 输出：Purchase Result / Order 状态。
+| Tool ID | 类型 | 输入 | 说明 |
+|---|---|---|---|
+| `purchase` | 写 | Purchase Request | 发现、筛选并提交采购 |
+| `purchase.get` | 读 | `idempotency_key` | 查询采购状态 |
+| `resource.get` | 读 | `provider_id`, `resource_id` | 查询资源 |
+| `resource.renew` | 写 | Renewal Request | 续费已有资源 |
+| `resource.renew.get` | 读 | `idempotency_key` | 查询续费状态 |
+| `resource.release` | 破坏性写 | Release Request | 释放/删除已有资源 |
+| `resource.release.get` | 读 | `idempotency_key` | 查询释放状态 |
 
-### resource.renew
-- effect：write
-- 作用：延长已有资源的有效期。
-- 输入：provider_id、resource_id、period.unit/count、idempotency_key。
-- 输出：Renewal Result，包含供应商续费状态、资源和有效期信息。
+## 释放请求
 
-续费必须定位已有资源实例，不接受仅有 product_id 的请求。每个资源的每次续费周期使用独立且稳定的幂等键。
+```json
+{
+  "provider_id": "vultr",
+  "resource_id": "vultr-instance-id",
+  "idempotency_key": "release-vultr-instance-id"
+}
+```
 
-## 2. 查询工具
+释放操作不可逆。调用方必须明确发起，并提供精确资源 ID。Service 在写请求前查询资源、校验返回身份和活动状态；不把 stop/halt 当作 release。成功的 HTTP 204 是有效确认，不要求响应 JSON。
 
-- `purchase.get`：按幂等键读取采购状态和已保存结果。
-- `resource.renew.get`：按续费幂等键读取续费状态和已保存结果。
-- `resource.get`：按 provider_id + resource_id 查询供应商资源。
+## 幂等和未知结果
 
-查询工具不触发写操作。`result_unknown` 只返回当前已知状态，不代表已自动核实。
+- 所有写操作使用 SQLite 持久化幂等记录。
+- 同一 key 对应不同请求内容会冲突。
+- 写请求前先保存 `submitting`。
+- 明确拒绝保存为 `rejected`；网络中断、超时或响应无法确认保存为 `result_unknown`。
+- `result_unknown` 不会自动重放；调用方应先查询供应商侧状态再决定后续操作。
+- 释放使用独立的 `release:` 幂等键命名空间，和采购/续费互不冲突。
 
-## 3. CLI / Tool Handler
+## CLI 调用
 
 ```sh
 buyer purchase request.json
 buyer renew renewal.json
-buyer tool purchase.get purchase-status.json
 buyer tool resource.get resource.json
+buyer tool resource.release release.json
+buyer tool resource.release.get release-status.json
 ```
 
-Tool Handler 使用 JSON 输入，不依赖 MCP SDK。未来外部适配器调用相同 Handler。
-
-## 4. 购买请求
-
-```json
-{
-  "category": "compute.virtual-machine",
-  "capability_id": "compute.virtualization",
-  "capability_version": "1.0.0",
-  "requirements": {
-    "region": "us",
-    "vcpu": 4,
-    "memory_mib": 8192,
-    "architecture": "x86_64"
-  },
-  "parameters": {
-    "os_id": 1743,
-    "enable_ipv6": false,
-    "ssh_key_ids": [],
-    "user_data": "",
-    "label": "",
-    "tag": ""
-  },
-  "quantity": 1,
-  "idempotency_key": "stable-key-for-this-intent"
-}
-```
-
-Capability ID/version 同时提供时，Tool Handler 使用 Registry 校验 Requirements。未提供时不执行 Capability Schema 校验。`parameters` 用于传递供应商采购所需、但不参与商品匹配的参数，例如 OS ID、SSH Key、启动脚本和标签；它们由 Provider YAML 映射到供应商 API，不应混入通用能力属性。
-
-## 5. 续费请求
-
-```json
-{
-  "provider_id": "provider-id",
-  "resource_id": "provider-resource-id",
-  "period": {"unit": "month", "count": 1},
-  "idempotency_key": "resource-id-renewal-period"
-}
-```
-
-period.unit 当前支持 day/month/year，count 为 1–120。真实供应商仍需按其 API 支持范围进一步校验。
-
-## 6. 幂等和结果未知
-
-- 购买和续费都使用 SQLite 持久化幂等仓储。
-- 同一 key 不同请求指纹返回冲突。
-- 续费内部 key 使用 `renew:` 命名空间，避免与 purchase 冲突。
-- 外部写请求前持久化 submitting。
-- 明确拒绝记录 rejected；超时、传输中断或响应不确定记录 result_unknown。
-- result_unknown 不能通过换 key 自动重试；当前版本尚未提供自动核实工具。
-
-## 7. 部署边界
-
-同机多个进程必须共享相同 SQLite 文件；跨机器部署需中心化存储适配。统一云商本身不监听 HTTP 端口、不常驻执行定时任务。
+请求文件也可使用标准输入 `-`。CLI 不启动 HTTP 服务或后台任务。

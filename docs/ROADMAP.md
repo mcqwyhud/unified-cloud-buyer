@@ -1,57 +1,37 @@
 # 项目路线图
 
-实现状态以 [DEVELOPMENT.md](DEVELOPMENT.md) 为准。
+项目定位：**轻量、可嵌入、配置驱动的云服务采购 SDK/CLI**。不建设常驻平台、工作流引擎或低代码系统。
 
-## 阶段 0：架构边界
+## 已完成的核心能力
 
-- [x] 多品类统一采购入口。
-- [x] 按需 CLI，不提供对外 HTTP Server。
-- [x] YAML 全部统一放在 config/，安装时随程序部署。
-- [x] MCP 协议由外部适配器负责。
+- [x] 统一采购领域模型与 Application Service。
+- [x] 统一资源查询、续费与释放接口。
+- [x] Go SDK、CLI、协议无关 Tool Handler 共用同一业务层。
+- [x] SQLite 持久化幂等；写操作前保存 submitting。
+- [x] 未知写结果进入 result_unknown，不自动重放。
+- [x] Provider YAML 严格加载和安全校验。
+- [x] JSON / Form / XML 基础编解码。
+- [x] Bearer、Basic、API Key 环境变量认证。
+- [x] 受限 Path / Query / Header / Body 字段映射。
+- [x] Vultr 套餐发现、创建、实例查询和实例释放 YAML。
+- [x] CI 执行 go test ./...。
 
-## 阶段 1：购买与续费应用服务
+## 仍需完成的验证
 
-- [x] Purchase Request、Offer、Order 和统一 Provider 接口。
-- [x] 候选筛选、best_match / lowest_price。
-- [x] Purchase Application Service。
-- [x] Resource、RenewalRequest、Renewal 和续费应用服务。
-- [x] 购买与续费均使用持久化幂等仓储。
-- [x] 续费先读取资源并校验供应商、资源身份、状态和可续费标记。
-- [x] 写请求未知结果不自动重放。
+- [ ] 使用 Vultr 受控账户验证套餐发现、创建、查询和删除；删除测试必须使用专门测试实例。
+- [ ] 确认供应商返回结构与当前映射长期一致。
+- [ ] 真实供应商未知结果对账流程；当前只提供状态查询，不自动恢复。
+- [ ] 更多供应商按官方 API 逐家接入，并验证其 API 是否能由现有受限映射表达。
 
-## 阶段 2：配置驱动供应商接入
+## 明确暂缓/不做
 
-- [x] Provider YAML 严格加载和目录扫描。
-- [x] 统一受限 HTTP Runtime。
-- [x] Bearer 环境变量认证、主机白名单、超时、响应体上限。
-- [x] 受限 request/response 字段映射。
-- [x] Provider HTTP Adapter 连接购买与续费 Service。
-- [x] products.yaml 加载及 Capability 引用/属性校验。
-- [ ] 完整 Workflow DSL（分支、有限分页、异步轮询）。
-- [ ] 真实供应商官方 API 对接和沙箱验证。
+- 不做 CEL 表达式引擎。
+- 不做 Workflow DAG / Interpreter。
+- 不做常驻 HTTP Server、worker、内置定时器。
+- 不做供应商专用 Go 插件或任意脚本执行。
+- 不预先建设通用分页 DSL、异步轮询引擎、OAuth/HMAC/AWS SigV4；只有真实供应商接入证明必要时，才增加最小可复用实现。
+- 不做财务、余额或账单系统。
 
-## 阶段 3：工具入口与运行
+## 交付原则
 
-- [x] 协议无关 Tool Handler：purchase、resource.renew。
-- [x] CLI：providers list/validate、capabilities list、purchase、renew、tool。
-- [x] CLI 默认打开持久化 SQLite。
-- [x] config 目录自动发现和安装携带。
-- [x] purchase.get / resource.get / resource.renew.get 状态查询工具。
-- [ ] result_unknown 自动核实与恢复工作流。
-- [ ] 订单和资源状态历史的完整持久化模型。
-
-## 阶段 4：生产可靠性
-
-- [x] SQLite 同机多进程原子幂等占用。
-- [x] 购买与续费写请求前持久化 submitting。
-- [ ] 供应商订单查询、result_unknown 对账和人工/外部核实恢复。
-- [ ] 跨机器集中式数据库适配（确有多机部署需求时）。
-
-## 阶段 5：外部集成
-
-- [ ] Sui MCP 适配，依据其真实工具加载/调用契约实现。
-- [ ] 外部调度器触发自动续费；统一云商本身不运行常驻定时服务。
-
-## 排序原则
-
-先打通一个有官方 API 文档和沙箱的真实供应商，再验证映射 DSL 是否覆盖真实差异。未接入真实供应商前，不宣称可直接自动购买任意供应商商品。
+优先保持代码与配置简单。新增通用能力必须由真实 API 用例驱动，并附测试和文档；配置结构校验、Mock 测试、真实 API 验证必须分别标注。

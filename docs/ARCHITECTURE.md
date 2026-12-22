@@ -1,54 +1,50 @@
 # 系统架构
 
-## 1. 运行模型
+## 运行模型
 
-统一云商是按需执行工具。每次调用加载配置、校验输入、执行一次业务用例、持久化状态并退出。不提供对外 HTTP Server，不监听端口，不运行常驻 worker。
+统一云商是按需执行的轻量采购 SDK/CLI。每次调用加载配置、校验输入、执行一次业务用例、持久化状态并退出。不提供对外 HTTP Server，不监听端口，不运行常驻 worker。
 
-## 2. 逻辑分层
+## 共享业务层
 
 ```text
-CLI / 外部协议适配器
-        |
-   Tool Handler
-        |
- Application Service
-        |
- Domain / SQLite Store
-        |
- Provider Port
-        |
- Provider HTTP Adapter
-        |
- Provider HTTP Runtime
-        |
-   Provider APIs
+Go SDK / CLI / 外部协议适配器
+              |
+       Tool Handler（可选）
+              |
+       Application Service
+              |
+       Domain + SQLite
+              |
+       Provider Port
+              |
+       HTTP Adapter + Runtime
+              |
+        Provider APIs
 ```
 
-CLI 和未来 Sui MCP 适配器共用同一个协议无关 Tool Handler。供应商差异由 provider.yaml 的 operation 定义及受限 JSON 字段映射表达。
+SDK 和 CLI 直接使用同一 Application Service；外部 MCP 等协议适配器可调用协议无关 Tool Handler。本项目不实现 MCP 协议。
 
-## 3. 购买
+## 生命周期
 
-`purchase` 接受 category、requirements、constraints、selection、quantity 和稳定幂等键。Service 校验请求，向候选供应商发现 Offer，筛选并选择一个 Offer，先持久化 submitting，再提交供应商订单。任何写请求不确定结果均进入 result_unknown，禁止自动重试或更换供应商。
+- `purchase`：发现 Offer、匹配需求、选择并创建资源。
+- `resource.get`：按供应商和资源 ID 查询资源。
+- `resource.renew`：查询并验证资源后续费。
+- `resource.release`：查询并验证资源后执行破坏性释放。
 
-## 4. 续费与资源生命周期
+所有写操作使用 SQLite 幂等记录，并在发出外部请求前持久化 `submitting`。结果未知时进入 `result_unknown`，不自动重放。
 
-`resource.renew` 不是新的商品购买。调用方必须指定 provider_id、resource_id、续订周期和幂等键。Service 先通过该 Provider 查询资源，核实资源身份、可续费标记和活动状态，再持久化 submitting 并提交续费。
+## 配置驱动
 
-供应商托管自动续费可由供应商 API 操作配置；平台侧自动续费由外部调度器按期调用 `resource.renew`。统一云商不提供定时守护进程。
+- `config/capabilities/`：品类标准能力。
+- `config/providers/<id>/provider.yaml`：API、认证、操作和受限字段映射。
+- `config/providers/<id>/products.yaml`：需要静态 SKU/Capability 映射时使用。
 
-## 5. 配置驱动
+新增品类优先新增 Capability 与 YAML，不增加品类专用 Go 实现。字段映射只支持受限点路径，不执行任意表达式或脚本。
 
-- `config/capabilities/`：标准能力定义。
-- `config/providers/<id>/provider.yaml`：API、认证和操作定义。
-- `config/providers/<id>/products.yaml`：供应商商品到标准能力的映射。
-- `config/providers/<id>/workflows/`：预留给完整 Workflow DSL，当前尚未执行。
+## 安全边界
 
-Provider HTTP Adapter 使用受限 request_mapping / response_mapping，将通用业务对象转换为供应商 JSON。字段映射只支持简单点路径，不支持任意表达式或代码。
+HTTPS、主机白名单、超时、响应体上限、受限认证、路径参数校验和 SQLite 文件权限是基础边界。释放操作必须显式调用并指定精确资源 ID；不能将停止实例等同于释放。
 
-## 6. 持久化与并发
+## 扩展原则
 
-SQLite 通过唯一幂等键和原子 claim 协调同机多进程。外部写请求前持久化 submitting；崩溃后的 submitting 不能自动重放。多机部署需要集中式存储实现。
-
-## 7. 扩展原则
-
-新增品类优先增加 Capability 和 products.yaml，不新增品类专用 Provider、Service 或 CLI 命令。只有真实供应商 API 证明当前通用映射无法表达时，才扩展 DSL。
+只因真实供应商 API 的必要差异增加通用原语。当前不建设 CEL、Workflow DAG、通用分页 DSL、常驻 worker 或低代码执行引擎。
