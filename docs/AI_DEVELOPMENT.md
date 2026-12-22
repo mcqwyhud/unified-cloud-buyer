@@ -11,9 +11,10 @@
 3. `docs/DEVELOPMENT.md`：当前真实开发状态和下一步任务。
 4. `docs/DESIGN_DECISIONS.md`：已经采纳的设计决策。
 5. `docs/WORKFLOW_DSL.md`：工作流 DSL 规范提案；涉及供应商工作流或 Schema 时必须阅读。
-6. `docs/AUTH_PAGINATION_ORDERS.md`：认证、分页与异步订单设计；涉及认证、分页、订单恢复时必须阅读。
-7. `docs/EXAMPLE_PROVIDER_WALKTHROUGH.md`：虚构供应商端到端场景；设计 Schema、样例和测试时必须对照。
-8. 与任务直接相关的架构、供应商格式、安全和 AI Provider Builder 文档。
+6. `docs/WORKFLOW_CONTRACT.md`：字段级契约和静态校验提案；涉及 DSL、Schema、CEL 或执行器时必须阅读。
+7. `docs/AUTH_PAGINATION_ORDERS.md`：认证、分页与异步订单设计；涉及认证、分页、订单恢复时必须阅读。
+8. `docs/EXAMPLE_PROVIDER_WALKTHROUGH.md`：虚构供应商端到端场景；设计 Schema、样例和测试时必须对照。
+9. 与任务直接相关的架构、供应商格式、安全和 AI Provider Builder 文档。
 
 如果文档之间出现冲突，先指出冲突并核对最新决策，不要自行选择方便实现的一份。
 
