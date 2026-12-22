@@ -76,7 +76,9 @@ config/providers/<provider-id-or-localized-name>/
 
 每个 workflow 只描述一次 HTTP API 调用，不要把多个 API 步骤伪装成一个 workflow。
 
-#当前 Runtime 支持通用 `headers` 认证：在 `config/credentials.yaml` 的凭证条目中配置 `headers` 映射，工作流引用 `type: headers` 的认证配置即可注入多项自定义请求头；不得将凭证值放入 YAML 工作流。还支持可配置的 `success_response.path` / `equals` 检查 JSON 业务成功码，避免 HTTP 200 被误判为业务成功。当前 Runtime 额外支持通用 `alibaba_rpc` 认证：通过 `access_key_id` / `access_key_secret` 凭证和每个操作的 `rpc_action` / `rpc_version` 配置完成 HMAC-SHA1 签名。阿里云 ECS 可作为 RPC 签名配置示例；不得把签名实现写成供应商专属业务分支。\n\n## 4. 模板规则
+当前 Runtime 支持通用 `headers` 认证：在 `config/credentials.yaml` 的凭证条目中配置 `headers` 映射，工作流引用 `type: headers` 的认证配置即可注入多项自定义请求头；不得将凭证值放入 YAML 工作流。还支持可配置的 `success_response.path` / `equals` 检查 JSON 业务成功码，避免 HTTP 200 被误判为业务成功。当前 Runtime 额外支持通用 `alibaba_rpc` 认证：通过 `access_key_id` / `access_key_secret` 凭证和每个操作的 `rpc_action` / `rpc_version` 配置完成 HMAC-SHA1 签名。阿里云 ECS 可作为 RPC 签名配置示例；不得把签名实现写成供应商专属业务分支。
+
+## 4. 模板规则
 
 - `{{request.requirements.region}}`：必填路径，缺失时报错。
 - `{{request.parameters.user_data?}}`：可选路径，缺失时省略所在 JSON 对象字段。
