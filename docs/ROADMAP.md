@@ -34,6 +34,7 @@
 - [ ] 生成并校验 HTTP 请求/响应 JSON Schema 或等价 Go 契约测试。
 
 - [x] 初始化 Go module 和最小 CLI 命令。
+- [x] 创建 HTTP Server 启动骨架、健康检查和优雅关闭。
 - [ ] 实现供应商配置加载、版本识别和 Schema 校验。
 - [ ] 实现分类/能力 Schema 加载和属性校验。
 - [ ] 实现统一应用服务接口，CLI 与 HTTP Handler 共用。
