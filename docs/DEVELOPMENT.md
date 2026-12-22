@@ -19,16 +19,16 @@
 - [x] UpCloud 新供应商通过 provider.yaml、4 个 workflow YAML 和 1 个 JSON 模板接入；没有新增供应商专属 Go Runtime 代码。
 - [x] CI 同时执行 Go 单元测试和供应商配置校验。
 - [x] AI 供应商配置生成规范改为官方 API 文档到 YAML/JSON 模板。
-- [x] API Token、API Key、Basic 凭据统一从 config/credentials.yaml 读取；不支持环境变量认证。
+- [x] API Token、API Key、Basic、阿里云 RPC AccessKey 凭据统一从 config/credentials.yaml 读取；不支持环境变量认证。\n- [x] 支持供应商目录使用中文展示名，provider.id 与凭证键保持稳定英文标识。\n- [x] 新增通用阿里云 RPC HMAC-SHA1 签名器及 GET/POST 签名测试。\n- [x] 新增阿里云 ECS 的 discover、purchase、resource_get、release 配置；未配置 renew。
 
 ## 仍未验证/未实现
 
-- [ ] Vultr、UpCloud 真实账户端到端验证；未使用真实 API Token 进行真实采购或删除。
+- [ ] Vultr、UpCloud、阿里云真实账户端到端验证；未使用真实凭据进行真实采购或删除。
 - [ ] UpCloud 停止服务器的 workflow/工具入口；当前 release 仅对已停止服务器执行 DELETE。
 - [ ] UpCloud 价格 API 与多 zone 报价关联；当前 Offer 不包含价格。
 - [ ] OpenAPI 自动转换器（当前由 AI 按规范生成配置，不承诺全量 OpenAPI 兼容）。
 - [ ] result_unknown 自动对账/恢复。
-- [ ] 通用分页、异步任务轮询、OAuth 自动换 Token、HMAC、AWS SigV4。
+- [ ] 通用分页、异步任务轮询、OAuth 自动换 Token、AWS SigV4；当前 HMAC-SHA1 仅覆盖阿里云 RPC v1.0 签名方式。
 - [ ] Workflow DAG、CEL、脚本扩展：明确不在当前轻量版本范围内。
 
 ## 本地验证
