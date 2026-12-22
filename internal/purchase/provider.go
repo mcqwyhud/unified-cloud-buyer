@@ -1,6 +1,9 @@
 package purchase
 
-import "context"
+import (
+	"context"
+	"encoding/json"
+)
 
 // Provider exposes the same discovery and purchase contract for every product category.
 // Category-specific fields remain data in Request.Requirements and Offer.Attributes.
