@@ -2,7 +2,7 @@
 
 一个按需执行、配置驱动的通用自动采购工具。所有商品类别共用统一业务入口、Provider Runtime、订单与资源生命周期模型。
 
-> **当前状态：** 已实现 SQLite 幂等、通用购买/续费 Application Service、协议无关 Tool Handler、CLI、Capability Registry、products.yaml 校验、Provider HTTP Adapter 及声明式字段映射。尚未接入真实供应商；完整 CEL 工作流/分页/订单对账与 Sui MCP 适配仍未完成。
+> **当前状态：** 通用采购核心、SQLite 幂等、购买/续费 Application Service、协议无关 Tool Handler、CLI、Capability Registry 和声明式 Provider HTTP Adapter 已实现。已提供 Vultr VPS 的首版供应商 YAML（套餐发现、创建）；尚未完成真实账户端到端采购验收。完整工作流控制流/分页、AWS SigV4/XML、订单自动对账和 Sui MCP 实际适配仍未完成。
 
 ## 设计原则
 
@@ -78,6 +78,15 @@ config/
 ```
 
 `provider.yaml` 声明 API 主机、认证和 operation；`products.yaml` 声明商品与能力映射。当前 HTTP Adapter 支持受限字段映射，不执行任意代码。完整 Workflow DSL 尚未启用。示例供应商使用 `.invalid` 域名，不能用于真实采购。
+
+## 已提供的供应商 YAML
+
+| 供应商 | 类别 | 已配置操作 | 状态 |
+|---|---|---|---|
+| [Vultr](config/providers/vultr/) | VPS / `compute.virtual-machine` | 套餐发现、创建实例 | 已提供配置；需配置 `VULTR_API_KEY`，真实下单尚待沙箱/账户验证 |
+| Example（`config/providers/example/`） | 示例 | 仅用于格式演示 | `.invalid` 假地址，不是真实供应商 |
+
+供应商配置清单及能力边界见[已支持供应商](docs/SUPPORTED_PROVIDERS.md)。AI 根据“项目文档 + 供应商官方 API 文档”生成新供应商 YAML 的步骤见 [AI 供应商配置生成教程](docs/AI_PROVIDER_BUILDER.md)。
 
 ## 文档
 
