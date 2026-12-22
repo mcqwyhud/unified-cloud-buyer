@@ -30,6 +30,7 @@ func LoadDirectory(configDir string) ([]Config, error) {
         if err != nil { return nil, fmt.Errorf("load provider %s: %w", entry.Name(), err) }
         if cfg.Provider.ID != entry.Name() { return nil, fmt.Errorf("provider directory %q does not match provider.id %q", entry.Name(), cfg.Provider.ID) }
         cfg.ProviderDir = providerDir
+        if cfg.Operations == nil { cfg.Operations = make(map[string]Operation) }
         workflowsDir := filepath.Join(providerDir, "workflows")
         workflows, err := os.ReadDir(workflowsDir)
         if err != nil && !os.IsNotExist(err) { return nil, fmt.Errorf("read workflows for %s: %w", entry.Name(), err) }

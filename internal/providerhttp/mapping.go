@@ -79,7 +79,7 @@ func renderTemplateValue(value any, source any, inArray bool) (any, error) {
             rendered, err := renderTemplateValue(child, source, false)
             if err != nil { return nil, fmt.Errorf("template field %s: %w", key, err) }
             if rendered == nil {
-                if text, ok := child.(string); ok && placeholderPattern.MatchString(text) && strings.HasSuffix(text, "?") { continue }
+                if text, ok := child.(string); ok { if match := placeholderPattern.FindStringSubmatch(text); match != nil && match[2] == "?" { continue } }
             }
             output[key] = rendered
         }
