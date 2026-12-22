@@ -20,7 +20,7 @@
 
 外部 Go 项目可直接导入模块根包：
 
-\`\`\`go
+```go
 import (
     "context"
     "encoding/json"
@@ -43,7 +43,7 @@ result, err := client.Purchase(ctx, buyer.Request{
     Quantity: 1,
     IdempotencyKey: "stable-request-key",
 })
-\`\`\`
+```
 
 SDK 也提供 GetResource、Renew、Release、状态查询和通用 Call。SQLite 用于持久化幂等状态；多个进程应共享同一数据库文件。
 
@@ -51,19 +51,19 @@ SDK 也提供 GetResource、Renew、Release、状态查询和通用 Call。SQLit
 
 Linux / macOS：
 
-\`\`\`sh
+```sh
 curl -fsSL https://raw.githubusercontent.com/mcqwyhud/unified-cloud-buyer/main/install.sh | sh
-\`\`\`
+```
 
 Windows PowerShell：
 
-\`\`\`powershell
+```powershell
 irm https://raw.githubusercontent.com/mcqwyhud/unified-cloud-buyer/main/install.ps1 | iex
-\`\`\`
+```
 
 ## CLI
 
-\`\`\`sh
+```sh
 buyer version
 buyer providers list
 buyer providers validate
@@ -72,13 +72,13 @@ buyer purchase request.json
 buyer renew renewal.json
 buyer tool resource.get resource.json
 buyer tool resource.release release.json
-\`\`\`
+```
 
 工具输入为 JSON 文件，也可通过标准输入 - 传入。环境变量：BUYER_CONFIG_DIR、BUYER_DB_PATH。
 
 ## 配置目录
 
-\`\`\`text
+```text
 config/
 ├── credentials.example.yaml
 ├── credentials.yaml              # 本地凭证文件，Git 忽略
@@ -94,7 +94,7 @@ config/
             ├── renew.yaml
             ├── release.yaml
             └── templates/*.json
-\`\`\`
+```
 
 以上操作文件均按供应商实际支持情况选择创建，不要求全部存在。
 
