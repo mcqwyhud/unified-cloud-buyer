@@ -18,7 +18,7 @@
 - [x] 声明式 request_mapping、response_mapping、response_collection_path / response_item_mapping；不执行任意代码。
 - [x] Capability Registry：加载版本化能力 YAML，校验类型、必填字段、枚举。
 - [x] products.yaml：加载商品并验证其能力引用和属性。
-- [x] Tool Handler：purchase、resource.renew。
+- [x] Tool Handler：purchase、resource.renew、purchase.get、resource.renew.get、resource.get。
 - [x] CLI：providers list/validate、capabilities list、purchase、renew、tool。
 - [x] CLI 默认使用持久化 SQLite；配置路径和数据库路径可通过环境变量覆盖。
 - [x] Makefile / install.sh 安装二进制与完整 config/；升级不覆盖已存在配置，卸载不删除配置/数据库。
