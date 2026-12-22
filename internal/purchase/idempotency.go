@@ -8,12 +8,15 @@ import (
 	"errors"
 	"fmt"
 	"sync"
+	"time"
 )
 
 var (
 	ErrPurchaseInProgress = errors.New("purchase with this idempotency key is already in progress")
 	ErrPurchaseOutcomeUnknown = errors.New("purchase outcome is unknown and must be reconciled")
 )
+
+const reservationLease = 2 * time.Minute
 
 type IdempotencyRecord struct {
 	Key          string
@@ -23,6 +26,7 @@ type IdempotencyRecord struct {
 	ErrorMessage string
 	OwnerToken   string
 	CachedError  error
+	UpdatedAt    time.Time
 }
 
 type IdempotencyStore interface {
@@ -61,14 +65,15 @@ func (s *memoryStore) Claim(ctx context.Context, key, hash string) (IdempotencyR
 		// A reserved record has not reached the external write call. It is safe
 		// to take over after a crashed/stalled discovery phase; the previous
 		// owner token can no longer transition it to submitting.
-		if record.Status == "reserved" {
+		if record.Status == "reserved" && time.Since(record.UpdatedAt) > reservationLease {
 			record.OwnerToken = token
+			record.UpdatedAt = time.Now().UTC()
 			s.records[key] = record
 			return record, true, nil
 		}
 		return record, false, nil
 	}
-	record := IdempotencyRecord{Key:key, RequestHash:hash, Status:"reserved", OwnerToken:token}
+	record := IdempotencyRecord{Key:key, RequestHash:hash, Status:"reserved", OwnerToken:token, UpdatedAt:time.Now().UTC()}
 	s.records[key] = record
 	return record, true, nil
 }
@@ -80,6 +85,7 @@ func (s *memoryStore) MarkSubmitting(ctx context.Context, key, token string) err
 	r, ok := s.records[key]
 	if !ok || r.OwnerToken != token || r.Status != "reserved" { return ErrPurchaseInProgress }
 	r.Status = "submitting"
+	r.UpdatedAt = time.Now().UTC()
 	s.records[key] = r
 	return nil
 }
@@ -91,6 +97,7 @@ func (s *memoryStore) Complete(ctx context.Context, key, token, status string, r
 	r, ok := s.records[key]
 	if !ok || r.OwnerToken != token || (r.Status != "reserved" && r.Status != "submitting") { return ErrPurchaseInProgress }
 	r.Status, r.ResultJSON, r.ErrorMessage = status, append([]byte(nil), result...), message
+	r.UpdatedAt = time.Now().UTC()
 	s.records[key] = r
 	return nil
 }
