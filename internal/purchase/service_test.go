@@ -103,6 +103,10 @@ func TestServicePurchaseErrorDoesNotFallback(t *testing.T) {
 	_, err := service.Purchase(context.Background(), validRequest("compute", "no-fallback"))
 	if !errors.Is(err, failure) { t.Fatalf("expected purchase error, got %v", err) }
 	if first.purchaseCalls != 1 || second.purchaseCalls != 0 { t.Fatal("service attempted an unsafe provider fallback") }
+	_, retryErr := service.Purchase(context.Background(), validRequest("compute", "no-fallback"))
+	if !errors.Is(retryErr, failure) || first.purchaseCalls != 1 {
+		t.Fatal("provider error was not cached; retry could duplicate an uncertain order")
+	}
 }
 
 func TestServiceCachesUnknownResult(t *testing.T) {
