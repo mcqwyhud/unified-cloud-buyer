@@ -38,6 +38,7 @@
 
 - [项目总体规划](docs/PROJECT_PLAN.md)
 - [系统架构](docs/ARCHITECTURE.md)
+- [统一 HTTP API 契约 v1](docs/HTTP_API.md)
 - [通用领域模型（提案）](docs/DOMAIN_MODEL.md)
 - [分类与能力体系（提案）](docs/CAPABILITY_SYSTEM.md)
 - [统一计费模型（提案）](docs/PRICING_MODEL.md)
@@ -55,7 +56,7 @@
 
 ## 计划中的统一业务动作
 
-以下仅表达业务意图，具体 HTTP 路径和 JSON Schema 尚待 API 契约设计：
+具体 HTTP 路径、认证授权、请求/响应约定和错误语义以 [统一 HTTP API 契约 v1](docs/HTTP_API.md) 为准。
 
 - 查询统一商品目录与供应商 Offer。
 - 获取报价与可用性。
