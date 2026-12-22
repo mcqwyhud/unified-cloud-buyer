@@ -1,0 +1,64 @@
+package providerconfig
+
+import (
+	"strings"
+	"testing"
+	"time"
+)
+
+const validYAML = `schema_version: "1"
+provider:
+  id: demo-cloud
+  name: Demo Cloud
+api:
+  base_url: https://api.example.test/v1/
+  allowed_hosts:
+    - api.example.test
+  timeout: 10s
+auth_profiles:
+  main:
+    type: bearer_env
+    token_env: DEMO_CLOUD_TOKEN
+operations:
+  discover:
+    effect: read
+    method: GET
+    path: /v1/products
+    auth_profile: main
+  purchase:
+    effect: write
+    method: POST
+    path: /v1/orders
+    auth_profile: main
+    success_status: [200, 201, 202]
+    definitive_failure_status: [400, 401, 403]
+`
+
+func TestLoadValidConfig(t *testing.T) {
+	cfg, err := Load(strings.NewReader(validYAML))
+	if err != nil { t.Fatal(err) }
+	if cfg.Provider.ID != "demo-cloud" || time.Duration(cfg.API.Timeout) != 10*time.Second {
+		t.Fatalf("unexpected config: %+v", cfg)
+	}
+}
+
+func TestLoadRejectsUnknownFields(t *testing.T) {
+	_, err := Load(strings.NewReader(strings.Replace(validYAML, "name: Demo Cloud", "name: Demo Cloud\n  unexpected: true", 1)))
+	if err == nil { t.Fatal("expected unknown field rejection") }
+}
+
+func TestLoadRejectsUnsafeURLAndPath(t *testing.T) {
+	badURL := strings.Replace(validYAML, "https://api.example.test/v1/", "http://api.example.test/v1/", 1)
+	if _, err := Load(strings.NewReader(badURL)); err == nil { t.Fatal("expected non-loopback HTTP rejection") }
+	badPath := strings.Replace(validYAML, "/v1/orders", "/v1/../orders", 1)
+	if _, err := Load(strings.NewReader(badPath)); err == nil { t.Fatal("expected path traversal rejection") }
+}
+
+func TestLoadRejectsUnknownAuthProfile(t *testing.T) {
+	bad := strings.Replace(validYAML, "auth_profile: main\n    success_status", "auth_profile: missing\n    success_status", 1)
+	if _, err := Load(strings.NewReader(bad)); err == nil { t.Fatal("expected missing auth profile rejection") }
+}
+
+func TestLoadRejectsMultipleDocuments(t *testing.T) {
+	if _, err := Load(strings.NewReader(validYAML + "\n---\nother: document\n")); err == nil { t.Fatal("expected multiple document rejection") }
+}
