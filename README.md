@@ -81,7 +81,6 @@ providers/
     provider.yaml
     products.yaml
     workflows/
-      authentication.yaml
       product-list.yaml
       stock-check.yaml
       create-order.yaml
@@ -95,12 +94,12 @@ providers/
 
 当前仓库定义的是设计约定，尚未包含可运行程序。建议按以下顺序逐步实现：
 
-1. 定稿 JSON Schema 和代表性配置样例。
-2. 实现配置加载与校验。
-3. 实现带严格资源限制的工作流解释器。
-4. 增加供应商契约测试和模拟 HTTP 服务。
-5. 实现统一商品、报价、订单和资源模型。
-6. 增加 SQLite 持久化和 CLI 命令。
+1. 评审并定稿工作流 DSL、认证、分页和订单状态规范。
+2. 定义版本化 JSON Schema，并建立虚构供应商完整样例。
+3. 实现配置加载与校验。
+4. 实现带严格资源限制的工作流解释器及认证/分页运行时。
+5. 增加供应商契约测试和模拟 HTTP 服务。
+6. 实现统一商品、报价、订单和资源模型及 SQLite 持久化。
 7. 建立可审核的 AI 辅助供应商配置编写流程。
 
 ## 开源协议
