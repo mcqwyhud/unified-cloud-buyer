@@ -50,12 +50,20 @@ Tool Handler 使用 JSON 输入，不依赖 MCP SDK。未来外部适配器调�
     "memory_mib": 8192,
     "architecture": "x86_64"
   },
+  "parameters": {
+    "os_id": 1743,
+    "enable_ipv6": false,
+    "ssh_key_ids": [],
+    "user_data": "",
+    "label": "",
+    "tag": ""
+  },
   "quantity": 1,
   "idempotency_key": "stable-key-for-this-intent"
 }
 ```
 
-Capability ID/version 同时提供时，Tool Handler 使用 Registry 校验 Requirements。未提供时不执行 Capability Schema 校验。
+Capability ID/version 同时提供时，Tool Handler 使用 Registry 校验 Requirements。未提供时不执行 Capability Schema 校验。`parameters` 用于传递供应商采购所需、但不参与商品匹配的参数，例如 OS ID、SSH Key、启动脚本和标签；它们由 Provider YAML 映射到供应商 API，不应混入通用能力属性。
 
 ## 5. 续费请求
 
