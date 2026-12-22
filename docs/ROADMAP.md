@@ -13,10 +13,10 @@
 
 ## 阶段 1：自动采购核心（下一阶段）
 
-- [ ] PurchaseRequest / PurchasePolicy / PurchaseResult 最小类型。
+- [x] PurchaseRequest / PurchasePolicy / Offer 初始类型。
 - [ ] Capability Schema 驱动的需求校验。
 - [ ] Provider / Offer 接口。
-- [ ] 通用候选筛选与选择策略。
+- [x] 通用候选约束过滤和 best_match / lowest_price 选择策略（初始纯函数实现）。
 - [ ] purchase Tool Handler / Application Service。
 - [ ] Fake Provider 覆盖 compute、network、storage。
 - [ ] 自动下单、统一结果和错误语义。
