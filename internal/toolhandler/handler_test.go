@@ -7,9 +7,9 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/mcqwyhud/unified-cloud-buyer/internal/catalog"
+	"github.com/mcqwyhud/unified-service-tool/internal/catalog"
 
-	"github.com/mcqwyhud/unified-cloud-buyer/internal/purchase"
+	"github.com/mcqwyhud/unified-service-tool/internal/purchase"
 )
 
 type fakeProvider struct{}
