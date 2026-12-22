@@ -84,7 +84,7 @@ config/
 ├── credentials.yaml              # 本地凭证文件，Git 忽略
 ├── capabilities/
 └── providers/
-    └── <provider-id>/
+    └── <provider-id-or-localized-name>/
         ├── provider.yaml
         ├── products.yaml
         └── workflows/
@@ -96,7 +96,7 @@ config/
             └── templates/*.json
 ```
 
-以上操作文件均按供应商实际支持情况选择创建，不要求全部存在。
+以上操作文件均按供应商实际支持情况选择创建，不要求全部存在。目录可使用供应商中文名；provider.id 保持稳定的小写英文标识，凭证仍按 provider.id 归档。
 
 首次使用请复制 config/credentials.example.yaml 为 config/credentials.yaml，填写供应商密钥，并将文件权限设为仅当前用户可读写（Linux/macOS 可执行 chmod 600 config/credentials.yaml）。API 凭证只从该文件读取，不读取环境变量。
 
@@ -106,6 +106,7 @@ config/
 |---|---|---|
 | [Vultr](config/providers/vultr/) | 发现、购买、查询、释放 | YAML 配置；真实账户端到端验证待完成 |
 | [UpCloud](config/providers/upcloud/) | 发现、购买、查询、释放 | 仅新增配置文件；真实账户端到端验证待完成 |
+| [阿里云](config/providers/%E9%98%BF%E9%87%8C%E4%BA%91/) | ECS 规格发现、购买、查询、释放 | 通用 RPC HMAC-SHA1 签名；真实账户端到端验证待完成 |
 | Example | 发现、购买、查询、续费 | .invalid 地址，仅作格式示例 |
 
 ## 文档
