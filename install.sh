@@ -4,7 +4,10 @@ set -eu
 REPO="mcqwyhud/unified-cloud-buyer"
 PREFIX=${PREFIX:-"$HOME/.local"}
 BINDIR=${BINDIR:-"$PREFIX/bin"}
-DATADIR=${DATADIR:-"$PREFIX/share/unified-cloud-buyer"}
+# Keep the data directory in the standard location relative to BINDIR so the
+# CLI can discover it without requiring shell-profile changes.
+BINDIR_PARENT=$(dirname "$BINDIR")
+DATADIR=${DATADIR:-"$BINDIR_PARENT/share/unified-cloud-buyer"}
 VERSION=${VERSION:-}
 
 OS=$(uname -s | tr '[:upper:]' '[:lower:]')
@@ -39,9 +42,15 @@ else
 fi
 
 tar -xzf "$TMP/package.tar.gz" -C "$TMP"
+if [ ! -f "$TMP/buyer" ] || [ ! -d "$TMP/config" ]; then
+  echo "Downloaded package is missing buyer or config/." >&2
+  exit 1
+fi
+
 install -d "$BINDIR" "$DATADIR/config"
 install -m 0755 "$TMP/buyer" "$BINDIR/buyer"
+# -n preserves existing user configuration and credentials on upgrades.
 cp -Rn "$TMP/config/." "$DATADIR/config/"
 printf 'Installed buyer to %s/buyer\n' "$BINDIR"
-printf 'Installed configuration to %s/config\n' "$DATADIR"
+printf 'Configuration directory: %s/config\n' "$DATADIR"
 printf 'Ensure %s is in your PATH.\n' "$BINDIR"
