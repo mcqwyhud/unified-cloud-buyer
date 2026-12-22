@@ -133,7 +133,9 @@ func responsePayload(operation providerconfig.Operation, raw []byte, collection 
 			}
 			mapped=append(mapped,entry)
 		}
-		return json.Marshal(map[string]any{"offers":mapped})
+		collectionName:=operation.ResponseCollectionName
+		if collectionName=="" { collectionName="offers" }
+		return json.Marshal(map[string]any{collectionName:mapped})
 	}
 	if len(operation.ResponseMapping)==0 { return raw,nil }
 	var decoded any
