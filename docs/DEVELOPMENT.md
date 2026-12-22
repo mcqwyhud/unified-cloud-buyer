@@ -19,6 +19,7 @@
 - [x] Go 工程目录、包职责、依赖方向和测试布局。
 - [x] 通用领域模型提案：Provider、Product、ProviderOffer、Quote、Order、Fulfillment、Resource、Entitlement、UsageRecord。
 - [x] Category、Capability 和版本化属性 Schema 扩展机制提案。
+- [x] 分类与能力体系独立设计：命名空间、Schema 兼容、映射、单位和比较规则（见 [CAPABILITY_SYSTEM.md](CAPABILITY_SYSTEM.md)）。
 - [x] Money、Quantity、Availability、PricingModel 和跨供应商可比性原则。
 
 ## 尚未实现
@@ -40,7 +41,7 @@
 
 ## 建议下一步
 
-1. 评审 DOMAIN_MODEL.md，确定核心交易模型、能力扩展和第一版计费子集。
+1. 评审 [DOMAIN_MODEL.md](DOMAIN_MODEL.md) 与 [CAPABILITY_SYSTEM.md](CAPABILITY_SYSTEM.md)，确定核心交易模型、能力发布规则和第一版计费子集。
 2. 评审分类与 Capability Schema 的发布和兼容策略。
 3. 将 compute.virtual-machine、network.ip-address、storage.object-storage 三类虚构商品做成模型验证样例。
 4. 定稿 Money/Quantity 的 Go 类型和 SQLite 存储方案。
