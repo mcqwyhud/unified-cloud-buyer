@@ -67,5 +67,5 @@ func TestLoadRejectsMultipleDocuments(t *testing.T) {
 func TestRepositoryExampleProviderDirectoryLoads(t *testing.T) {
 	configs,err:=LoadDirectory(filepath.Join("..","..","config"))
 	if err!=nil { t.Fatal(err) }
-	if len(configs)!=1 || configs[0].Provider.ID!="example" { t.Fatalf("unexpected provider configs: %+v",configs) }
+	if len(configs)!=2 || configs[0].Provider.ID!="example" || configs[1].Provider.ID!="vultr" { t.Fatalf("unexpected provider configs: %+v",configs) }
 }
