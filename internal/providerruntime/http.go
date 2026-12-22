@@ -9,7 +9,6 @@ import (
 	"io"
 	"net/http"
 	"net/url"
-	"os"
 	"strings"
 	"time"
 
@@ -69,27 +68,28 @@ func (r *Runtime) DoWithOptions(ctx context.Context, cfg providerconfig.Config, 
 
 	auth := providerconfig.Auth{}
 	if op.AuthProfile != "" { auth = cfg.AuthProfiles[op.AuthProfile] }
-	secret := ""
 	switch auth.Type {
 	case "":
-	case "bearer_env":
-		secret = os.Getenv(auth.TokenEnv)
-		if secret == "" { return Response{}, fmt.Errorf("authentication environment variable %q is empty", auth.TokenEnv) }
-	case "api_key_env":
-		secret = os.Getenv(auth.KeyEnv)
-		if secret == "" { return Response{}, fmt.Errorf("authentication environment variable %q is empty", auth.KeyEnv) }
-		if strings.ContainsAny(secret, "\r\n") { return Response{}, errors.New("API key contains invalid control characters") }
-		if auth.KeyLocation == "query" { values.Set(auth.KeyName, secret) }
-	case "basic_env":
+	case "bearer":
+		if auth.Token == "" { return Response{}, errors.New("credential file is missing the bearer token") }
+		if strings.ContainsAny(auth.Token, "\\r\\n") { return Response{}, errors.New("Bearer token contains invalid control characters") }
+	case "api_key":
+		if auth.APIKey == "" { return Response{}, errors.New("credential file is missing the API key") }
+		if strings.ContainsAny(auth.APIKey, "\\r\\n") { return Response{}, errors.New("API key contains invalid control characters") }
+		if auth.KeyLocation == "query" { values.Set(auth.KeyName, auth.APIKey) }
+	case "basic":
+		if auth.Username == "" || auth.Password == "" { return Response{}, errors.New("credential file is missing Basic authentication credentials") }
+		if strings.ContainsAny(auth.Username+auth.Password, "\\r\\n") { return Response{}, errors.New("Basic authentication credentials contain invalid control characters") }
 	default:
 		return Response{}, errors.New("unsupported authentication profile")
 	}
+
 	target.RawQuery = values.Encode()
 	if !sameHostAllowed(target, cfg.API.AllowedHosts) { return Response{}, errors.New("request target host is not allowed") }
 
 	var body io.Reader
 	contentType := ""
-	if payload != nil || auth.Type == "api_key_env" && auth.KeyLocation == "form" {
+	if payload != nil || auth.Type == "api_key" && auth.KeyLocation == "form" {
 		if auth.Type == "api_key_env" && auth.KeyLocation == "form" {
 			var object map[string]any
 			if payload != nil {
@@ -97,7 +97,7 @@ func (r *Runtime) DoWithOptions(ctx context.Context, cfg providerconfig.Config, 
 				if err := json.Unmarshal(encoded, &object); err != nil { return Response{}, errors.New("form API key requires an object request payload") }
 			}
 			if object == nil { object = map[string]any{} }
-			object[auth.KeyName] = secret
+			object[auth.KeyName] = auth.APIKey
 			payload = object
 		}
 		encoded, mime, err := EncodeBody(op.RequestFormat, payload, op.XMLRoot)
@@ -122,16 +122,12 @@ func (r *Runtime) DoWithOptions(ctx context.Context, cfg providerconfig.Config, 
 		req.Header.Set(name, value)
 	}
 	switch auth.Type {
-	case "bearer_env":
-		if strings.ContainsAny(secret, "\r\n") { return Response{}, errors.New("Bearer token contains invalid control characters") }
-		req.Header.Set("Authorization", "Bearer "+secret)
-	case "api_key_env":
-		if auth.KeyLocation == "header" { req.Header.Set(auth.KeyName, secret) }
-	case "basic_env":
-		username, password := os.Getenv(auth.UsernameEnv), os.Getenv(auth.PasswordEnv)
-		if username == "" || password == "" { return Response{}, errors.New("basic authentication environment variables must both be set") }
-		if strings.ContainsAny(username+password, "\r\n") { return Response{}, errors.New("Basic authentication credentials contain invalid control characters") }
-		req.SetBasicAuth(username, password)
+	case "bearer":
+		req.Header.Set("Authorization", "Bearer "+auth.Token)
+	case "api_key":
+		if auth.KeyLocation == "header" { req.Header.Set(auth.KeyName, auth.APIKey) }
+	case "basic":
+		req.SetBasicAuth(auth.Username, auth.Password)
 	}
 
 	client := *r.client
