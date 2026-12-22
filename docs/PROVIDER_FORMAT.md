@@ -1,13 +1,13 @@
 # 供应商定义格式（提案）
 
-> 本文描述计划采用的格式，并非正式 Schema。所有配置示例仅供设计说明，不可用于真实采购。
+> 当前已实现 provider.yaml 的首版严格加载器与 HTTP Runtime 基础层；products.yaml、Capability 映射和完整工作流 DSL 仍属设计阶段。示例配置仅用于测试，不可直接用于真实采购。
 
 ## 1. 核心原则
 
 供应商配置是**同一个 HTTP 执行引擎的声明式数据**，不是按商品类别编写的独立适配程序。
 
 - 所有供应商共用同一套 HTTP 客户端、认证注入、安全校验、超时、响应限制和工作流解释器。
-- 所有商品共用统一的 Product、ProviderOffer、Quote、Order、Fulfillment 等领域对象和采购流程。
+- 所有商品共用统一的 Offer、Order、Resource 等领域对象和采购流程。
 - YAML 只描述供应商 API 差异，以及供应商 SKU 到统一商品/能力的映射。
 - 一个供应商可以销售多个类别；一个类别也可以由多个供应商销售。
 - 不允许出现 VPS 专用 HTTP 执行器、代理专用订单流程或存储专用采购入口。
@@ -22,7 +22,7 @@ providers/<provider-id>/
   products.yaml
   workflows/
     catalog-search.yaml
-    quote.yaml
+    pricing-check.yaml
     availability.yaml
     order-create.yaml
     order-query.yaml
@@ -37,6 +37,56 @@ providers/<provider-id>/
 描述供应商元信息、API 基础设置、允许访问的主机和认证 profile。不得写入真实凭证。
 
 Provider 表示供应商及其 API 接入边界，不代表某个商品类别。一个 Provider 下可以包含多个不同 category/capability 的 Offer。
+
+
+## 3.1 已实现的 provider.yaml 首版字段
+
+当前加载器使用 `gopkg.in/yaml.v3`，启用严格字段检查，拒绝未知字段和多文档配置，并限制文件大小为 1 MiB。首版配置结构：
+
+```yaml
+schema_version: "1"
+provider:
+  id: demo-cloud
+  name: Demo Cloud
+api:
+  base_url: https://api.example.test
+  allowed_hosts:
+    - api.example.test
+  timeout: 15s
+auth_profiles:
+  main:
+    type: bearer_env
+    token_env: DEMO_CLOUD_TOKEN
+operations:
+  discover:
+    effect: read
+    method: GET
+    path: /v1/products
+    auth_profile: main
+  purchase:
+    effect: write
+    method: POST
+    path: /v1/orders
+    auth_profile: main
+    success_status: [200, 201, 202]
+    definitive_failure_status: [400, 401, 403]
+```
+
+约束：
+
+- `schema_version` 当前必须为字符串 `"1"`。
+- `provider.id` 使用小写 slug。
+- `api.base_url` 必须为绝对 HTTPS URL；仅 loopback 测试地址允许 HTTP。
+- `allowed_hosts` 必须显式包含 API 主机名；不允许 URL 中嵌入用户名/密码。
+- timeout 使用 Go duration 字符串，API 总超时最多 2 分钟。
+- 首版认证只支持从环境变量读取 Bearer Token；YAML 不得存放密钥。
+- operation 的 effect 为 read/write/destructive；read 只允许 GET，write 只允许 POST/PUT/PATCH，destructive 只允许 DELETE/POST。
+- path 必须是规范化的相对 API 路径，拒绝绝对 URL、路径穿越、反斜杠和 query/fragment。
+- write/destructive 默认 2xx 为成功；只有显式列出的 4xx 才可认定为确定拒绝。其他非成功状态、传输错误、超时和响应解析不确定均归为 RESULT_UNKNOWN。
+- 响应体默认上限 2 MiB，配置上限不超过 16 MiB；响应头只保留白名单字段。
+- HTTP 重定向不会自动跟随；目标主机必须在白名单内。
+
+该版本是安全的 HTTP 操作描述和执行基础，不代表完整 DSL 工作流、字段映射、动态分页或自动采购闭环已经实现。
 
 ## 4. products.yaml
 
