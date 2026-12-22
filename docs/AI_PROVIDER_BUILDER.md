@@ -37,7 +37,7 @@
 
 可配置的内容优先写配置：
 
-- 一次 HTTP 调用：一个 workflow YAML
+- 一次 HTTP 调用：一个 workflow YAML；只读 API 可以使用 GET 或 POST，POST 只读请求通过 body_file 配置请求体
 - 请求体：独立的 JSON 模板文件，通过 body_file 引用
 - API 字段与统一输入/输出字段的差异：通过 mapping 和 defaults 表达
 - 可选请求字段：使用可选占位符，缺失时省略字段
