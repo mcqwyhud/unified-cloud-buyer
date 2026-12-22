@@ -199,6 +199,7 @@ func (c Config) Validate() error {
 		if op.ResponseResourcesPath!="" && op.Effect!="write" { return fmt.Errorf("operation %s: response_resources_path is only allowed for write operations",name) }
 		if op.ResponseResourcesPath!="" && !validFieldPath(op.ResponseResourcesPath) { return fmt.Errorf("operation %s: invalid response_resources_path",name) }
 		if op.ResponseResourcesPath!="" && len(op.ResponseResourceMapping)==0 { return fmt.Errorf("operation %s: response_resources_path requires response_resource_mapping",name) }
+		if op.ResponseResourcesPath!="" && op.ResponseResourceMapping["id"]=="" { return fmt.Errorf("operation %s: response_resource_mapping must map resource id",name) }
 		if op.ResponseResourcesPath=="" && (len(op.ResponseResourceMapping)>0 || len(op.ResponseResourceDefaults)>0) { return fmt.Errorf("operation %s: response resource mappings require response_resources_path",name) }
 		if op.ResponseCollectionPath!="" && op.Effect!="read" { return fmt.Errorf("operation %s: response collections are only allowed for read operations",name) }
 		for target,source:=range op.QueryMapping { if !validFieldPath(target) || !validFieldPath(source) || op.Effect!="read" { return fmt.Errorf("operation %s: invalid query_mapping",name) } }
