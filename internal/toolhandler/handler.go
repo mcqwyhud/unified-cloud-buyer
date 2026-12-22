@@ -8,8 +8,8 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/mcqwyhud/unified-cloud-buyer/internal/catalog"
-	"github.com/mcqwyhud/unified-cloud-buyer/internal/purchase"
+	"github.com/mcqwyhud/unified-service-tool/internal/catalog"
+	"github.com/mcqwyhud/unified-service-tool/internal/purchase"
 )
 
 type Handler struct { purchases *purchase.Service; registry *catalog.Registry }
