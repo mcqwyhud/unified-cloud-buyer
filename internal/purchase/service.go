@@ -101,7 +101,7 @@ func (s *Service) Purchase(ctx context.Context, req Request) (Result, error) {
 	release=false
 	order,err:=provider.Purchase(ctx,req,selected)
 	if err!=nil {
-		wrapped:=fmt.Errorf("purchase with provider %s: %w",provider.ID(),err)
+		wrapped:=fmt.Errorf("%w: provider %s: %w",ErrPurchaseOutcomeUnknown,provider.ID(),err)
 		if c,ok:=s.store.(interface{ CompleteError(context.Context,string,string,string,error) error }); ok {
 			_ = c.CompleteError(context.Background(),req.IdempotencyKey,record.OwnerToken,"result_unknown",wrapped)
 		} else {
@@ -110,6 +110,7 @@ func (s *Service) Purchase(ctx context.Context, req Request) (Result, error) {
 		return Result{},wrapped
 	}
 	if order.ProviderID=="" { order.ProviderID=provider.ID() }
+	if order.Status=="" { order.Status=OrderResultUnknown }
 	result:=Result{PurchaseID:req.IdempotencyKey,SelectedOffer:selected,Order:order}
 	payload,err:=json.Marshal(result)
 	if err!=nil {
