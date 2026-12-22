@@ -51,7 +51,7 @@ func (r *Runtime) DoWithOptions(ctx context.Context, cfg providerconfig.Config, 
 	base, _ := url.Parse(cfg.API.BaseURL)
 	pathValue := op.Path
 	for key, value := range options.Path {
-		if value == "" || value == "." || value == ".." || strings.Contains(value, "/") || strings.Contains(value, string(rune(92))) || strings.ContainsAny(value, "\\r\\n") {
+		if value == "" || value == "." || value == ".." || strings.Contains(value, "/") || strings.Contains(value, string(rune(92))) || strings.ContainsAny(value, "\r\n") {
 			return Response{}, fmt.Errorf("unsafe value for provider path parameter %q", key)
 		}
 		pathValue = strings.ReplaceAll(pathValue, "{"+key+"}", url.PathEscape(value))
@@ -72,14 +72,14 @@ func (r *Runtime) DoWithOptions(ctx context.Context, cfg providerconfig.Config, 
 	case "":
 	case "bearer":
 		if auth.Token == "" { return Response{}, errors.New("credential file is missing the bearer token") }
-		if strings.ContainsAny(auth.Token, "\\r\\n") { return Response{}, errors.New("Bearer token contains invalid control characters") }
+		if strings.ContainsAny(auth.Token, "\r\n") { return Response{}, errors.New("Bearer token contains invalid control characters") }
 	case "api_key":
 		if auth.APIKey == "" { return Response{}, errors.New("credential file is missing the API key") }
-		if strings.ContainsAny(auth.APIKey, "\\r\\n") { return Response{}, errors.New("API key contains invalid control characters") }
+		if strings.ContainsAny(auth.APIKey, "\r\n") { return Response{}, errors.New("API key contains invalid control characters") }
 		if auth.KeyLocation == "query" { values.Set(auth.KeyName, auth.APIKey) }
 	case "basic":
 		if auth.Username == "" || auth.Password == "" { return Response{}, errors.New("credential file is missing Basic authentication credentials") }
-		if strings.ContainsAny(auth.Username+auth.Password, "\\r\\n") { return Response{}, errors.New("Basic authentication credentials contain invalid control characters") }
+		if strings.ContainsAny(auth.Username+auth.Password, "\r\n") { return Response{}, errors.New("Basic authentication credentials contain invalid control characters") }
 	default:
 		return Response{}, errors.New("unsupported authentication profile")
 	}
