@@ -3,6 +3,8 @@ schema_version: "1"
 provider:
   id: vultr
   name: Vultr
+  categories:
+    - compute.virtual-machine
 
 api:
   base_url: https://api.vultr.com/v2
