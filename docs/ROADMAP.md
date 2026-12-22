@@ -13,7 +13,7 @@
 - [x] JSON / Form / XML 基础编解码。
 - [x] Bearer、Basic、API Key、多自定义请求头本地 YAML 凭证文件认证。
 - [x] 受限 Path / Query / Header / Body 字段映射。
-- [x] POST JSON 只读 API、JSON 业务成功条件及受配置约束的续费周期。
+- [x] POST JSON 只读 API、JSON 业务成功条件。
 - [x] Vultr 套餐发现、创建、实例查询和实例释放 YAML。
 - [x] CI 执行 go test ./...。
 
