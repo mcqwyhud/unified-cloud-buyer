@@ -33,16 +33,21 @@ func Serve(ctx context.Context, address string) error {
 	}
 
 	server := NewServer()
+	serveDone := make(chan struct{})
 	shutdownDone := make(chan struct{})
 	go func() {
 		defer close(shutdownDone)
-		<-ctx.Done()
-		shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-		defer cancel()
-		_ = server.Shutdown(shutdownCtx)
+		select {
+		case <-ctx.Done():
+			shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer cancel()
+			_ = server.Shutdown(shutdownCtx)
+		case <-serveDone:
+		}
 	}()
 
 	err = server.Serve(listener)
+	close(serveDone)
 	<-shutdownDone
 	if errors.Is(err, http.ErrServerClosed) {
 		return nil
