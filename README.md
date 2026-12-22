@@ -39,7 +39,7 @@
 
 ## 文档导航
 
-- [系统架构](docs/ARCHITECTURE.md)
+- [系统架构](docs/ARCHITECTURE.md)\n- [资源生命周期与续费](docs/RESOURCE_LIFECYCLE.md)
 - [通用领域模型（提案）](docs/DOMAIN_MODEL.md)
 - [分类与能力体系（提案）](docs/CAPABILITY_SYSTEM.md)
 - [价格信息与自动采购策略](docs/PRICING_MODEL.md)
