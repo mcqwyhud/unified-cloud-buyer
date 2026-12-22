@@ -85,6 +85,7 @@
 | request.timeout | 是 | duration string | 大于 0，且不超过 workflow.limits.timeout 和全局上限 |
 | request.success_status | 否 | integer array | 默认 200–299；每项必须是 100–599 的整数 |
 | request.ambiguous_status | 否 | integer array | write/destructive 可选；声明收到该状态时供应商是否可能已执行副作用的歧义状态，默认将 5xx 视为歧义 |
+| request.definitive_failure_status | 否 | integer array | write/destructive 可选；仅用于供应商契约明确保证副作用未发生的拒绝状态，默认空数组 |
 
 HTTP 步骤公共跳转：
 
@@ -102,7 +103,7 @@ HTTP 步骤公共跳转：
 - path 必须以单个 `/` 开始，不得以 `//` 开始；拒绝绝对 URL、反斜杠、片段标记和路径中用于绕过基路径的危险编码形式。运行时仍必须再次校验解析后的最终 URL。
 - headers 不得与认证 profile 的保留头冲突。
 - request.body_expr 的 CEL 静态类型必须为 JSON 可序列化类型。
-- `success_status` 不得与 `ambiguous_status` 重叠；对于 write/destructive，未明确列为确定拒绝的状态不得被假定为“无副作用”。
+- `success_status`、`ambiguous_status`、`definitive_failure_status` 三组状态不得重叠。对于 write/destructive，只有明确列入 `definitive_failure_status` 的非成功状态才能进入 `on_failure`；未列入任何集合的非成功状态默认进入 `on_unknown`。`definitive_failure_status` 必须有供应商接口契约依据，不得仅按 4xx/5xx 类别自动填充。
 
 HTTP 结果分类：
 
@@ -111,10 +112,10 @@ HTTP 结果分类：
 3. write/destructive 请求在请求可能已发送后发生超时、连接中断、响应体截断或响应无法解析：进入 `on_unknown`。
 4. write/destructive 收到 `ambiguous_status` 中的状态：进入 `on_unknown`。
 5. 收到明确成功状态且响应符合预期：进入 `on_success`。
-6. 收到供应商明确拒绝且供应商接口契约能证明副作用未发生：进入 `on_failure`。
-7. 对 write/destructive，若无法证明某个非成功响应状态代表“未生效”，必须按未知结果处理，不得仅凭 4xx/5xx 类别猜测。
+6. 收到 `definitive_failure_status` 中的供应商明确拒绝，且有接口契约证明副作用未发生：进入 `on_failure`。
+7. 对 write/destructive，若非成功响应状态未列入 `definitive_failure_status`，必须按未知结果处理，不得仅凭 4xx/5xx 类别猜测。
 
-默认将 5xx 视为歧义状态。具体供应商如能提供明确且可引用的接口语义，可在评审后通过配置显式调整；不得通过通用状态码规则推断订单未创建。
+默认将 5xx 视为歧义状态，其他未分类非成功状态同样进入 unknown。具体供应商如能提供明确且可引用的接口语义，可在评审后通过状态集合显式调整；不得通过通用状态码规则推断订单未创建。
 
 ### 4.2 transform
 
