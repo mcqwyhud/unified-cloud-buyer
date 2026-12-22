@@ -6,7 +6,7 @@
 
 供应商配置是**同一个 HTTP 执行引擎的声明式数据**，不是按商品类别编写的独立适配程序。
 
-- 所有供应商共用同一套 HTTP 客户端、认证注入、安全校验、超时、响应限制和工作流解释器。
+- 所有供应商共用同一套 HTTP 客户端、认证注入、安全校验、超时和响应限制；完整工作流解释器仍在开发计划中。
 - 所有商品共用统一的 Offer、Order、Resource 等领域对象和采购流程。
 - YAML 只描述供应商 API 差异，以及供应商 SKU 到统一商品/能力的映射。
 - 一个供应商可以销售多个类别；一个类别也可以由多个供应商销售。
@@ -87,6 +87,18 @@ operations:
 - HTTP 重定向不会自动跟随；目标主机必须在白名单内。
 
 该版本可直接驱动统一 Provider HTTP Adapter 的 discover、purchase、resource_get、renew 操作，但供应商必须通过映射输出统一 Offer / Order / Resource 结构。尚不支持完整分支控制流、动态分页和异步轮询。
+
+### 3.2 请求与响应映射字段
+
+Operation 可声明以下可选映射：
+
+- `query_mapping`：GET 查询参数名到输入点路径的映射，例如 `region: request.requirements.region`。
+- `request_mapping`：JSON 请求体目标字段到输入点路径的映射，例如 `sku: offer.product_id`。
+- `response_mapping`：统一输出字段到供应商响应点路径的映射。
+- `response_collection_path` + `response_item_mapping`：从列表响应中提取 Offer 数组并逐项映射。
+- `query_parameter`：兼容简单 API，将整个映射输入 JSON 编码到一个 GET 查询参数中。
+
+路径仅支持安全点路径，不支持任意表达式、数组遍历、脚本或动态 URL。缺失映射源字段会报错，不会猜默认值。
 
 ## 4. products.yaml
 
