@@ -155,3 +155,41 @@ func TestNewServiceRejectsDuplicateProviderIDs(t *testing.T) {
 	_, err := NewService(&fakeProvider{id:"same"}, &fakeProvider{id:"same"})
 	if !errors.Is(err, ErrDuplicateProvider) { t.Fatalf("expected duplicate provider error, got %v", err) }
 }
+
+
+type fakeLifecycleProvider struct {
+	fakeProvider
+	resource Resource
+	renewal Renewal
+	renewErr error
+	renewCalls int
+}
+func (p *fakeLifecycleProvider) GetResource(_ context.Context,id string)(Resource,error) { r:=p.resource; if r.ID=="" { r.ID=id }; return r,nil }
+func (p *fakeLifecycleProvider) Renew(_ context.Context,_ RenewalRequest,r Resource)(Renewal,error) { p.renewCalls++; if p.renewal.Resource.ID=="" { p.renewal.Resource=r }; return p.renewal,p.renewErr }
+
+func TestServiceRenewIsIdempotentAndTargetsExistingResource(t *testing.T) {
+	provider:=&fakeLifecycleProvider{fakeProvider:fakeProvider{id:"cloud"},resource:Resource{ID:"vm-123",ProviderID:"cloud",Status:"active",Renewable:true,ExpiresAt:"2027-01-01T00:00:00Z"},renewal:Renewal{ID:"renew-1",Status:OrderFulfilled,ExpiresAt:"2027-02-01T00:00:00Z"}}
+	service,err:=NewService(provider); if err!=nil { t.Fatal(err) }
+	req:=RenewalRequest{ProviderID:"cloud",ResourceID:"vm-123",Period:RenewalPeriod{Unit:"month",Count:1},IdempotencyKey:"vm-123-2027-01"}
+	first,err:=service.Renew(context.Background(),req); if err!=nil { t.Fatal(err) }
+	second,err:=service.Renew(context.Background(),req); if err!=nil { t.Fatal(err) }
+	if first.Renewal.ExpiresAt!=second.Renewal.ExpiresAt || provider.renewCalls!=1 { t.Fatalf("renewal was duplicated: calls=%d",provider.renewCalls) }
+	if first.Renewal.Resource.ID!="vm-123" || first.Renewal.PreviousExpiresAt=="" { t.Fatal("renewal did not retain resource identity and previous expiry") }
+}
+
+func TestServiceRenewRejectsNonRenewableResource(t *testing.T) {
+	provider:=&fakeLifecycleProvider{fakeProvider:fakeProvider{id:"cloud"},resource:Resource{ID:"vm-123",ProviderID:"cloud",Status:"active",Renewable:false}}
+	service,_:=NewService(provider)
+	_,err:=service.Renew(context.Background(),RenewalRequest{ProviderID:"cloud",ResourceID:"vm-123",Period:RenewalPeriod{Unit:"month",Count:1},IdempotencyKey:"renew-1"})
+	if err==nil { t.Fatal("expected non-renewable resource rejection") }
+	if provider.renewCalls!=0 { t.Fatal("provider renewal was called for non-renewable resource") }
+}
+
+func TestServiceRenewUnknownOutcomeIsNotRepeated(t *testing.T) {
+	provider:=&fakeLifecycleProvider{fakeProvider:fakeProvider{id:"cloud"},resource:Resource{ID:"vm-123",ProviderID:"cloud",Renewable:true},renewErr:errors.New("timeout")}
+	service,_:=NewService(provider)
+	req:=RenewalRequest{ProviderID:"cloud",ResourceID:"vm-123",Period:RenewalPeriod{Unit:"month",Count:1},IdempotencyKey:"renew-unknown"}
+	if _,err:=service.Renew(context.Background(),req); !errors.Is(err,ErrPurchaseOutcomeUnknown) { t.Fatalf("expected unknown outcome, got %v",err) }
+	if _,err:=service.Renew(context.Background(),req); !errors.Is(err,ErrPurchaseOutcomeUnknown) { t.Fatalf("expected cached unknown, got %v",err) }
+	if provider.renewCalls!=1 { t.Fatalf("renew called %d times",provider.renewCalls) }
+}
