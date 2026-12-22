@@ -62,6 +62,7 @@ type Operation struct {
 	SuccessStatus           []int         `yaml:"success_status,omitempty"`
 	DefinitiveFailureStatus []int         `yaml:"definitive_failure_status,omitempty"`
 	MaxResponseBytes        int64         `yaml:"max_response_bytes,omitempty"`
+	QueryParameter string `yaml:"query_parameter,omitempty"`
 }
 
 func LoadFile(filename string) (Config, error) {
@@ -131,6 +132,7 @@ func (c Config) Validate() error {
 			if method != "DELETE" && method != "POST" { return fmt.Errorf("operation %s: destructive requires DELETE or POST", name) }
 		}
 		if err := validatePath(op.Path); err != nil { return fmt.Errorf("operation %s: %w", name, err) }
+		if op.QueryParameter!="" && (op.Effect!="read" || strings.TrimSpace(op.QueryParameter)!=op.QueryParameter) { return fmt.Errorf("operation %s: query_parameter is allowed only for read operations",name) }
 		if op.Timeout < 0 || time.Duration(op.Timeout) > time.Duration(c.API.Timeout) { return fmt.Errorf("operation %s: timeout exceeds API timeout", name) }
 		if op.MaxResponseBytes < 0 || op.MaxResponseBytes > 16<<20 { return fmt.Errorf("operation %s: max_response_bytes must be <= 16 MiB", name) }
 		if op.AuthProfile != "" { if _, ok := c.AuthProfiles[op.AuthProfile]; !ok { return fmt.Errorf("operation %s: unknown auth_profile", name) } }
