@@ -70,15 +70,13 @@ func (p *Provider) Discover(ctx context.Context,request purchase.Request)([]purc
 				mapped:=make(map[string]json.RawMessage,len(attributes))
 				for key,value:=range attributes { raw,err:=json.Marshal(value); if err!=nil{return nil,err}; mapped[key]=raw }
 				offer.Attributes=mapped
-				matches,matchErr:=matchesRequirements(offer.Attributes,request.Requirements)
-				if matchErr!=nil{return nil,matchErr}
-				if !matches { continue }
-			} else {
-				matches,matchErr:=matchesRequirements(offer.Attributes,request.Requirements)
-				if matchErr!=nil{return nil,matchErr}
-				if !matches { continue }
 			}
+		} else if request.CapabilityID!="" {
+			return nil,errors.New("product catalog is required when capability_id is specified")
 		}
+		matches,matchErr:=matchesRequirements(offer.Attributes,request.Requirements)
+		if matchErr!=nil{return nil,matchErr}
+		if !matches { continue }
 		offers=append(offers,offer)
 	}
 	return offers,nil
