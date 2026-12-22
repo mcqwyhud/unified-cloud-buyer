@@ -55,3 +55,14 @@ func TestOptionalRequestMappingOmitsMissingAndPreservesTypes(t *testing.T) {
 	if value,ok:=object["ssh_key_ids"].([]any); !ok || len(value)!=1 || value[0]!="key-1" { t.Fatalf("array type/value not preserved: %#v",object["ssh_key_ids"]) }
 	if _,ok:=object["snapshot_id"]; ok { t.Fatalf("missing optional field should be omitted: %#v",object) }
 }
+
+func TestResponseMappingSupportsArrayIndex(t *testing.T) {
+	op := providerconfig.Operation{ResponseMapping: map[string]string{
+		"id": "InstanceIdSets.InstanceIdSet.0.InstanceId",
+	}}
+	got, err := normalizeResponse(op, []byte(`{"InstanceIdSets":{"InstanceIdSet":[{"InstanceId":"i-abc"}]}}`), false)
+	if err != nil { t.Fatal(err) }
+	var result map[string]any
+	if err := json.Unmarshal(got, &result); err != nil { t.Fatal(err) }
+	if result["id"] != "i-abc" { t.Fatalf("unexpected array mapping: %s", got) }
+}
