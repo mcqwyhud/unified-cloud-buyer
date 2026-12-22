@@ -21,7 +21,7 @@ jobs:
       - name: Run tests
         run: go test ./...
       - name: Validate provider configurations
-        run: go run ./cmd/buyer providers validate
+        run: go run ./cmd/ust providers validate
       - name: Static analysis
         run: go vet ./...
 
@@ -68,21 +68,21 @@ jobs:
           set -euo pipefail
           mkdir -p dist/package/config
           if [ "$GOOS" = "windows" ]; then
-            CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X main.buildVersion=$VERSION" -o dist/package/buyer.exe ./cmd/buyer
+            CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X main.buildVersion=$VERSION" -o dist/package/ust.exe ./cmd/ust
           else
-            CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X main.buildVersion=$VERSION" -o dist/package/buyer ./cmd/buyer
+            CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X main.buildVersion=$VERSION" -o dist/package/ust ./cmd/ust
           fi
           cp -R config/. dist/package/config/
           cp README.md LICENSE dist/package/
           cd dist/package
           if [ "$ARCHIVE" = "zip" ]; then
-            zip -qr "../unified-cloud-buyer_${GOOS}_${GOARCH}.zip" .
+            zip -qr "../unified-service-tool_${GOOS}_${GOARCH}.zip" .
           else
-            tar -czf "../unified-cloud-buyer_${GOOS}_${GOARCH}.tar.gz" .
+            tar -czf "../unified-service-tool_${GOOS}_${GOARCH}.tar.gz" .
           fi
       - uses: actions/upload-artifact@v4
         with:
           name: build-${{ matrix.goos }}-${{ matrix.goarch }}
-          path: dist/unified-cloud-buyer_${{ matrix.goos }}_${{ matrix.goarch }}.*
+          path: dist/unified-service-tool_${{ matrix.goos }}_${{ matrix.goarch }}.*
           if-no-files-found: error
           retention-days: 14
