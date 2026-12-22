@@ -124,6 +124,35 @@ func (p *Provider) GetResource(ctx context.Context,resourceID string)(purchase.R
 	var resource purchase.Resource
 	if err:=json.Unmarshal(bytes.TrimSpace(body),&resource); err!=nil { return purchase.Resource{},fmt.Errorf("decode normalized resource: %w",err) }
 	if resource.ProviderID=="" { resource.ProviderID=p.ID() }
+	if len(operation.Enrichments)>0 {
+		encoded,marshalErr:=json.Marshal(resource); if marshalErr!=nil { return purchase.Resource{},marshalErr }
+		var resourceData map[string]any
+		if unmarshalErr:=json.Unmarshal(encoded,&resourceData); unmarshalErr!=nil { return purchase.Resource{},unmarshalErr }
+		source:=map[string]any{"resource_id":resourceID,"resource":resourceData}
+		for i,enrichment:=range operation.Enrichments {
+			name:=fmt.Sprintf("resource_get_enrichment_%d",i)
+			enrichmentOperation:=providerconfig.Operation{Effect:"read",Method:enrichment.Method,Path:enrichment.Path,AuthProfile:enrichment.AuthProfile,QueryMapping:enrichment.QueryMapping,ResponseCollectionPath:enrichment.ResponseCollectionPath,ResponseItemMapping:enrichment.ResponseItemMapping,MaxResponseBytes:operation.MaxResponseBytes,Timeout:operation.Timeout}
+			if enrichmentOperation.AuthProfile=="" { enrichmentOperation.AuthProfile=operation.AuthProfile }
+			enrichmentOperation.RPCAction=enrichment.RPCAction
+			enrichmentOperation.RPCVersion=enrichment.RPCVersion
+			if enrichmentOperation.RPCAction=="" { enrichmentOperation.RPCAction=operation.RPCAction }
+			if enrichmentOperation.RPCVersion=="" { enrichmentOperation.RPCVersion=operation.RPCVersion }
+			cfg:=p.config
+			cfg.Operations=make(map[string]providerconfig.Operation,len(p.config.Operations)+1)
+			for key,value:=range p.config.Operations { cfg.Operations[key]=value }
+			cfg.Operations[name]=enrichmentOperation
+			query,queryErr:=queryParameters(enrichmentOperation,source); if queryErr!=nil { return purchase.Resource{},fmt.Errorf("resource enrichment %d query: %w",i,queryErr) }
+			response,responseErr:=p.runtime.DoWithOptions(ctx,cfg,name,nil,providerruntime.RequestOptions{Query:query})
+			if responseErr!=nil { return purchase.Resource{},fmt.Errorf("resource enrichment %d: %w",i,responseErr) }
+			mapped,mapErr:=normalizeResponse(enrichmentOperation,response.Body,true); if mapErr!=nil { return purchase.Resource{},fmt.Errorf("resource enrichment %d mapping: %w",i,mapErr) }
+			var collection struct { Offers []any `json:"offers"` }
+			if decodeErr:=json.Unmarshal(mapped,&collection); decodeErr!=nil { return purchase.Resource{},decodeErr }
+			if err:=setPath(resourceData,enrichment.TargetPath,collection.Offers); err!=nil { return purchase.Resource{},err }
+			source["resource"]=resourceData
+		}
+		encoded,marshalErr=json.Marshal(resourceData); if marshalErr!=nil { return purchase.Resource{},marshalErr }
+		if decodeErr:=json.Unmarshal(encoded,&resource); decodeErr!=nil { return purchase.Resource{},decodeErr }
+	}
 	return resource,nil
 }
 
