@@ -12,6 +12,7 @@ type Request struct {
 	CapabilityID string `json:"capability_id,omitempty"`
 	CapabilityVersion string `json:"capability_version,omitempty"`
 	Requirements   map[string]json.RawMessage `json:"requirements"`
+	Parameters     map[string]json.RawMessage `json:"parameters,omitempty"`
 	Constraints    Constraints                `json:"constraints,omitempty"`
 	Selection      Selection                  `json:"selection,omitempty"`
 	Quantity       int                         `json:"quantity"`
