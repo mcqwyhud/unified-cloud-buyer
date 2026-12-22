@@ -18,7 +18,7 @@ cd "$ROOT"
 go build -trimpath -ldflags="-s -w" -o "$TMP_BINARY" ./cmd/buyer
 install -d "$BINDIR" "$DATADIR/config"
 install -m 0755 "$TMP_BINARY" "$BINDIR/buyer"
-cp -R "$ROOT/config/." "$DATADIR/config/"
+cp -Rn "$ROOT/config/." "$DATADIR/config/"
 
 printf 'Installed buyer to %s/buyer\n' "$BINDIR"
 printf 'Installed configuration to %s/config\n' "$DATADIR"
