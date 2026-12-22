@@ -1,0 +1,19 @@
+schema_version: "1"
+
+provider:
+  id: aliyun-domain
+  name: 阿里云域名
+  categories:
+    - domain.registration
+  max_quantity: 1
+
+api:
+  base_url: https://domain.aliyuncs.com
+  allowed_hosts:
+    - domain.aliyuncs.com
+  timeout: 60s
+
+auth_profiles:
+  main:
+    type: alibaba_rpc
+    credential_ref: main
