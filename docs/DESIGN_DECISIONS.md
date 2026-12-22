@@ -22,7 +22,7 @@
 - API Token、API Key、Basic 用户名和密码统一放在 config/credentials.yaml。
 - config/credentials.yaml 加入 .gitignore；仓库只提供 credentials.example.yaml。
 - provider.yaml 只声明认证类型和 credential_ref，不保存真实密钥。
-- 不从环境变量读取供应商 API 凭证。BUYER_CONFIG_DIR、BUYER_DB_PATH 等非密钥运行参数不受此限制。
+- 不从环境变量读取供应商 API 凭证。UST_CONFIG_DIR、UST_DB_PATH 等非密钥运行参数不受此限制。
 - 缺少凭证时请求失败关闭，不允许回退到环境变量。
 
 ## 4. 采购与资源安全
