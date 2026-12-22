@@ -19,7 +19,7 @@ import (
 func TestProviderDiscoverAndPurchase(t *testing.T) {
 	server:=httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){
 		w.Header().Set("Content-Type","application/json")
-		if r.URL.Path=="/catalog" { _=json.NewEncoder(w).Encode(map[string]any{"offers":[]purchase.Offer{{ID:"o1",ProductID:"vm",Available:true}}}); return }
+		if r.URL.Path=="/catalog" { _=json.NewEncoder(w).Encode(map[string]any{"offers":[]purchase.Offer{{ID:"o1",ProductID:"vm",Available:true,Attributes:map[string]json.RawMessage{"region":json.RawMessage(`["test"]`)}}}}); return }
 		if r.URL.Path=="/orders" { _=json.NewEncoder(w).Encode(purchase.Order{ID:"order-1",Status:purchase.OrderAccepted}); return }
 		http.NotFound(w,r)
 	}))
