@@ -54,7 +54,7 @@ func Run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 			if len(args)<3 { return errors.New("usage: ust tool <tool-id> <json-file|->") }
 			toolName,fileArg=args[1],args[2]
 		} else {
-			if len(args)<2 { return fmt.Errorf("usage: buyer %s <json-file|->",args[0]) }
+			if len(args)<2 { return fmt.Errorf("usage: ust %s <json-file|->",args[0]) }
 			fileArg=args[1]
 			if toolName=="renew" { toolName="resource.renew" }
 		}
@@ -134,11 +134,11 @@ func printUsage(w io.Writer) {
 	fmt.Fprintln(w,"统一云商（Unified Cloud Buyer）")
 	fmt.Fprintln(w,"")
 	fmt.Fprintln(w,"用法:")
-	fmt.Fprintln(w,"  buyer version")
+	fmt.Fprintln(w,"  ust version")
 	fmt.Fprintln(w,"  ust providers list|validate")
 	fmt.Fprintln(w,"  ust capabilities list")
-	fmt.Fprintln(w,"  buyer purchase <request.json|->")
-	fmt.Fprintln(w,"  buyer renew <request.json|->")
+	fmt.Fprintln(w,"  ust purchase <request.json|->")
+	fmt.Fprintln(w,"  ust renew <request.json|->")
 	fmt.Fprintln(w,"  ust tool <tool-id> <input.json|->")
 	fmt.Fprintln(w,"")
 	fmt.Fprintln(w,"环境变量: UST_CONFIG_DIR, UST_DB_PATH")
