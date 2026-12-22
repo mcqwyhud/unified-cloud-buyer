@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/mcqwyhud/unified-cloud-buyer/internal/providerconfig"
+	"github.com/mcqwyhud/unified-service-tool/internal/providerconfig"
 )
 
 const maxRequestBytes = 2 << 20
