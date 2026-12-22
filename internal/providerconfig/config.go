@@ -19,6 +19,16 @@ const MaxConfigBytes = 1 << 20
 
 var idPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,62}$`)
 
+type Duration time.Duration
+
+func (d *Duration) UnmarshalYAML(node *yaml.Node) error {
+	if node.Kind != yaml.ScalarNode { return errors.New("duration must be a string") }
+	parsed, err := time.ParseDuration(node.Value)
+	if err != nil { return err }
+	*d = Duration(parsed)
+	return nil
+}
+
 type Config struct {
 	SchemaVersion string              `yaml:"schema_version"`
 	Provider      Provider            `yaml:"provider"`
@@ -35,7 +45,7 @@ type Provider struct {
 type API struct {
 	BaseURL     string        `yaml:"base_url"`
 	AllowedHosts []string     `yaml:"allowed_hosts"`
-	Timeout     time.Duration `yaml:"timeout"`
+	Timeout     Duration `yaml:"timeout"`
 }
 
 type Auth struct {
@@ -47,7 +57,7 @@ type Operation struct {
 	Effect                  string        `yaml:"effect"`
 	Method                  string        `yaml:"method"`
 	Path                    string        `yaml:"path"`
-	Timeout                 time.Duration `yaml:"timeout,omitempty"`
+	Timeout                 Duration `yaml:"timeout,omitempty"`
 	AuthProfile             string        `yaml:"auth_profile,omitempty"`
 	SuccessStatus           []int         `yaml:"success_status,omitempty"`
 	DefinitiveFailureStatus []int         `yaml:"definitive_failure_status,omitempty"`
@@ -82,7 +92,7 @@ func (c Config) Validate() error {
 	if c.SchemaVersion != "1" { return fmt.Errorf("unsupported schema_version %q", c.SchemaVersion) }
 	if !idPattern.MatchString(c.Provider.ID) { return errors.New("provider.id must be a lowercase slug") }
 	if strings.TrimSpace(c.Provider.Name) == "" { return errors.New("provider.name is required") }
-	if c.API.Timeout <= 0 || c.API.Timeout > 2*time.Minute { return errors.New("api.timeout must be between 1ns and 2m") }
+	if time.Duration(c.API.Timeout) <= 0 || time.Duration(c.API.Timeout) > 2*time.Minute { return errors.New("api.timeout must be between 1ns and 2m") }
 	base, err := url.Parse(c.API.BaseURL)
 	if err != nil || base.Host == "" || base.User != nil || base.RawQuery != "" || base.Fragment != "" {
 		return errors.New("api.base_url must be an absolute URL without credentials, query, or fragment")
@@ -121,7 +131,7 @@ func (c Config) Validate() error {
 			if method != "DELETE" && method != "POST" { return fmt.Errorf("operation %s: destructive requires DELETE or POST", name) }
 		}
 		if err := validatePath(op.Path); err != nil { return fmt.Errorf("operation %s: %w", name, err) }
-		if op.Timeout < 0 || op.Timeout > c.API.Timeout { return fmt.Errorf("operation %s: timeout exceeds API timeout", name) }
+		if op.Timeout < 0 || time.Duration(op.Timeout) > time.Duration(c.API.Timeout) { return fmt.Errorf("operation %s: timeout exceeds API timeout", name) }
 		if op.MaxResponseBytes < 0 || op.MaxResponseBytes > 16<<20 { return fmt.Errorf("operation %s: max_response_bytes must be <= 16 MiB", name) }
 		if op.AuthProfile != "" { if _, ok := c.AuthProfiles[op.AuthProfile]; !ok { return fmt.Errorf("operation %s: unknown auth_profile", name) } }
 		seen := map[int]struct{}{}
