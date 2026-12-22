@@ -9,7 +9,7 @@
 按以下优先级阅读资料：
 
 1. 本仓库的 README、架构文档和安全设计。
-2. 当前供应商配置格式、[工作流 DSL 规范](WORKFLOW_DSL.md)、[认证/分页/异步订单规范](AUTH_PAGINATION_ORDERS.md)，以及目标运行时实际实现的 Schema 版本。
+2. 当前供应商配置格式、[工作流 DSL 规范](WORKFLOW_DSL.md)、[认证/分页/异步订单规范](AUTH_PAGINATION_ORDERS.md)、[虚构供应商端到端场景](EXAMPLE_PROVIDER_WALKTHROUGH.md)，以及目标运行时实际实现的 Schema 版本。
 3. 供应商官方 API 文档。
 4. 供应商官方 OpenAPI/Swagger 文件（如果提供）。
 5. 官方示例和更新日志。
