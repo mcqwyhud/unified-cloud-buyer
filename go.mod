@@ -1,4 +1,4 @@
-module github.com/mcqwyhud/unified-cloud-buyer
+module github.com/mcqwyhud/unified-service-tool
 
 go 1.23
 
