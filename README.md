@@ -51,6 +51,7 @@
 
 - [项目总体规划](docs/PROJECT_PLAN.md)
 - [系统架构](docs/ARCHITECTURE.md)
+- [Go 工程结构与模块边界（提案）](docs/GO_PROJECT_STRUCTURE.md)
 - [设计决策记录](docs/DESIGN_DECISIONS.md)
 - [开发进度](docs/DEVELOPMENT.md)
 - [项目路线图](docs/ROADMAP.md)
