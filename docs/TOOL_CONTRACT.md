@@ -115,7 +115,16 @@
 - 进程崩溃后，遗留 submitting 必须先核实供应商订单；核实前保持未知状态，不得自动换供应商或重新提交。
 - SQLite 数据库应放在所有调用实例可访问的同一持久化路径。若程序运行在不同机器/容器且不共享同一可靠数据库，则必须改用集中式数据库/锁服务；本项目不通过 HTTP 常驻服务解决这一问题。
 
-## 8. Go 接口与测试
+## 8. 本地数据库与配置安装
+
+- 同一台机器上的多个采购进程必须共享同一个 SQLite 数据库文件；不得各自创建独立数据库。
+- 正式采购通过 `OpenSQLiteStore` 和 `NewServiceWithStore` 注入持久化 Store；仅测试可使用 `NewService` 的内存 Store。
+- SQLite 使用主键唯一约束占用幂等键，并在调用供应商写接口前提交 submitting 状态。
+- 其他进程遇到 reserved/submitting 记录时不得再次下单；submitting 在核实供应商状态前不可自动重放。
+- SQLite 文件必须位于持久化、受控访问的本地目录。跨机器部署必须使用共享的集中式数据库/协调服务。
+- 所有 YAML 配置统一位于仓库根目录 `config/`；安装必须将整个目录复制到 `share/unified-cloud-buyer/config/`，不能只安装二进制。
+
+## 9. Go 接口与测试
 
 工具使用纯 Go 类型和 context.Context，不引入 MCP 类型。CLI 与外部适配器复用同一 Tool Handler/Application Service。
 
