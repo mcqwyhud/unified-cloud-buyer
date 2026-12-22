@@ -32,7 +32,7 @@ authentication:
       key_secret_ref: "env:EXAMPLE_CATALOG_KEY"
 ```
 
-工作流 HTTP 请求可通过 `auth_profile` 选择 profile；未声明时使用 `default_profile`。如果工作流明确声明不需要认证，应使用显式的 `auth: none`，并且只有在供应商定义允许匿名访问时才接受。
+工作流 HTTP 请求统一通过 `request.auth_profile` 选择 profile；未声明时使用 `default_profile`。匿名请求使用 `request.auth: none`，且不得同时声明 `auth_profile`。如果工作流明确声明不需要认证，应使用显式的 `auth: none`，并且只有在供应商定义允许匿名访问时才接受。
 
 认证 profile ID 是供应商配置中的稳定标识。缺失 profile、引用不存在或认证类型不受支持时，配置校验必须失败。
 
@@ -130,10 +130,11 @@ request:
 
 ### 3.4 分页执行语义
 
-- `items_expr` 在每页独立求值，结果必须是数组。
+- `items_expr` 与 `has_more_expr` 在每页独立求值，使用只读临时变量 `response`，其结构固定为 `{status, body, headers}`；例如 `response.body.items`。`items_expr` 的结果必须是数组，`has_more_expr` 的结果必须是布尔值。
 - page_number 和 offset 模式必须提供明确的终止判定，优先使用 `has_more_expr`；不允许仅凭“本页数量少于 page_size”推断结束，除非供应商官方文档明确保证该语义并在配置中声明。
 - cursor 模式必须提供 `next_cursor_expr`，空值表示结束；游标必须是受大小限制的标量。
 - 每次请求的页码、offset 或 cursor 由运行时维护，不暴露可变全局状态给 CEL。
+- 普通步骤不得读取分页临时变量 `response`；分页完成后，HTTP 步骤的最终输出固定为 `{items, page_count, item_count, truncated}`，通过 `steps.<step_id>.output` 引用。
 - 页请求顺序执行；第一版不并发拉取页面，以保持限流行为可预测。
 - 同一 cursor 重复出现、页码/offset 不前进、返回结构错误时，分页失败并保留可诊断错误。
 - `max_pages`、`max_items` 必须为正数且不能超过全局硬上限。
@@ -213,7 +214,7 @@ request:
 
 - `http_request.request.auth_profile`：选择 provider 中的认证 profile。
 - `http_request.request.pagination`：声明受限分页策略。
-- HTTP 请求输出统一为 `status`、`body`、允许保留的响应头；启用分页时输出标准分页聚合对象。
+- 非分页 HTTP 请求输出统一为 `{status, body, headers}`；启用分页时输出 `{items, page_count, item_count, truncated}`。分页表达式只在每页执行期间使用临时只读变量 `response`。
 - HTTP 请求必须声明或由运行时安全策略判定其操作类别；只有只读请求允许分页和认证失败后的有限重放。
 - 订单等待属于应用层用例，不开放供应商 YAML 自定义无限轮询步骤。
 
