@@ -17,45 +17,9 @@ import (
 
 const MaxConfigBytes = 1 << 20
 
-var idPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,62}package providerconfig
-
-import (
-	"errors"
-	"fmt"
-	"io"
-	"net"
-	"net/url"
-	"os"
-	"path"
-	"regexp"
-	"strings"
-	"time"
-
-	"gopkg.in/yaml.v3"
-)
-
-const MaxConfigBytes = 1 << 20
-
-)
-var operationPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,62}package providerconfig
-
-import (
-	"errors"
-	"fmt"
-	"io"
-	"net"
-	"net/url"
-	"os"
-	"path"
-	"regexp"
-	"strings"
-	"time"
-
-	"gopkg.in/yaml.v3"
-)
-
-const MaxConfigBytes = 1 << 20
-
+var (
+	idPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,62}$`)
+	operationPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,62}$`)
 )
 
 type Duration time.Duration
@@ -69,38 +33,38 @@ func (d *Duration) UnmarshalYAML(node *yaml.Node) error {
 }
 
 type Config struct {
-	SchemaVersion string              `yaml:"schema_version"`
-	Provider      Provider            `yaml:"provider"`
-	API           API                 `yaml:"api"`
-	AuthProfiles  map[string]Auth     `yaml:"auth_profiles,omitempty"`
-	Operations    map[string]Operation `yaml:"operations"`
+	SchemaVersion string               `yaml:"schema_version"`
+	Provider Provider                  `yaml:"provider"`
+	API API                            `yaml:"api"`
+	AuthProfiles map[string]Auth       `yaml:"auth_profiles,omitempty"`
+	Operations map[string]Operation   `yaml:"operations"`
 }
 
 type Provider struct {
-	ID   string `yaml:"id"`
+	ID string `yaml:"id"`
 	Name string `yaml:"name"`
 }
 
 type API struct {
-	BaseURL     string        `yaml:"base_url"`
-	AllowedHosts []string     `yaml:"allowed_hosts"`
-	Timeout     Duration `yaml:"timeout"`
+	BaseURL string `yaml:"base_url"`
+	AllowedHosts []string `yaml:"allowed_hosts"`
+	Timeout Duration `yaml:"timeout"`
 }
 
 type Auth struct {
-	Type     string `yaml:"type"`
+	Type string `yaml:"type"`
 	TokenEnv string `yaml:"token_env"`
 }
 
 type Operation struct {
-	Effect                  string        `yaml:"effect"`
-	Method                  string        `yaml:"method"`
-	Path                    string        `yaml:"path"`
-	Timeout                 Duration `yaml:"timeout,omitempty"`
-	AuthProfile             string        `yaml:"auth_profile,omitempty"`
-	SuccessStatus           []int         `yaml:"success_status,omitempty"`
-	DefinitiveFailureStatus []int         `yaml:"definitive_failure_status,omitempty"`
-	MaxResponseBytes        int64         `yaml:"max_response_bytes,omitempty"`
+	Effect string `yaml:"effect"`
+	Method string `yaml:"method"`
+	Path string `yaml:"path"`
+	Timeout Duration `yaml:"timeout,omitempty"`
+	AuthProfile string `yaml:"auth_profile,omitempty"`
+	SuccessStatus []int `yaml:"success_status,omitempty"`
+	DefinitiveFailureStatus []int `yaml:"definitive_failure_status,omitempty"`
+	MaxResponseBytes int64 `yaml:"max_response_bytes,omitempty"`
 	QueryParameter string `yaml:"query_parameter,omitempty"`
 	QueryMapping map[string]string `yaml:"query_mapping,omitempty"`
 	RequestMapping map[string]string `yaml:"request_mapping,omitempty"`
@@ -109,118 +73,86 @@ type Operation struct {
 	ResponseItemMapping map[string]string `yaml:"response_item_mapping,omitempty"`
 }
 
-func LoadFile(filename string) (Config, error) {
-	f, err := os.Open(filename)
-	if err != nil { return Config{}, err }
-	defer f.Close()
+func LoadFile(filename string) (Config,error) {
+	f,err:=os.Open(filename); if err!=nil{return Config{},err}; defer f.Close()
 	return Load(f)
 }
 
-func Load(reader io.Reader) (Config, error) {
-	data, err := io.ReadAll(io.LimitReader(reader, MaxConfigBytes+1))
-	if err != nil { return Config{}, err }
-	if len(data) > MaxConfigBytes { return Config{}, errors.New("provider config exceeds 1 MiB") }
-	decoder := yaml.NewDecoder(strings.NewReader(string(data)))
-	decoder.KnownFields(true)
+func Load(reader io.Reader) (Config,error) {
+	data,err:=io.ReadAll(io.LimitReader(reader,MaxConfigBytes+1)); if err!=nil{return Config{},err}
+	if len(data)>MaxConfigBytes{return Config{},errors.New("provider config exceeds 1 MiB")}
+	decoder:=yaml.NewDecoder(strings.NewReader(string(data))); decoder.KnownFields(true)
 	var cfg Config
-	if err := decoder.Decode(&cfg); err != nil { return Config{}, fmt.Errorf("decode provider config: %w", err) }
+	if err:=decoder.Decode(&cfg); err!=nil{return Config{},fmt.Errorf("decode provider config: %w",err)}
 	var extra any
-	if err := decoder.Decode(&extra); err != io.EOF {
-		if err == nil { return Config{}, errors.New("provider config must contain exactly one YAML document") }
-		return Config{}, fmt.Errorf("decode trailing YAML document: %w", err)
-	}
-	if err := cfg.Validate(); err != nil { return Config{}, err }
-	return cfg, nil
+	if err:=decoder.Decode(&extra); err!=io.EOF { if err==nil{return Config{},errors.New("provider config must contain exactly one YAML document")}; return Config{},fmt.Errorf("decode trailing YAML document: %w",err) }
+	if err:=cfg.Validate(); err!=nil{return Config{},err}
+	return cfg,nil
 }
 
 func (c Config) Validate() error {
-	if c.SchemaVersion != "1" { return fmt.Errorf("unsupported schema_version %q", c.SchemaVersion) }
+	if c.SchemaVersion!="1" { return fmt.Errorf("unsupported schema_version %q",c.SchemaVersion) }
 	if !idPattern.MatchString(c.Provider.ID) { return errors.New("provider.id must be a lowercase slug") }
-	if strings.TrimSpace(c.Provider.Name) == "" { return errors.New("provider.name is required") }
-	if time.Duration(c.API.Timeout) <= 0 || time.Duration(c.API.Timeout) > 2*time.Minute { return errors.New("api.timeout must be between 1ns and 2m") }
-	base, err := url.Parse(c.API.BaseURL)
-	if err != nil || base.Host == "" || base.User != nil || base.RawQuery != "" || base.Fragment != "" {
-		return errors.New("api.base_url must be an absolute URL without credentials, query, or fragment")
+	if strings.TrimSpace(c.Provider.Name)=="" { return errors.New("provider.name is required") }
+	if time.Duration(c.API.Timeout)<=0 || time.Duration(c.API.Timeout)>2*time.Minute { return errors.New("api.timeout must be between 1ns and 2m") }
+	base,err:=url.Parse(c.API.BaseURL)
+	if err!=nil || base.Host=="" || base.User!=nil || base.RawQuery!="" || base.Fragment!="" { return errors.New("api.base_url must be an absolute URL without credentials, query, or fragment") }
+	if base.Scheme!="https" && !(base.Scheme=="http" && isLoopbackHost(base.Hostname())) { return errors.New("api.base_url must use HTTPS (HTTP is allowed only for loopback testing)") }
+	allowed:=make(map[string]struct{},len(c.API.AllowedHosts))
+	for _,host:=range c.API.AllowedHosts {
+		host=strings.ToLower(strings.TrimSpace(host))
+		if host=="" || strings.ContainsAny(host,"/:@") { return fmt.Errorf("invalid allowed host %q",host) }
+		allowed[host]=struct{}{}
 	}
-	if base.Scheme != "https" && !(base.Scheme == "http" && isLoopbackHost(base.Hostname())) {
-		return errors.New("api.base_url must use HTTPS (HTTP is allowed only for loopback testing)")
+	if _,ok:=allowed[strings.ToLower(base.Hostname())]; !ok { return errors.New("api.base_url host must appear in api.allowed_hosts") }
+	for name,auth:=range c.AuthProfiles {
+		if !idPattern.MatchString(name) || auth.Type!="bearer_env" || strings.TrimSpace(auth.TokenEnv)=="" { return fmt.Errorf("auth profile %q must use bearer_env and specify token_env",name) }
 	}
-	allowed := make(map[string]struct{}, len(c.API.AllowedHosts))
-	for _, host := range c.API.AllowedHosts {
-		host = strings.ToLower(strings.TrimSpace(host))
-		if host == "" || strings.ContainsAny(host, "/:@") { return fmt.Errorf("invalid allowed host %q", host) }
-		allowed[host] = struct{}{}
-	}
-	if _, ok := allowed[strings.ToLower(base.Hostname())]; !ok {
-		return errors.New("api.base_url host must appear in api.allowed_hosts")
-	}
-	for name, auth := range c.AuthProfiles {
-		if !idPattern.MatchString(name) || auth.Type != "bearer_env" || strings.TrimSpace(auth.TokenEnv) == "" {
-			return fmt.Errorf("auth profile %q must use bearer_env and specify token_env", name)
-		}
-	}
-	if len(c.Operations) == 0 { return errors.New("at least one operation is required") }
-	for name, op := range c.Operations {
-		if !operationPattern.MatchString(name) { return fmt.Errorf("invalid operation name %q", name) }
-		if op.Effect != "read" && op.Effect != "write" && op.Effect != "destructive" {
-			return fmt.Errorf("operation %s: invalid effect", name)
-		}
-		method := strings.ToUpper(op.Method)
-		if method != op.Method { return fmt.Errorf("operation %s: method must be uppercase", name) }
+	if len(c.Operations)==0 { return errors.New("at least one operation is required") }
+	for name,op:=range c.Operations {
+		if !operationPattern.MatchString(name) { return fmt.Errorf("invalid operation name %q",name) }
+		if op.Effect!="read" && op.Effect!="write" && op.Effect!="destructive" { return fmt.Errorf("operation %s: invalid effect",name) }
+		method:=strings.ToUpper(op.Method)
+		if method!=op.Method { return fmt.Errorf("operation %s: method must be uppercase",name) }
 		switch op.Effect {
-		case "read":
-			if method != "GET" { return fmt.Errorf("operation %s: read only supports GET", name) }
-		case "write":
-			if method != "POST" && method != "PUT" && method != "PATCH" { return fmt.Errorf("operation %s: write requires POST, PUT, or PATCH", name) }
-		case "destructive":
-			if method != "DELETE" && method != "POST" { return fmt.Errorf("operation %s: destructive requires DELETE or POST", name) }
+		case "read": if method!="GET" { return fmt.Errorf("operation %s: read only supports GET",name) }
+		case "write": if method!="POST" && method!="PUT" && method!="PATCH" { return fmt.Errorf("operation %s: write requires POST, PUT, or PATCH",name) }
+		case "destructive": if method!="DELETE" && method!="POST" { return fmt.Errorf("operation %s: destructive requires DELETE or POST",name) }
 		}
-		if err := validatePath(op.Path); err != nil { return fmt.Errorf("operation %s: %w", name, err) }
+		if err:=validatePath(op.Path); err!=nil { return fmt.Errorf("operation %s: %w",name,err) }
+		if op.Timeout<0 || time.Duration(op.Timeout)>time.Duration(c.API.Timeout) { return fmt.Errorf("operation %s: timeout exceeds API timeout",name) }
+		if op.MaxResponseBytes<0 || op.MaxResponseBytes>16<<20 { return fmt.Errorf("operation %s: max_response_bytes must be <= 16 MiB",name) }
+		if op.AuthProfile!="" { if _,ok:=c.AuthProfiles[op.AuthProfile]; !ok { return fmt.Errorf("operation %s: unknown auth_profile",name) } }
 		if op.QueryParameter!="" && (op.Effect!="read" || strings.TrimSpace(op.QueryParameter)!=op.QueryParameter) { return fmt.Errorf("operation %s: query_parameter is allowed only for read operations",name) }
+		if op.QueryParameter!="" && len(op.QueryMapping)>0 { return fmt.Errorf("operation %s: use query_parameter or query_mapping, not both",name) }
 		for target,source:=range op.QueryMapping { if !validFieldPath(target) || !validFieldPath(source) || op.Effect!="read" { return fmt.Errorf("operation %s: invalid query_mapping",name) } }
 		for target,source:=range op.RequestMapping { if !validFieldPath(target) || !validFieldPath(source) { return fmt.Errorf("operation %s: invalid request_mapping path",name) } }
 		for target,source:=range op.ResponseMapping { if !validFieldPath(target) || !validFieldPath(source) { return fmt.Errorf("operation %s: invalid response_mapping path",name) } }
 		for target,source:=range op.ResponseItemMapping { if !validFieldPath(target) || !validFieldPath(source) { return fmt.Errorf("operation %s: invalid response_item_mapping path",name) } }
 		if op.ResponseCollectionPath!="" && (!validFieldPath(op.ResponseCollectionPath) || len(op.ResponseItemMapping)==0) { return fmt.Errorf("operation %s: response_collection_path requires a valid response_item_mapping",name) }
-		if op.Timeout < 0 || time.Duration(op.Timeout) > time.Duration(c.API.Timeout) { return fmt.Errorf("operation %s: timeout exceeds API timeout", name) }
-		if op.MaxResponseBytes < 0 || op.MaxResponseBytes > 16<<20 { return fmt.Errorf("operation %s: max_response_bytes must be <= 16 MiB", name) }
-		if op.AuthProfile != "" { if _, ok := c.AuthProfiles[op.AuthProfile]; !ok { return fmt.Errorf("operation %s: unknown auth_profile", name) } }
-		seen := map[int]struct{}{}
-		for _, status := range op.SuccessStatus {
-			if status < 200 || status > 299 { return fmt.Errorf("operation %s: invalid success status", name) }
-			seen[status] = struct{}{}
-		}
-		for _, status := range op.DefinitiveFailureStatus {
-			if status < 400 || status > 499 { return fmt.Errorf("operation %s: definitive failure status must be 4xx", name) }
-			if _, ok := seen[status]; ok { return fmt.Errorf("operation %s: status appears in multiple classes", name) }
-			seen[status] = struct{}{}
-		}
+		if op.ResponseCollectionPath=="" && len(op.ResponseItemMapping)>0 { return fmt.Errorf("operation %s: response_item_mapping requires response_collection_path",name) }
+		seen:=map[int]struct{}{}
+		for _,status:=range op.SuccessStatus { if status<200 || status>299 { return fmt.Errorf("operation %s: invalid success status",name) }; seen[status]=struct{}{} }
+		for _,status:=range op.DefinitiveFailureStatus { if status<400 || status>499 { return fmt.Errorf("operation %s: definitive failure status must be 4xx",name) }; if _,ok:=seen[status]; ok { return fmt.Errorf("operation %s: status appears in multiple classes",name) }; seen[status]=struct{}{} }
 	}
 	return nil
 }
 
 func validatePath(value string) error {
-	if !strings.HasPrefix(value, "/") || strings.HasPrefix(value, "//") || strings.ContainsAny(value, "\\\\?#") {
-		return errors.New("path must be a safe absolute path relative to the API base URL")
-	}
-	for _, segment := range strings.Split(value, "/") {
-		if segment == "." || segment == ".." { return errors.New("path traversal is not allowed") }
-	}
-	decoded, err := url.PathUnescape(value)
-	if err != nil || strings.Contains(decoded, "\\") { return errors.New("invalid encoded path") }
-	for _, segment := range strings.Split(decoded, "/") {
-		if segment == "." || segment == ".." { return errors.New("encoded path traversal is not allowed") }
-	}
-	if path.Clean(value) != value { return errors.New("path must be normalized") }
+	if !strings.HasPrefix(value,"/") || strings.HasPrefix(value,"//") || strings.ContainsAny(value,"\\?#") { return errors.New("path must be a safe absolute path relative to the API base URL") }
+	for _,segment:=range strings.Split(value,"/") { if segment=="." || segment==".." { return errors.New("path traversal is not allowed") } }
+	decoded,err:=url.PathUnescape(value)
+	if err!=nil || strings.Contains(decoded,"\\") { return errors.New("invalid encoded path") }
+	for _,segment:=range strings.Split(decoded,"/") { if segment=="." || segment==".." { return errors.New("encoded path traversal is not allowed") } }
+	if path.Clean(value)!=value { return errors.New("path must be normalized") }
 	return nil
 }
 
 func isLoopbackHost(host string) bool {
-	if strings.EqualFold(host, "localhost") { return true }
-	ip := net.ParseIP(host)
-	return ip != nil && ip.IsLoopback()
+	if strings.EqualFold(host,"localhost") { return true }
+	ip:=net.ParseIP(host)
+	return ip!=nil && ip.IsLoopback()
 }
-
 
 func validFieldPath(value string) bool {
 	if value=="" || strings.HasPrefix(value,".") || strings.HasSuffix(value,".") || strings.Contains(value,"..") { return false }
