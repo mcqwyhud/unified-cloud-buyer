@@ -105,7 +105,17 @@
 
 错误使用稳定 code/message/retryable/request_id/details。RESULT_UNKNOWN 不是普通失败，调用方不得据此创建新幂等键重新购买。
 
-## 7. Go 接口与测试
+## 7. 并发与幂等部署约束
+
+- CLI 是短生命周期进程；多个 CLI 实例可以同时运行，不能依赖进程内 mutex 作为全局互斥。
+- 生产采购必须使用共享的持久化幂等仓储（首选本机 SQLite 数据库文件），通过唯一约束/事务原子占用 `idempotency_key`。
+- 每个幂等记录至少保存请求指纹、状态、选中供应商/Offer、供应商订单标识、结果和更新时间。
+- 状态至少区分 reserved/submitting/accepted/fulfilled/rejected/result_unknown；其他进程遇到已占用 key 时读取状态，不得再次提交。
+- 相同 key 不同请求指纹必须返回冲突；不同 key 是不同采购授权，不能自动合并。
+- 进程崩溃后，遗留 submitting 必须先核实供应商订单；核实前保持未知状态，不得自动换供应商或重新提交。
+- SQLite 数据库应放在所有调用实例可访问的同一持久化路径。若程序运行在不同机器/容器且不共享同一可靠数据库，则必须改用集中式数据库/锁服务；本项目不通过 HTTP 常驻服务解决这一问题。
+
+## 8. Go 接口与测试
 
 工具使用纯 Go 类型和 context.Context，不引入 MCP 类型。CLI 与外部适配器复用同一 Tool Handler/Application Service。
 
