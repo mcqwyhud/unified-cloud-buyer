@@ -59,6 +59,8 @@ HTTP API 面向统一业务对象和用例设计，不暴露供应商原始 API�
 
 HTTP API、CLI 和业务工具适配器必须调用同一组 Application Service / Tool Handler。入口层只负责协议解析、身份与权限上下文、输入校验和结果编码；预算、人工确认、幂等、订单 unknown 处理等安全规则只能在应用层执行，不能由某个入口绕过。
 
+统一 HTTP API v1 的资源路径、认证授权、分页、错误格式、报价、预览、下单和幂等约定见 [HTTP_API.md](HTTP_API.md)。本文不重复维护 HTTP 字段契约。
+
 ## 4. 通用交易与目录模型
 
 领域模型面向可扩展的云资源和数字服务，不限定 VPS/IP。详细设计见 [通用领域模型](DOMAIN_MODEL.md)。
