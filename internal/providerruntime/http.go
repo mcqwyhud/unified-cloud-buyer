@@ -43,7 +43,7 @@ func (r *Runtime) DoWithOptions(ctx context.Context, cfg providerconfig.Config, 
 	if err := cfg.Validate(); err != nil { return Response{}, err }
 	op, ok := cfg.Operations[operation]
 	if !ok { return Response{}, fmt.Errorf("unknown provider operation %q", operation) }
-	if op.Effect == "read" && payload != nil && op.QueryParameter == "" { return Response{}, errors.New("read operations do not accept a request body; configure query_parameter to encode a query payload") }
+	if op.Effect == "read" && payload != nil && op.QueryParameter == "" && op.Method != http.MethodPost { return Response{}, errors.New("read request bodies require the POST method") }
 	for key := range options.Path { if _, ok := op.PathParameters[key]; !ok { return Response{}, fmt.Errorf("undeclared provider path parameter %q", key) } }
 	for key := range options.Headers { if _, ok := op.HeaderMapping[key]; !ok { return Response{}, fmt.Errorf("undeclared provider header mapping %q", key) } }
 	for key := range options.Query { if _, ok := op.QueryMapping[key]; !ok { return Response{}, fmt.Errorf("undeclared provider query mapping %q", key) } }
