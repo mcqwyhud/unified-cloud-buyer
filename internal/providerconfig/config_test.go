@@ -64,10 +64,14 @@ func TestLoadRejectsMultipleDocuments(t *testing.T) {
 	if _, err := Load(strings.NewReader(validYAML + "\n---\nother: document\n")); err == nil { t.Fatal("expected multiple document rejection") }
 }
 
-func TestRepositoryExampleProviderDirectoryLoads(t *testing.T) {
+func TestRepositoryProviderDirectoryLoads(t *testing.T) {
 	configs,err:=LoadDirectory(filepath.Join("..","..","config"))
 	if err!=nil { t.Fatal(err) }
-	if len(configs)!=2 || configs[0].Provider.ID!="example" || configs[1].Provider.ID!="vultr" { t.Fatalf("unexpected provider configs: %+v",configs) }
+	seen:=make(map[string]bool,len(configs))
+	for _,cfg:=range configs { seen[cfg.Provider.ID]=true }
+	for _,id:=range []string{"example","upcloud","vultr"} {
+		if !seen[id] { t.Fatalf("provider %q was not discovered; loaded: %+v",id,configs) }
+	}
 }
 
 func TestOptionalRequestMappingLoads(t *testing.T) {
