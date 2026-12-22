@@ -2,9 +2,12 @@ package providerruntime
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"testing"
+
+	"github.com/mcqwyhud/unified-cloud-buyer/internal/providerconfig"
 )
 
 func TestRuntimeInjectsCredentialBackedCustomHeaders(t *testing.T) {
