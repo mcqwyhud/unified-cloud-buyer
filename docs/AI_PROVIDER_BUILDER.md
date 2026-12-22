@@ -9,7 +9,7 @@
 按以下优先级阅读资料：
 
 1. 本仓库的 README、架构文档和安全设计。
-2. 当前供应商配置格式、[工作流 DSL 规范](WORKFLOW_DSL.md)，以及目标运行时实际实现的 Schema 版本。
+2. 当前供应商配置格式、[工作流 DSL 规范](WORKFLOW_DSL.md)、[认证/分页/异步订单规范](AUTH_PAGINATION_ORDERS.md)，以及目标运行时实际实现的 Schema 版本。
 3. 供应商官方 API 文档。
 4. 供应商官方 OpenAPI/Swagger 文件（如果提供）。
 5. 官方示例和更新日志。
@@ -22,7 +22,8 @@
 只提取有依据的事实，不得猜测：
 
 - API 基础地址和环境（生产/沙箱）。
-- 认证流程、Token 有效期、刷新方式和所需权限。
+- 认证流程、Token 有效期、刷新方式和所需权限，并区分官方文档明确支持与推断内容。
+- 分页策略、终止条件、最大页数和响应中的游标字段。
 - 必需请求头和 Content-Type。
 - 商品列表和分页行为。
 - 商品 ID、套餐 ID 和变体 ID。
@@ -65,7 +66,7 @@ providers/<provider-id>/
 
 步骤必须使用稳定 ID。跳转关系引用步骤 ID，而不是展示名称。商品目录映射放在 products.yaml 中，API 执行行为放在 workflows 文件中。
 
-只能使用目标运行时和 Schema 明确支持的格式版本与步骤类型，并遵循 [WORKFLOW_DSL.md](WORKFLOW_DSL.md) 中的数据作用域、跳转和错误语义。如果运行时 Schema 尚不可用，或者供应商需要的能力尚未支持，应停止生成可执行配置并报告缺口，不得自行发明语法。
+只能使用目标运行时和 Schema 明确支持的格式版本与步骤类型，并遵循 [WORKFLOW_DSL.md](WORKFLOW_DSL.md) 中的数据作用域、跳转和错误语义，以及 [AUTH_PAGINATION_ORDERS.md](AUTH_PAGINATION_ORDERS.md) 中的认证、分页和异步订单规则。如果运行时 Schema 尚不可用，或者供应商需要的能力尚未支持，应停止生成可执行配置并报告缺口，不得自行发明语法。
 
 ## 5. 安全与采购保护
 
