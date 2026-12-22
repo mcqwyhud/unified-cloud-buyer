@@ -52,6 +52,7 @@
 - [AI 开发协作规范](docs/AI_DEVELOPMENT.md)
 - [供应商定义格式](docs/PROVIDER_FORMAT.md)
 - [工作流 DSL 规范提案](docs/WORKFLOW_DSL.md)
+- [工作流字段契约与静态校验规则（提案）](docs/WORKFLOW_CONTRACT.md)
 - [认证、分页与异步订单设计提案](docs/AUTH_PAGINATION_ORDERS.md)
 - [虚构供应商端到端验证场景](docs/EXAMPLE_PROVIDER_WALKTHROUGH.md)
 - [AI 供应商配置生成指南](docs/AI_PROVIDER_BUILDER.md)
