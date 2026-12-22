@@ -37,6 +37,7 @@ func New(config providerconfig.Config, runtime *providerruntime.Runtime, options
 func (p *Provider) ID() string { return p.config.Provider.ID }
 
 func (p *Provider) Discover(ctx context.Context,request purchase.Request)([]purchase.Offer,error) {
+	if p.config.Provider.MaxQuantity>0 && request.Quantity>p.config.Provider.MaxQuantity { return nil,fmt.Errorf("provider %s supports at most %d item(s) per purchase",p.ID(),p.config.Provider.MaxQuantity) }
 	if len(p.config.Provider.Categories)>0 {
 		allowed:=false
 		for _,category:=range p.config.Provider.Categories { if category==request.Category { allowed=true; break } }
