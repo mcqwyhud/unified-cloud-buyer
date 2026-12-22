@@ -201,6 +201,7 @@ func (c Config) Validate() error {
 			auth:=c.AuthProfiles[op.AuthProfile]
 			if auth.Type=="alibaba_rpc" {
 				if op.RPCAction=="" || op.RPCVersion=="" { return fmt.Errorf("operation %s: alibaba_rpc requires rpc_action and rpc_version",name) }
+				if op.Method!="GET" && op.RequestFormat!="form" { return fmt.Errorf("operation %s: alibaba_rpc write operations require request_format form",name) }
 				if op.RequestFormat!="" && op.RequestFormat!="form" { return fmt.Errorf("operation %s: alibaba_rpc only supports form requests",name) }
 			} else if op.RPCAction!="" || op.RPCVersion!="" { return fmt.Errorf("operation %s: rpc_action and rpc_version require alibaba_rpc auth",name) }
 			if auth.Type=="api_key" && auth.KeyLocation=="form" && (op.RequestFormat!="form" || op.Effect=="read") { return fmt.Errorf("operation %s: form API key requires a non-read operation with request_format form",name) }
