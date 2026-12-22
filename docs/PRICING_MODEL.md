@@ -11,11 +11,13 @@
 1. **只标准化常见模型。** 第一版只实现一次性、周期固定、按量三种基础模型。
 2. **不在核心实现供应商的完整计价语言。** 阶梯价、复杂套餐、促销、区域组合价等由供应商报价工作流调用 API 并计算。
 3. **统一云商只接收结果。** 核心校验金额、币种、计费单位、有效期和费用分项，不重新推导供应商的复杂价格。
-4. **不猜价格。** 无法准确归一化时标记 custom_quote / unsupported，不用月价估算或伪造可比性。
+4. **不猜价格。** 无法准确归一化时标记 custom_quote，不用月价估算或伪造可比性。
 5. **金额绝不使用浮点数。** 使用十进制字符串；运算使用十进制定点/十进制库。
 6. **先保留原始报价证据。** 记录供应商报价 ID、报价时间和必要的脱敏来源信息，方便复核。
 
-## 2. 第一版只需要三种 PricingModel
+## 2. 第一版只需要三种可计算 PricingModel
+
+另保留一个特殊值 custom_quote，表示价格必须由供应商正式询价或人工确认；它不是第四种计算公式，不参与自动价格比较。因而第一版枚举为 one_time、recurring、usage_based、custom_quote，其中前三种可计算，custom_quote 仅用于承载待确认报价。
 
 ### 2.1 one_time：一次性收费
 
@@ -223,7 +225,7 @@ pricing:
 坚持小而清晰：
 
 - Money：金额字符串解析到十进制运算类型；统一币种校验。
-- PricingModel：one_time、recurring、usage_based、custom_quote。
+- PricingModel：one_time、recurring、usage_based、custom_quote；前三种可计算，custom_quote 不可自动计算或比较。
 - Quote：保存标准化报价快照。
 - Comparator：只判断可比性并给出原因。
 - Quote workflow：供应商专属逻辑在此调用和归一化。
@@ -246,7 +248,7 @@ pricing:
 
 ## 13. 待评审事项
 
-- 第一版是否将 custom_quote 作为第四种正式模型，还是作为 Quote 的报价状态。
+- custom_quote 的人工确认流程和报价状态字段如何衔接。
 - 十进制 Go 库与 SQLite 存储方案。
 - 供应商报价工作流的标准输出字段。
 - 币种精度和舍入规则的统一实现。
