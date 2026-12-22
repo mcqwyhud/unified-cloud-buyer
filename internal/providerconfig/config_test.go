@@ -2,6 +2,7 @@ package providerconfig
 
 import (
 	"strings"
+	"path/filepath"
 	"testing"
 	"time"
 )
@@ -61,4 +62,10 @@ func TestLoadRejectsUnknownAuthProfile(t *testing.T) {
 
 func TestLoadRejectsMultipleDocuments(t *testing.T) {
 	if _, err := Load(strings.NewReader(validYAML + "\n---\nother: document\n")); err == nil { t.Fatal("expected multiple document rejection") }
+}
+
+func TestRepositoryExampleProviderDirectoryLoads(t *testing.T) {
+	configs,err:=LoadDirectory(filepath.Join("..","..","config"))
+	if err!=nil { t.Fatal(err) }
+	if len(configs)!=1 || configs[0].Provider.ID!="example" { t.Fatalf("unexpected provider configs: %+v",configs) }
 }
