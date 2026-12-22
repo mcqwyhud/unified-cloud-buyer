@@ -49,7 +49,7 @@ func (p *Provider) Purchase(ctx context.Context,request purchase.Request,offer p
 	payload,err:=requestPayload(operation,map[string]any{"request":request,"offer":offer})
 	if err!=nil{return purchase.Order{},err}
 	response,err:=p.runtime.Do(ctx,p.config,"purchase",payload)
-	if err!=nil { return purchase.Order{},err }
+	if err!=nil { if errors.Is(err,providerruntime.ErrDefinitiveRejection) { return purchase.Order{},fmt.Errorf("%w: %v",purchase.ErrProviderRejected,err) }; return purchase.Order{},err }
 	body,err:=normalizeResponse(operation,response.Body,false); if err!=nil{return purchase.Order{},fmt.Errorf("%w: map order response: %v",providerruntime.ErrResultUnknown,err)}
 	var order purchase.Order
 	if err:=json.Unmarshal(body,&order); err!=nil { return purchase.Order{},fmt.Errorf("%w: decode normalized order: %v",providerruntime.ErrResultUnknown,err) }
@@ -77,7 +77,7 @@ func (p *Provider) Renew(ctx context.Context,request purchase.RenewalRequest,res
 	payload,err:=requestPayload(operation,map[string]any{"request":request,"resource":resource})
 	if err!=nil{return purchase.Renewal{},err}
 	response,err:=p.runtime.Do(ctx,p.config,"renew",payload)
-	if err!=nil { return purchase.Renewal{},err }
+	if err!=nil { if errors.Is(err,providerruntime.ErrDefinitiveRejection) { return purchase.Renewal{},fmt.Errorf("%w: %v",purchase.ErrProviderRejected,err) }; return purchase.Renewal{},err }
 	body,err:=normalizeResponse(operation,response.Body,false); if err!=nil{return purchase.Renewal{},fmt.Errorf("%w: map renewal response: %v",providerruntime.ErrResultUnknown,err)}
 	var renewal purchase.Renewal
 	if err:=json.Unmarshal(body,&renewal); err!=nil { return purchase.Renewal{},fmt.Errorf("%w: decode normalized renewal: %v",providerruntime.ErrResultUnknown,err) }
