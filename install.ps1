@@ -4,7 +4,13 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$arch = if ([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture -eq "Arm64") { "arm64" } else { "amd64" }
+$architecture = [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString()
+switch ($architecture) {
+    "Arm64" { $arch = "arm64" }
+    "X64"   { $arch = "amd64" }
+    default { throw "Unsupported Windows architecture: $architecture" }
+}
+
 $asset = "unified-cloud-buyer_windows_$arch.zip"
 $repo = "mcqwyhud/unified-cloud-buyer"
 if ($Version -eq "latest") {
@@ -19,17 +25,40 @@ try {
     $archive = Join-Path $temp $asset
     Invoke-WebRequest -Uri $url -OutFile $archive
     Expand-Archive -Path $archive -DestinationPath $temp -Force
-    New-Item -ItemType Directory -Path $InstallDir -Force | Out-Null
-    New-Item -ItemType Directory -Path (Join-Path $InstallDir "config") -Force | Out-Null
-    Copy-Item (Join-Path $temp "buyer.exe") (Join-Path $InstallDir "buyer.exe") -Force
-    Copy-Item (Join-Path $temp "config\*") (Join-Path $InstallDir "config") -Recurse -Force
 
-    [Environment]::SetEnvironmentVariable("BUYER_CONFIG_DIR", (Join-Path $InstallDir "config"), "User")
-    $userPath = [Environment]::GetEnvironmentVariable("Path", "User")
-    if (($userPath -split ";") -notcontains $InstallDir) {
-        [Environment]::SetEnvironmentVariable("Path", (($userPath.TrimEnd(";") + ";" + $InstallDir).Trim(";")), "User")
+    $binary = Join-Path $temp "buyer.exe"
+    $sourceConfig = Join-Path $temp "config"
+    if (!(Test-Path -LiteralPath $binary -PathType Leaf) -or
+        !(Test-Path -LiteralPath $sourceConfig -PathType Container)) {
+        throw "Downloaded package is missing buyer.exe or config/."
     }
+
+    $destinationConfig = Join-Path $InstallDir "config"
+    New-Item -ItemType Directory -Path $destinationConfig -Force | Out-Null
+    Copy-Item -LiteralPath $binary -Destination (Join-Path $InstallDir "buyer.exe") -Force
+
+    # Copy only missing files. Existing provider settings and credentials are
+    # user data and must survive upgrades unchanged.
+    Get-ChildItem -LiteralPath $sourceConfig -File -Recurse | ForEach-Object {
+        $relativePath = $_.FullName.Substring($sourceConfig.Length).TrimStart([char[]]"\/")
+        $destination = Join-Path $destinationConfig $relativePath
+        $destinationDirectory = Split-Path -Parent $destination
+        New-Item -ItemType Directory -Path $destinationDirectory -Force | Out-Null
+        if (!(Test-Path -LiteralPath $destination)) {
+            Copy-Item -LiteralPath $_.FullName -Destination $destination
+        }
+    }
+
+    [Environment]::SetEnvironmentVariable("BUYER_CONFIG_DIR", $destinationConfig, "User")
+    $userPath = [Environment]::GetEnvironmentVariable("Path", "User")
+    $pathEntries = @($userPath -split ";" | Where-Object { $_ })
+    if ($pathEntries -notcontains $InstallDir) {
+        $newPath = (@($pathEntries) + $InstallDir) -join ";"
+        [Environment]::SetEnvironmentVariable("Path", $newPath, "User")
+    }
+
     Write-Host "Installed buyer to $InstallDir"
+    Write-Host "Configuration directory: $destinationConfig"
     Write-Host "Open a new terminal to use: buyer version"
 }
 finally {
