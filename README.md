@@ -26,6 +26,7 @@ buyer purchase request.json
 buyer renew renewal.json
 buyer tool resource.renew renewal.json
 buyer tool purchase.get purchase-status.json
+buyer tool resource.renew.get renewal-status.json
 buyer tool resource.get resource.json
 cat request.json | buyer purchase -
 ```
