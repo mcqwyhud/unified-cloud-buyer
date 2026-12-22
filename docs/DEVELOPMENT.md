@@ -14,6 +14,8 @@
 - [x] JSON / Form / XML 基础编解码。
 - [x] Bearer、Basic、API Key（Header / Query / Form）环境变量认证。
 - [x] 受限 Path / Query / Header / Body 映射。
+- [x] 必填/可选请求体字段映射；可选字段缺失时省略，JSON 原生类型保持不变。
+- [x] Vultr 采购 YAML 覆盖 os_id、snapshot_id、IPv6、SSH Key、User Data、label、tag 等可选参数；资源查询映射保留通用 attributes。
 - [x] Tool Handler：purchase、purchase.get、resource.get、resource.renew、resource.renew.get、resource.release、resource.release.get。
 - [x] Vultr YAML：套餐发现、创建、实例查询、实例删除（DELETE 204）。
 
