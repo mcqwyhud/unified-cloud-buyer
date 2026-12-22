@@ -72,7 +72,7 @@ definitive_failure_status: [400, 401, 403, 404, 422]
 auth_profile: main
 ```
 
-支持的字段以当前配置结构和校验器为准，包含 path_parameters、query_mapping、header_mapping、body_file、request_format、response_format、response_mapping、response_defaults、response_collection_path、response_item_mapping、response_item_defaults、success_status、definitive_failure_status、success_response（JSON 业务成功条件）、renewal_period_unit、renewal_period_counts、auth_profile、timeout 和 max_response_bytes。只读操作支持 GET 或 POST；POST 只读请求可通过 body_file 提供 JSON 请求体。续费周期约束只在配置时生效。路径参数必须显式映射，拒绝路径穿越。
+支持的字段以当前配置结构和校验器为准，包含 path_parameters、query_mapping、header_mapping、body_file、request_format、response_format、response_mapping、response_defaults、response_collection_path、response_item_mapping、response_item_defaults、success_status、definitive_failure_status、success_response（JSON 业务成功条件）、auth_profile、timeout 和 max_response_bytes。只读操作支持 GET 或 POST；POST 只读请求可通过 body_file 提供 JSON 请求体。续费周期由供应商 API 和请求模板表达，Runtime 不内置产品周期规则。路径参数必须显式映射，拒绝路径穿越。
 
 ### 请求体模板
 
