@@ -127,8 +127,8 @@ Vultr、UpCloud 和阿里云 ECS 是当前配置驱动接入案例：provider.ya
 
 ```sh
 go test ./...
-go run ./cmd/buyer providers validate
-go run ./cmd/buyer providers list
+go run ./cmd/ust providers validate
+go run ./cmd/ust providers list
 ```
 
 配置校验通过只表示当前 Runtime 能加载配置，不代表供应商 API 已通过真实账户端到端测试。没有真实凭据时必须明确标注未做真实 API 验证。
