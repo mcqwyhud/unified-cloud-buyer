@@ -17,4 +17,5 @@ jobs:
         with:
           go-version: "1.23.x"
           cache: true
-      - run: go test ./...\n      - run: go run ./cmd/buyer providers validate
+      - run: go test ./...
+      - run: go run ./cmd/buyer providers validate
