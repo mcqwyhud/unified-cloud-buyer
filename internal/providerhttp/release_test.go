@@ -7,9 +7,9 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/mcqwyhud/unified-cloud-buyer/internal/providerconfig"
-	"github.com/mcqwyhud/unified-cloud-buyer/internal/purchase"
-	"github.com/mcqwyhud/unified-cloud-buyer/internal/providerruntime"
+	"github.com/mcqwyhud/unified-service-tool/internal/providerconfig"
+	"github.com/mcqwyhud/unified-service-tool/internal/purchase"
+	"github.com/mcqwyhud/unified-service-tool/internal/providerruntime"
 )
 
 func TestReleaseAcceptsVultrStyleNoContent(t *testing.T) {
