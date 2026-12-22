@@ -28,7 +28,6 @@
 
 - [ ] 完整 Workflow DSL 解释器（条件分支、静态控制流分析、有限分页、异步轮询）。
 - [ ] 通用商品搜索/目录 API 和对已交付资源的完整管理工具。
-- [ ] purchase.get / resource.get 工具与跨进程状态查询入口。
 - [ ] result_unknown 自动核实与恢复工作流；目前安全地保留未知状态，不自动重试。
 - [ ] SQLite 订单/资源/供应商尝试历史的完整领域表；当前主要持久化幂等记录和结果 JSON。
 - [ ] Capability 对调用方 Requirements 的强制绑定校验；当前已校验能力定义及 products.yaml 映射。
