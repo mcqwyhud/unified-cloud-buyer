@@ -47,10 +47,10 @@
 
 核心关注 Provider、Product、ProviderOffer、PurchaseRequest、PurchasePolicy、Order、Fulfillment、Resource 和 Entitlement。类别属性通过版本化 Capability Schema 承载；供应商 API 差异通过 YAML 工作流承载。
 
-## 6. Provider Runtime
+## 7. Provider Runtime
 
 所有供应商 HTTP 请求统一经过同一受限 Runtime。Runtime 负责目标主机限制、认证与 Secret 注入、超时、响应体上限、请求预算、脱敏、受限重试和工作流步骤执行。YAML 不允许执行任意代码。
 
-## 7. 未来 Sui MCP 适配
+## 8. 未来 Sui MCP 适配
 
 统一云商不实现 MCP Client/Server，不依赖 MCP SDK。未来适配器直接复用 Tool Handler/Application Service；具体跨仓库调用方式根据 Sui MCP 实际接口确定。
