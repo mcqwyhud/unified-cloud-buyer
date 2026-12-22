@@ -76,6 +76,10 @@ type ResourceLifecycleProvider interface {
 	GetResource(ctx context.Context, resourceID string) (Resource, error)
 	Renew(ctx context.Context, request RenewalRequest, resource Resource) (Renewal, error)
 }
+type WorkflowCaller interface {
+	CallWorkflow(ctx context.Context, operationName string, input json.RawMessage) (json.RawMessage, error)
+}
+
 type ResourceReleaser interface {
 	Release(ctx context.Context, request ReleaseRequest, resource Resource) (Release, error)
 }
