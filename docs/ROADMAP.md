@@ -30,7 +30,8 @@
 - 不做常驻 HTTP Server、worker、内置定时器。
 - 不做供应商专用 Go 插件或任意脚本执行。
 - 不预先建设通用分页 DSL、异步轮询引擎、OAuth/HMAC/AWS SigV4；只有真实供应商接入证明必要时，才增加最小可复用实现。
-- 不做财务、余额或账单系统。\n- API 凭证统一从 config/credentials.yaml 读取，不支持环境变量认证。
+- 不做财务、余额或账单系统。
+- API 凭证统一从 config/credentials.yaml 读取，不支持环境变量认证。
 
 ## 交付原则
 
