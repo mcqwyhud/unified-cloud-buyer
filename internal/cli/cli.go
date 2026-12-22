@@ -35,9 +35,9 @@ func Run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 			if regErr!=nil && !os.IsNotExist(regErr) { return regErr }
 			for _,cfg:=range configs {
 				productPath:=filepath.Join(configDir,"providers",cfg.Provider.ID,"products.yaml")
-				if _,statErr:=os.Stat(productPath); statErr==nil && registry!=nil {
-					if _,err:=catalog.LoadProducts(filepath.Dir(productPath),registry); err!=nil{return fmt.Errorf("provider %s products: %w",cfg.Provider.ID,err)}
-				}
+				if _,statErr:=os.Stat(productPath); statErr!=nil { return fmt.Errorf("provider %s: products.yaml is required: %w",cfg.Provider.ID,statErr) }
+				if registry==nil { return errors.New("capability registry is required to validate products.yaml") }
+				if _,err:=catalog.LoadProducts(filepath.Dir(productPath),registry); err!=nil{return fmt.Errorf("provider %s products: %w",cfg.Provider.ID,err)}
 			}
 			_,err=fmt.Fprintf(stdout,"validated %d provider configuration(s)\n",len(configs)); return err
 		}
@@ -78,15 +78,21 @@ func newHandler() (*toolhandler.Handler,func(),error) {
 	configDir,err:=resolveConfigDir(); if err!=nil{return nil,func(){},err}
 	configs,err:=providerconfig.LoadDirectory(configDir); if err!=nil{return nil,func(){},err}
 	if len(configs)==0 { return nil,func(){},errors.New("no provider configurations are installed") }
+	registry,err:=catalog.LoadRegistry(filepath.Join(configDir,"capabilities"))
+	if err!=nil { return nil,func(){},fmt.Errorf("load capability registry: %w",err) }
 	providers:=make([]purchase.Provider,0,len(configs))
-	for _,cfg:=range configs { provider,err:=providerhttp.New(cfg,providerruntime.New(nil)); if err!=nil{return nil,func(){},err}; providers=append(providers,provider) }
+	for _,cfg:=range configs {
+		productFile,err:=catalog.LoadProducts(filepath.Join(configDir,"providers",cfg.Provider.ID),registry)
+		if err!=nil { return nil,func(){},fmt.Errorf("load provider %s products: %w",cfg.Provider.ID,err) }
+		provider,err:=providerhttp.New(cfg,providerruntime.New(nil),providerhttp.Options{Products:&productFile})
+		if err!=nil{return nil,func(){},err}
+		providers=append(providers,provider)
+	}
 	dbPath,err:=resolveDatabasePath(); if err!=nil{return nil,func(){},err}
 	if err:=os.MkdirAll(filepath.Dir(dbPath),0700); err!=nil{return nil,func(){},err}
 	store,err:=purchase.OpenSQLiteStore(dbPath); if err!=nil{return nil,func(){},err}
 	service,err:=purchase.NewServiceWithStore(store,providers...)
 	if err!=nil { store.Close(); return nil,func(){},err }
-	registry,err:=catalog.LoadRegistry(filepath.Join(configDir,"capabilities"))
-	if err!=nil { store.Close(); return nil,func(){},fmt.Errorf("load capability registry: %w",err) }
 	handler,err:=toolhandler.New(service,registry)
 	if err!=nil { store.Close(); return nil,func(){},err }
 	return handler,func(){_ = store.Close()},nil
