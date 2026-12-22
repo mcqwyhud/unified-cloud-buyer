@@ -91,7 +91,12 @@ ID 一经发布不得改变语义。拼写错误、字段改名或语义调整�
 
 操作定义只声明业务语义和契约，不执行供应商请求。供应商工作流负责把标准操作映射到具体 API。某供应商没有实现某操作时，必须明确标记不支持，不得返回伪成功。
 
-## 4. Capability Schema\n\n### 4.0 当前 v1 实现\n\n当前运行时采用精简 YAML Schema：schema_version、id、version、properties（type/unit/enum）和 required。支持 string、integer、number、boolean、array、object 类型。它不是完整 JSON Schema 实现，不支持复杂组合约束、格式、单位换算或跨字段规则。能力文件位于 config/capabilities/；products.yaml 引用能力 ID/版本并提供 attributes，加载时执行属性校验。Purchase Request 可选提供 capability_id + capability_version，由 Tool Handler 对 requirements 做同样校验。\n
+## 4. Capability Schema
+
+### 4.0 当前 v1 实现
+
+当前运行时采用精简 YAML Schema：schema_version、id、version、properties（type/unit/enum）和 required。支持 string、integer、number、boolean、array、object 类型。它不是完整 JSON Schema 实现，不支持复杂组合约束、格式、单位换算或跨字段规则。能力文件位于 config/capabilities/；products.yaml 引用能力 ID/版本并提供 attributes，加载时执行属性校验。Purchase Request 可选提供 capability_id + capability_version，由 Tool Handler 对 requirements 做同样校验。
+
 
 ### 4.1 后续目标规范（尚未实现）
 
