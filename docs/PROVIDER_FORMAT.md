@@ -13,7 +13,8 @@ config/providers/<provider-id>/
 └── workflows/
     ├── discover.yaml             # 支持发现时才创建
     ├── purchase.yaml             # 支持购买时才创建
-    ├── resource_get.yaml         # 支持查询时才创建
+    ├── resource_get.yaml         # 标准资源详情查询（可选）
+    ├── list.yaml                 # 示例：任意命名的只读工作流（可选）
     ├── renew.yaml                # 支持续费时才创建
     ├── release.yaml              # 支持释放时才创建
     └── templates/
@@ -72,7 +73,7 @@ definitive_failure_status: [400, 401, 403, 404, 422]
 auth_profile: main
 ```
 
-支持的字段以当前配置结构和校验器为准，包含 path_parameters、query_mapping、header_mapping、body_file、request_format、response_format、response_mapping、response_defaults、response_collection_path、response_item_mapping、response_item_defaults、response_resources_path、response_resource_mapping、response_resource_defaults、enrichments（资源详情补充查询）、success_status、definitive_failure_status、success_response（JSON 业务成功条件）、auth_profile、timeout 和 max_response_bytes。只读操作支持 GET 或 POST；POST 只读请求可通过 body_file 提供 JSON 请求体。续费周期由供应商 API 和请求模板表达，Runtime 不内置产品周期规则。路径参数必须显式映射，拒绝路径穿越。
+支持的字段以当前配置结构和校验器为准，包含 path_parameters、query_mapping、header_mapping、body_file、request_format、response_format、response_mapping、response_defaults、response_collection_path、response_collection_name、response_item_mapping、response_item_defaults、response_resources_path、response_resource_mapping、response_resource_defaults、enrichments（资源详情补充查询）、success_status、definitive_failure_status、success_response（JSON 业务成功条件）、auth_profile、timeout 和 max_response_bytes。只读操作支持 GET 或 POST；POST 只读请求可通过 body_file 提供 JSON 请求体。续费周期由供应商 API 和请求模板表达，Runtime 不内置产品周期规则。路径参数必须显式映射，拒绝路径穿越。
 
 ### 请求体模板
 
@@ -100,7 +101,7 @@ auth_profile: main
 
 ## 操作发现与生命周期
 
-运行时自动读取 workflows 目录中的 YAML。标准名称为 discover、purchase、resource_get、renew、release。供应商只需提供其真实支持的文件。
+运行时自动读取 workflows 目录中的 YAML。标准名称为 discover、purchase、resource_get、renew、release；此外，任意合法工作流名称均可通过 `provider.call` 执行只读操作，例如 `list`、`balance`、`status`。调用输入统一放在 `input` 对象中，映射路径使用 `input.*`。`provider.call` 不执行写或破坏性工作流；采购、续费和释放继续走专用工具，保留幂等与资源身份校验。
 
 - 不要猜测 API 端点或状态值。
 - 不要把 stop/halt/power_off 映射成 release。
