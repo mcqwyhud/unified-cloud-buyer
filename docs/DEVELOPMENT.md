@@ -28,6 +28,7 @@
 - [x] 建立认证、分页与异步订单设计提案，明确 Secret 边界、Token 生命周期、分页上限和跨 CLI 进程恢复原则。
 - [x] 建立虚构 VPS 供应商端到端场景，覆盖商品、库存、下单、异步开通和结果未知恢复。
 - [x] 统一工作流 HTTP 请求字段层级、分页表达式作用域、步骤输出结构和 unknown 终止结果的文档契约（仍属提案，尚未实现）。
+- [x] 新增工作流字段契约与静态校验规则提案，细化步骤字段、CEL 作用域、控制流检查和副作用结果分类。
 
 ### 尚未实现
 
@@ -47,7 +48,7 @@
 
 ## 建议下一步
 
-1. 评审 [WORKFLOW_DSL.md](WORKFLOW_DSL.md) 与 [AUTH_PAGINATION_ORDERS.md](AUTH_PAGINATION_ORDERS.md)，确认已补充的字段层级、表达式作用域、输出结构和 unknown 路由是否满足首版需求。
+1. 评审 [WORKFLOW_DSL.md](WORKFLOW_DSL.md)、[WORKFLOW_CONTRACT.md](WORKFLOW_CONTRACT.md) 与 [AUTH_PAGINATION_ORDERS.md](AUTH_PAGINATION_ORDERS.md)，确认字段契约、静态校验、表达式作用域、输出结构和 unknown 路由是否满足首版需求。
 2. 评审并定稿第一版认证类型、分页语义和操作类别。
 2. 明确 Go 项目目录结构和模块边界。
 3. 根据定稿规范定义版本化 JSON Schema。
