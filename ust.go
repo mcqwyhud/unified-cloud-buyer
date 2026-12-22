@@ -65,12 +65,6 @@ func New(options Options) (*Client, error) {
 	providers := make([]purchase.Provider, 0, len(configs))
 	for _, cfg := range configs {
 		opts := providerhttp.Options{Registry: registry}
-		productPath := filepath.Join(configDir, "providers", cfg.Provider.ID, "products.yaml")
-		if _, statErr := os.Stat(productPath); statErr == nil {
-			products, loadErr := catalog.LoadProducts(filepath.Dir(productPath), registry)
-			if loadErr != nil { return nil, loadErr }
-			opts.Products = &products
-		} else if !os.IsNotExist(statErr) { return nil, statErr }
 		provider, createErr := providerhttp.New(cfg, providerruntime.New(options.HTTPClient), opts)
 		if createErr != nil { return nil, createErr }
 		providers = append(providers, provider)
