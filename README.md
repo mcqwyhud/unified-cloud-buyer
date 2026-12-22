@@ -37,7 +37,6 @@
 ## 文档导航
 
 - [系统架构](docs/ARCHITECTURE.md)
-
 - [通用领域模型（提案）](docs/DOMAIN_MODEL.md)
 - [分类与能力体系（提案）](docs/CAPABILITY_SYSTEM.md)
 - [统一计费模型（提案）](docs/PRICING_MODEL.md)
@@ -72,7 +71,6 @@
 
 ```bash
 go run ./cmd/buyer version
-
 ```
 
 程序按需执行命令并退出，不启动 HTTP 服务。
