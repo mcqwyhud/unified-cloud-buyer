@@ -69,7 +69,7 @@ func TestRepositoryProviderDirectoryLoads(t *testing.T) {
 	if err!=nil { t.Fatal(err) }
 	seen:=make(map[string]bool,len(configs))
 	for _,cfg:=range configs { seen[cfg.Provider.ID]=true }
-	for _,id:=range []string{"example","upcloud","vultr"} {
+	for _,id:=range []string{"example","upcloud","vultr","onesproxy-static","onesproxy-dynamic"} {
 		if !seen[id] { t.Fatalf("provider %q was not discovered; loaded: %+v",id,configs) }
 	}
 }
