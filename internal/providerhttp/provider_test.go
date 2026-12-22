@@ -96,14 +96,14 @@ func TestProviderResourceEnrichmentMergesConfiguredCollection(t *testing.T) {
 		case "/resources":
 			_ = json.NewEncoder(w).Encode(map[string]any{"id":"vm-1","status":"Running","attributes":map[string]any{"region":"cn-test"}})
 		case "/disks":
-			if r.URL.Query().Get("region")!="cn-test" || r.URL.Query().Get("instance")!="vm-1" { t.Errorf("unexpected enrichment query: %s",r.URL.RawQuery) }
+			if r.URL.Query().Get("region")!="cn-test" || r.URL.Query().Get("instance")!="vm-1" || r.URL.Query().Get("instance_ids")!=`["vm-1"]` { t.Errorf("unexpected enrichment query: %s",r.URL.RawQuery) }
 			_ = json.NewEncoder(w).Encode(map[string]any{"data":map[string]any{"items":[]any{map[string]any{"disk_id":"d-1","size":40,"kind":"system"},map[string]any{"disk_id":"d-2","size":100,"kind":"data"}}}})
 		default: http.NotFound(w,r)
 		}
 	}))
 	defer server.Close()
 	cfg:=providerconfig.Config{SchemaVersion:"1",Provider:providerconfig.Provider{ID:"demo",Name:"Demo"},API:providerconfig.API{BaseURL:server.URL,AllowedHosts:[]string{"127.0.0.1"},Timeout:providerconfig.Duration(5e9)},Operations:map[string]providerconfig.Operation{
-		"resource_get":{Effect:"read",Method:"GET",Path:"/resources",ResponseMapping:map[string]string{"id":"id","status":"status","attributes.region":"attributes.region"},Enrichments:[]providerconfig.Enrichment{{Method:"GET",Path:"/disks",QueryMapping:map[string]string{"region":"resource.attributes.region","instance":"resource_id"},ResponseCollectionPath:"data.items",ResponseItemMapping:map[string]string{"id":"disk_id","attributes.size_gib":"size","attributes.type":"kind"},TargetPath:"attributes.disks"}}},
+		"resource_get":{Effect:"read",Method:"GET",Path:"/resources",ResponseMapping:map[string]string{"id":"id","status":"status","attributes.region":"attributes.region"},Enrichments:[]providerconfig.Enrichment{{Method:"GET",Path:"/disks",QueryMapping:map[string]string{"region":"resource.attributes.region","instance":"resource_id"},QueryTemplates:map[string]string{"instance_ids":`["{{resource_id}}"]`},ResponseCollectionPath:"data.items",ResponseItemMapping:map[string]string{"id":"disk_id","attributes.size_gib":"size","attributes.type":"kind"},TargetPath:"attributes.disks"}}},
 	}}
 	provider,err:=New(cfg,providerruntime.New(server.Client())); if err!=nil { t.Fatal(err) }
 	resource,err:=provider.GetResource(context.Background(),"vm-1"); if err!=nil { t.Fatal(err) }
