@@ -96,8 +96,6 @@ func TestRuntimeSignsAlibabaRPCGetRequest(t *testing.T) {
 	op.RPCVersion = "2014-05-26"
 	op.QueryMapping = map[string]string{"RegionId":"request.requirements.region"}
 	cfg.Operations["discover"] = op
-	_, err := New(nil).Do(context.Background(), cfg, "discover", map[string]any{
-		"request": map[string]any{"requirements": map[string]any{"region":"cn-hangzhou"}},
-	})
+	_, err := New(nil).DoWithQuery(context.Background(), cfg, "discover", nil, map[string]string{"RegionId":"cn-hangzhou"})
 	if err != nil { t.Fatal(err) }
 }
