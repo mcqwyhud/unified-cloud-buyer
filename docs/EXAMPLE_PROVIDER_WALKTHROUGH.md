@@ -171,7 +171,7 @@ HTTP 202 表示已受理，不表示资源已经开通。必须将本地订单�
 
 - [ ] provider 默认认证 profile 与工作流 auth_profile 引用规则。
 - [ ] read/write/destructive 操作分类及静态校验。
-- [ ] 分页 page_number 策略和 has_more_expr 的求值作用域。
+- [x] 分页 page_number 策略和 has_more_expr 的求值作用域（提案已定义为每页临时 response 变量，仍待测试验证）。
 - [ ] 分页聚合输出与 truncated 的类型定义。
 - [ ] 金额精度、币种和计费周期的统一表示。
 - [ ] 创建订单的 client_reference 与本地幂等记录关联。
