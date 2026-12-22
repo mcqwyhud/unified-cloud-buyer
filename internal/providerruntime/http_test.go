@@ -91,3 +91,10 @@ func TestRuntimeMissingSecretFailsClosed(t *testing.T) {
 	_ = os.Unsetenv("MISSING_PROVIDER_SECRET")
 	if _, err := New(nil).Do(context.Background(), cfg, "discover", nil); err == nil { t.Fatal("expected missing secret error") }
 }
+
+func TestRuntimeRejectsReadRequestBody(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { _, _ = w.Write([]byte(`{}`)) }))
+	defer server.Close()
+	_, err := New(nil).Do(context.Background(), testConfig(server.URL), "discover", map[string]string{"filter":"x"})
+	if err == nil { t.Fatal("expected read request body rejection") }
+}
