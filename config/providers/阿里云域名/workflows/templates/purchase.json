@@ -1,0 +1,7 @@
+{
+  "DomainName": "{{request.parameters.domain_name}}",
+  "RegistrantProfileId": "{{request.parameters.registrant_profile_id}}",
+  "SubscriptionDuration": "{{request.parameters.subscription_duration?}}",
+  "EnableDomainProxy": "{{request.parameters.enable_domain_proxy?}}",
+  "PermitPremiumActivation": "{{request.parameters.permit_premium_activation?}}"
+}
