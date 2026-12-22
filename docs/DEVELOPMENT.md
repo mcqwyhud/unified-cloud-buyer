@@ -27,7 +27,7 @@
 - [x] 候选约束过滤、best_match / lowest_price 选择及精确十进制比较。
 - [x] 统一 Provider 接口：Discover + Purchase，不按商品类别拆分接口。
 - [x] 统一 Purchase Application Service：Provider 发现、候选汇总、选择、下单和结果封装。
-- [x] 进程内幂等缓存：重复请求复用结果，幂等键对应不同请求时拒绝。
+- [x] 进程内幂等缓存：重复请求复用结果或原始错误，幂等键对应不同请求时拒绝；不因供应商错误盲目重提。
 - [x] RESULT_UNKNOWN 结果缓存，避免同一进程内重复提交。
 - [x] Fake Provider 测试覆盖 compute、network、storage、白名单、部分发现失败、下单失败不切换供应商、幂等与取消上下文。
 
