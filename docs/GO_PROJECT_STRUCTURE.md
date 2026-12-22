@@ -7,13 +7,13 @@
 ```text
 cmd/buyer/          程序入口
 internal/cli/       CLI 命令
-internal/httpapi/   HTTP 协议入口
+
 ```
 
 后续按实际实现逐步增加目录，例如：
 
 - `internal/domain`：稳定的领域类型和值对象。
-- `internal/application`：被 CLI、HTTP 和业务工具共同调用的用例。
+- `internal/application`：被 CLI 和业务工具共同调用的用例。
 - `internal/provider`：供应商 YAML 加载和通用 HTTP Runtime。
 - `internal/store`：SQLite 等持久化实现。
 
@@ -22,7 +22,7 @@ internal/httpapi/   HTTP 协议入口
 ## 依赖规则
 
 1. `cmd/buyer` 只负责启动程序和处理中断信号。
-2. CLI 与 HTTP Handler 只负责输入输出、身份上下文和协议转换，不实现采购业务规则。
+2. CLI 与业务工具适配器只负责输入输出，不实现采购业务规则。
 3. Application Service 是业务用例的唯一实现；不同入口复用它。
 4. Domain 不依赖 HTTP、CLI、数据库或供应商实现。
 5. Provider Runtime 只负责按受限配置调用供应商 API，不决定统一订单规则。
