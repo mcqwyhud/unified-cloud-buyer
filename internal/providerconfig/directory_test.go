@@ -56,7 +56,7 @@ auth_profiles:
   main: {type: bearer, credential_ref: main}
 `
 	if err := os.WriteFile(filepath.Join(dir, "provider.yaml"), []byte(provider), 0600); err != nil { t.Fatal(err) }
-	workflow := "effect: read\\nmethod: GET\\npath: /resource\\nauth_profile: main\\n"
+	workflow := "effect: read\nmethod: GET\npath: /resource\nauth_profile: main\n"
 	if err := os.WriteFile(filepath.Join(workflows, "discover.yaml"), []byte(workflow), 0600); err != nil { t.Fatal(err) }
 	credentials := `schema_version: "1"
 providers:
