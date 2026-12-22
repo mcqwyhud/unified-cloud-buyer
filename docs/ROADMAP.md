@@ -1,86 +1,62 @@
 # 项目路线图
 
-本路线图是阶段性规划，不代表功能已经实现。具体状态以 [DEVELOPMENT.md](DEVELOPMENT.md) 为准。
+本路线图描述目标与真实进度；实现状态以 DEVELOPMENT.md 为准。
 
-## 设计文档索引
+## 阶段 0：产品与架构边界
 
-- [通用领域模型](DOMAIN_MODEL.md)：交易对象、报价、订单、履约与交付模型。
-- [分类与能力体系](CAPABILITY_SYSTEM.md)：分类树、能力 Schema、版本兼容、供应商映射和比较规则。
-- [统一计费模型](PRICING_MODEL.md)：轻量计费模型、报价快照、可比性和复杂报价处理。
-- [系统架构](ARCHITECTURE.md)：业务工具、应用层和通用供应商 HTTP Runtime 的边界。
-- [业务工具接口契约](TOOL_CONTRACT.md)：统一工具入口、JSON 结构、权限、副作用与采购安全。
+- [x] 多品类共用一个自动采购工具。
+- [x] 默认自动提交，不要求人工确认。
+- [x] 价格作为可选策略数据，不建设 Money/Quote 核心模型或财务系统。
+- [x] CLI 按需执行，不提供对外 HTTP Server。
+- [x] 协议无关业务工具与未来 Sui MCP 适配边界。
+- [x] 幂等与 RESULT_UNKNOWN 安全原则。
 
-## 阶段 0：设计与规范
+## 阶段 1：自动采购核心（下一阶段）
 
-**目标：** 固化统一业务工具契约、通用交易模型、扩展机制和可验证配置格式。
+- [ ] PurchaseRequest / PurchasePolicy / PurchaseResult 最小类型。
+- [ ] Capability Schema 驱动的需求校验。
+- [ ] Provider / Offer 接口。
+- [ ] 通用候选筛选与选择策略。
+- [ ] purchase Tool Handler / Application Service。
+- [ ] Fake Provider 覆盖 compute、network、storage。
+- [ ] 自动下单、统一结果和错误语义。
 
-- [x] 明确项目面向多种云资源与数字服务，不限定 VPS/IP。
-- [x] 形成统一业务工具的架构方向：跨品类共用工具和应用服务。
-- [x] 明确所有供应商 API 调用共用一个受限 HTTP Runtime。
-- [x] 形成通用领域模型提案：Product、ProviderOffer、Quote、Order、Fulfillment、Resource、Entitlement、UsageRecord。
-- [x] 形成 Category / Capability / 版本化属性 Schema 扩展机制提案。
-- [x] 形成 Go 工程目录、包职责、依赖方向和测试布局提案。
-- [x] 明确协议无关业务工具层与未来 Sui MCP 适配边界。
-- [x] 形成最小价格数据契约：只表达报价，不管理余额或预算。
+## 阶段 2：安全与状态恢复
 
-- [ ] 评审并定稿领域模型、分类目录和能力 Schema 版本策略。
-- [x] 定稿 Money、Quantity、Quote 的第一版输入校验边界。
-- [ ] 定稿精确金额运算和多币种订单规则。
-- [ ] 定稿工作流 DSL、认证、分页、异步订单规范。
-- [ ] 定稿供应商与工具 JSON Schema。
+- [ ] 幂等键和采购尝试持久化。
+- [ ] RESULT_UNKNOWN 状态和供应商订单核实。
+- [ ] 异步履约状态恢复。
+- [ ] 并发调用与重复提交测试。
 
-## 阶段 1：配置与应用基础设施
-- [x] 初始化 Go module 和最小 CLI 命令。
-- [ ] 实现供应商配置加载、版本识别和 Schema 校验。
-- [ ] 实现分类/能力 Schema 加载和属性校验。
-- [ ] 实现统一应用服务接口，CLI 与业务工具共用。
-- [ ] 实现配置诊断和跨类别虚构商品样例。
-- [ ] 用同一套模型验证 compute、network、storage 至少三类商品。
+## 阶段 3：供应商配置与运行时
 
-## 阶段 2：通用 Provider HTTP Runtime
+- [ ] 定稿 Provider YAML Schema。
+- [ ] YAML 加载、版本识别和严格校验。
+- [ ] 统一 HTTP transport、认证 profile 和 Secret Resolver。
+- [ ] 受限工作流 DSL 执行器。
+- [ ] 超时、响应体上限、目标主机限制、脱敏和有界重试。
+- [ ] Fake HTTP server 契约测试。
 
-- [ ] 定义工作流执行模型和步骤接口。
-- [ ] 实现统一 HTTP transport、Secret Resolver、认证 profile 和受限分页。
-- [ ] 实现 HTTP、转换、条件、验证等基础步骤。
-- [ ] 实现超时、响应体上限、重试上限和网络访问限制。
-- [ ] 使用模拟 HTTP 服务进行契约测试。
-- [ ] 验证不同供应商配置只需 YAML，不需要品类专属执行器。
+## 阶段 4：持久化与业务工具
 
-## 阶段 3：统一目录、报价与采购
+- [ ] SQLite schema、迁移和跨进程恢复。
+- [ ] 统一工具注册表、输入输出契约与错误语义。
+- [ ] 目录、订单、资源查询工具。
+- [ ] CLI 与工具处理器共用同一 Application Service。
 
-- [ ] 实现 Provider、ProviderOffer、Product、Category 和 Capability。
-- [x] 实现 Money、Quantity、PricingModel 和基础 Quote 的初始 Go 类型及校验。
-- [ ] 实现 Availability、报价费用分项和持久化。
-- [ ] 实现跨供应商规格/单位/计费兼容性判断。
-- [ ] 实现 Order、OrderLine、下单确认和幂等保护。
-- [ ] 实现 Fulfillment 异步及部分履约状态。
+## 阶段 5：真实供应商和 MCP 协作
 
-## 阶段 4：持久化与状态恢复
+- [ ] 基于官方 API 文档接入首家真实供应商。
+- [ ] 使用供应商沙箱验证真实工作流。
+- [ ] 与 Sui MCP 仓库确认工具加载/调用契约。
+- [ ] 实现 Sui MCP 适配，不把 MCP SDK 引入本仓库。
 
-- [ ] 建立 SQLite schema 和迁移机制。
-- [ ] 实现 Resource、Entitlement 的基础模型和查询。
-- [ ] 支持跨进程恢复、集成和端到端测试。
+## 阶段 6：扩展品类
 
-## 阶段 5：业务工具层
-
-- [ ] 定稿工具 Go 接口、注册表和契约版本规则。
-- [ ] 实现通用目录、报价、订单、履约和资源工具。
-- [ ] 以能力 Schema 驱动类别专属过滤和操作。
-- [ ] 实现输入/输出校验、错误语义和副作用策略。
-- [ ] 建立工具契约测试，覆盖多种品类。
-
-## 阶段 6：Sui MCP 适配协作
-
-- [ ] 与 Sui MCP 仓库确认加载/调用方式和版本策略。
-- [ ] 在 Sui MCP 一侧实现工具映射与 MCP 暴露。
-- [ ] 验证 Schema、错误、副作用和 unknown 语义不丢失。
-
-## 阶段 7：扩展品类与 AI 辅助接入
-
-- [ ] 通过新增能力 Schema 扩展更多计算、网络、存储、数据库和数字服务类别。
-- [ ] 建立 AI 辅助供应商配置起草、验证和人工审核流程。
-- [ ] 根据真实需求评估 Web UI 和集中式部署。
+- [ ] 通过 Capability Schema 增加更多计算、网络、存储、数据库和数字服务类别。
+- [ ] AI 辅助起草供应商 YAML，经过验证和审核后启用。
+- [ ] 仅按真实需求增加生命周期能力。
 
 ## 排序原则
 
-先保证统一业务工具契约、通用交易语义和安全边界，再扩大品类。新增类别优先新增分类/能力 Schema 和映射；只有出现跨品类稳定共性时才提升为核心字段。不得为了覆盖单一供应商而污染通用模型。
+优先跑通统一采购闭环，再扩展供应商和品类。新增品类优先增加 Capability Schema 和商品映射，不修改采购主流程。
