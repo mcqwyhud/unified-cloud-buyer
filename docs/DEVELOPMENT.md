@@ -29,6 +29,8 @@
 ## 尚未实现
 
 - [x] Go module、程序入口、version/help/serve CLI 命令。
+- [x] HTTP Server 最小启动骨架和 `GET /healthz` 健康检查。
+- [x] CLI 与 HTTP 健康检查单元测试及 GitHub Actions 测试工作流（CI 结果待首次运行确认）。
 - [ ] 按 [HTTP_API.md](HTTP_API.md) 实现统一 HTTP API Handler、请求/响应校验和认证授权（当前仅有 /healthz）。
 - [ ] CLI 与 HTTP Handler 共用的 Application Service。
 - [ ] 领域模型 Go 类型和值对象。
