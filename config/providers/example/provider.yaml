@@ -21,12 +21,31 @@ operations:
     method: GET
     path: /v1/catalog
     query_parameter: request
+    request_mapping:
+      category: request.category
+      requirements: request.requirements
+      quantity: request.quantity
+    response_collection_path: data.items
+    response_item_mapping:
+      id: sku
+      product_id: sku
+      available: enabled
+      attributes: attributes
     auth_profile: main
 
   purchase:
     effect: write
     method: POST
     path: /v1/orders
+    request_mapping:
+      product_id: offer.product_id
+      quantity: request.quantity
+      requirements: request.requirements
+    response_mapping:
+      id: order_id
+      provider_order_id: order_id
+      status: status
+      resources: resources
     auth_profile: main
     success_status: [200, 201, 202]
     definitive_failure_status: [400, 401, 403, 409, 422]
@@ -36,12 +55,32 @@ operations:
     method: GET
     path: /v1/resources
     query_parameter: request
+    request_mapping:
+      resource_id: resource_id
+    response_mapping:
+      id: id
+      provider_id: provider_id
+      category: category
+      status: status
+      expires_at: expires_at
+      renewable: renewable
+      attributes: attributes
     auth_profile: main
 
   renew:
     effect: write
     method: POST
     path: /v1/renewals
+    request_mapping:
+      resource_id: resource.id
+      period: request.period
+    response_mapping:
+      id: renewal_id
+      provider_order_id: order_id
+      status: status
+      resource: resource
+      previous_expires_at: previous_expires_at
+      expires_at: expires_at
     auth_profile: main
     success_status: [200, 201, 202]
     definitive_failure_status: [400, 401, 403, 404, 409, 422]
