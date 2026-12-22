@@ -7,7 +7,9 @@
 | 供应商 | 类别 | 配置目录 | 已配置操作 | 认证 | 状态 |
 |---|---|---|---|---|---|
 | Vultr | VPS（`compute.virtual-machine`） | [config/providers/vultr](../config/providers/vultr/) | 套餐发现、创建、实例查询、实例删除 | 本地 credentials.yaml（Bearer） | YAML 已提供；真实账户端到端验证待完成 |
-| UpCloud | VPS（`compute.virtual-machine`） | [config/providers/upcloud](../config/providers/upcloud/) | 套餐发现、创建、实例查询、实例删除 | 本地 credentials.yaml（Bearer） | 新增配置；CI 配置校验通过后标记，真实账户端到端验证待完成 |
+| UpCloud | VPS（`compute.virtual-machine`） | [config/providers/upcloud](../config/providers/upcloud/) | 套餐发现、创建、实例查询、实例删除 | 本地 credentials.yaml（Bearer） | YAML 已提供；真实账户端到端验证待完成 |
+| OnesProxy 静态住宅 | 静态住宅代理（`proxy.residential.static`） | [config/providers/OnesProxy静态住宅](../config/providers/OnesProxy静态住宅/) | 套餐/地区发现、购买、资源查询、续费 | 本地 credentials.yaml（Userid + Token） | YAML 已提供、CI 校验通过；真实账户端到端验证待完成 |
+| OnesProxy 动态住宅 | 动态住宅代理（`proxy.residential.dynamic`） | [config/providers/OnesProxy动态住宅](../config/providers/OnesProxy动态住宅/) | 流量套餐发现、购买、资源详情查询 | 本地 credentials.yaml（Userid + Token） | YAML 已提供、CI 校验通过；真实账户端到端验证待完成 |
 | Example Provider | 格式示例 | [config/providers/example](../config/providers/example/) | 示例映射 | 示例凭证引用 | 使用 `.invalid` 地址，不可用于真实采购 |
 
 ## Vultr 边界
@@ -20,6 +22,16 @@
 - Vultr 按账户计费；当前没有独立续费 API，因此不配置 `renew`。
 - 套餐发现当前依赖 API 默认分页；统一运行时尚无通用分页 DSL。
 - 尚未使用真实 Vultr 账户完成端到端验证。
+
+## OnesProxy 边界
+
+- 静态住宅仅配置原生 ISP / 广播 ISP 两种静态住宅产品，不配置机房代理。
+- 动态住宅仅配置 `DynamicResidentialProxy` / `DynamicResidentialF`，不配置动态手机代理。
+- 静态住宅支持按天续费，仅允许官方列出的 30、90、180、360 天周期；默认购买时关闭自动续费。
+- 动态住宅购买接口按一个账户套餐下单，当前数量限制为 1；查询返回账户详情、流量与线路信息。
+- 未配置释放；动态住宅续费未接入。动态代理连接串生成 API 暂未接入标准动作，详情查询会返回账号、密码和线路信息。
+- OnesProxy 的 API 用 POST 执行只读查询，并通过 JSON `code` 返回业务结果；Runtime 已支持 POST 只读请求和业务成功码校验。
+- 真实 API 端到端验证尚未完成；真实购买会产生费用，且官方说明已售代理不接受退款或更换。
 
 ## UpCloud 边界
 
