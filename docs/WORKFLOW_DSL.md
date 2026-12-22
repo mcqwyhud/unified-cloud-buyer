@@ -49,7 +49,7 @@
 - `on_success` 和 `on_failure` 只能引用存在的步骤 ID，或使用明确的终止标记。
 - 对 `operation: write|destructive` 的 HTTP 步骤，必须单独声明 `on_unknown`，用于处理请求可能已被供应商接收但客户端无法确认的结果。
 - 条件步骤通过有序分支选择下一步骤。
-- `return` 和 `fail` 是终止步骤。
+- `return`、`fail` 和 `return_unknown` 是终止步骤。
 - 不允许隐式 fall-through。
 - 第一版禁止任意循环；静态校验必须检测循环并拒绝。后续如需轮询，使用具有独立次数和总时长上限的专用步骤，不开放无界跳转。
 
