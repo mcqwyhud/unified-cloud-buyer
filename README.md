@@ -66,6 +66,17 @@
 
 这些动作对所有品类保持一致；类别差异由 Product 的 Capability 属性和供应商映射承载。
 
+## 本地运行
+
+需要 Go 1.23 或更高版本：
+
+```bash
+go run ./cmd/buyer version
+go run ./cmd/buyer serve
+```
+
+HTTP 服务默认只监听 `127.0.0.1:8080`，健康检查地址为 `/healthz`。统一采购 API 尚未实现。
+
 ## 供应商配置目录
 
     providers/<provider-id>/
