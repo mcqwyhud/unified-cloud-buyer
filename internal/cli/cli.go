@@ -31,15 +31,8 @@ func Run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 		configDir,err:=resolveConfigDir(); if err!=nil{return err}
 		configs,err:=providerconfig.LoadDirectory(configDir); if err!=nil{return err}
 		if args[1]=="validate" {
-			registry,regErr:=catalog.LoadRegistry(filepath.Join(configDir,"capabilities"))
-			if regErr!=nil && !os.IsNotExist(regErr) { return regErr }
-			for _,cfg:=range configs {
-				productPath:=filepath.Join(configDir,"providers",cfg.Provider.ID,"products.yaml")
-				if _,statErr:=os.Stat(productPath); os.IsNotExist(statErr) { continue } else if statErr!=nil { return statErr }
-				if registry==nil { return errors.New("capability registry is required to validate products.yaml") }
-				if _,err:=catalog.LoadProducts(filepath.Dir(productPath),registry); err!=nil{return fmt.Errorf("provider %s products: %w",cfg.Provider.ID,err)}
-			}
-			_,err=fmt.Fprintf(stdout,"validated %d provider configuration(s)\n",len(configs)); return err
+			if _,regErr:=catalog.LoadRegistry(filepath.Join(configDir,"capabilities")); regErr!=nil { return fmt.Errorf("validate capability schemas: %w",regErr) }
+			_,err=fmt.Fprintf(stdout,"validated %d provider configuration(s)\\n",len(configs)); return err
 		}
 		return writeJSON(stdout,configsSummary(configs))
 	case "capabilities":
@@ -79,16 +72,10 @@ func newHandler() (*toolhandler.Handler,func(),error) {
 	configs,err:=providerconfig.LoadDirectory(configDir); if err!=nil{return nil,func(){},err}
 	if len(configs)==0 { return nil,func(){},errors.New("no provider configurations are installed") }
 	registry,err:=catalog.LoadRegistry(filepath.Join(configDir,"capabilities"))
-	if err!=nil { return nil,func(){},fmt.Errorf("load capability registry: %w",err) }
+	if err!=nil { return nil,func(){},fmt.Errorf("load capability schemas: %w",err) }
 	providers:=make([]purchase.Provider,0,len(configs))
 	for _,cfg:=range configs {
 		options:=providerhttp.Options{Registry:registry}
-		productPath:=filepath.Join(configDir,"providers",cfg.Provider.ID,"products.yaml")
-		if _,statErr:=os.Stat(productPath); statErr==nil {
-			productFile,loadErr:=catalog.LoadProducts(filepath.Dir(productPath),registry)
-			if loadErr!=nil { return nil,func(){},fmt.Errorf("load provider %s products: %w",cfg.Provider.ID,loadErr) }
-			options.Products=&productFile
-		} else if !os.IsNotExist(statErr) { return nil,func(){},statErr }
 		provider,err:=providerhttp.New(cfg,providerruntime.New(nil),options)
 		if err!=nil{return nil,func(){},err}
 		providers=append(providers,provider)
