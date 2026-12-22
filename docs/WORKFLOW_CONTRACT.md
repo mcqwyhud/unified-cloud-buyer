@@ -193,7 +193,6 @@ condition 是控制流步骤，不产生业务数据 output；不得声明 on_su
 | provider | 所有步骤表达式 | 经过筛选的公开供应商元数据；不得含 Secret |
 | steps | 所有步骤表达式 | 当前执行中已完成且控制流可达的步骤记录；成功步骤有 output，失败步骤有 error |
 | response | 仅分页的 items_expr、has_more_expr、next_cursor_expr | 当前分页请求的临时响应对象 |
-| response | 仅分页的 items_expr、has_more_expr、next_cursor_expr | 当前分页请求的临时响应对象 |
 
 `response` 仅在分页运行时表达式字段中可见，其他字段引用它必须报静态错误。不得暴露环境变量、Secret、文件、数据库、HTTP 客户端或进程对象。
 
