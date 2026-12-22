@@ -208,6 +208,7 @@ func (s *Service) Renew(ctx context.Context, req RenewalRequest) (RenewalResult,
 		return RenewalResult{},fmt.Errorf("%w: %s",ErrPurchaseOutcomeUnknown,message)
 	}
 	if renewal.Resource.ID=="" { renewal.Resource=resource }
+	if renewal.Resource.ProviderID=="" { renewal.Resource.ProviderID=req.ProviderID }
 	if renewal.Resource.ProviderID!="" && renewal.Resource.ProviderID!=req.ProviderID {
 		message:="provider returned a renewal resource from a different provider"
 		_ = s.store.Complete(context.Background(),storeKey,record.OwnerToken,"result_unknown",nil,message)
