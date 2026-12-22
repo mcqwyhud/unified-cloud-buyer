@@ -47,11 +47,11 @@ func (p *Provider) Discover(ctx context.Context,request purchase.Request)([]purc
 	operation:=p.config.Operations["discover"]
 	source:=map[string]any{"request":request}
 	query,err:=queryParameters(operation,source); if err!=nil{return nil,err}
-	var response providerruntime.Response
-	if len(query)>0 { response,err=p.runtime.DoWithQuery(ctx,p.config,"discover",nil,query) } else {
-		payload,buildErr:=requestPayload(operation,source); if buildErr!=nil{return nil,buildErr}
-		response,err=p.runtime.Do(ctx,p.config,"discover",payload)
-	}
+	pathValues,err:=pathParameters(operation,source); if err!=nil{return nil,err}
+	headers,err:=headerParameters(operation,source); if err!=nil{return nil,err}
+	var payload any
+	if operation.QueryParameter!="" { payload,err=requestPayload(operation,source); if err!=nil{return nil,err} }
+	response,err:=p.runtime.DoWithOptions(ctx,p.config,"discover",payload,providerruntime.RequestOptions{Query:query,Path:pathValues,Headers:headers})
 	if err!=nil { return nil,err }
 	body,err:=normalizeResponse(operation,response.Body,true); if err!=nil{return nil,err}
 	var result struct { Offers []purchase.Offer `json:"offers"` }
@@ -91,9 +91,12 @@ func (p *Provider) Discover(ctx context.Context,request purchase.Request)([]purc
 func (p *Provider) Purchase(ctx context.Context,request purchase.Request,offer purchase.Offer)(purchase.Order,error) {
 	if _,ok:=p.config.Operations["purchase"]; !ok { return purchase.Order{},errors.New("provider does not define purchase operation") }
 	operation:=p.config.Operations["purchase"]
-	payload,err:=requestPayload(operation,map[string]any{"request":request,"offer":offer})
+	source:=map[string]any{"request":request,"offer":offer}
+	payload,err:=requestPayload(operation,source)
 	if err!=nil{return purchase.Order{},err}
-	response,err:=p.runtime.Do(ctx,p.config,"purchase",payload)
+	pathValues,err:=pathParameters(operation,source); if err!=nil{return purchase.Order{},err}
+	headers,err:=headerParameters(operation,source); if err!=nil{return purchase.Order{},err}
+	response,err:=p.runtime.DoWithOptions(ctx,p.config,"purchase",payload,providerruntime.RequestOptions{Path:pathValues,Headers:headers})
 	if err!=nil { if errors.Is(err,providerruntime.ErrDefinitiveRejection) { return purchase.Order{},fmt.Errorf("%w: %v",purchase.ErrProviderRejected,err) }; return purchase.Order{},err }
 	body,err:=normalizeResponse(operation,response.Body,false); if err!=nil{return purchase.Order{},fmt.Errorf("%w: map order response: %v",providerruntime.ErrResultUnknown,err)}
 	var order purchase.Order
@@ -107,11 +110,11 @@ func (p *Provider) GetResource(ctx context.Context,resourceID string)(purchase.R
 	operation:=p.config.Operations["resource_get"]
 	source:=map[string]any{"resource_id":resourceID}
 	query,err:=queryParameters(operation,source); if err!=nil{return purchase.Resource{},err}
-	var response providerruntime.Response
-	if len(query)>0 { response,err=p.runtime.DoWithQuery(ctx,p.config,"resource_get",nil,query) } else {
-		payload,buildErr:=requestPayload(operation,source); if buildErr!=nil{return purchase.Resource{},buildErr}
-		response,err=p.runtime.Do(ctx,p.config,"resource_get",payload)
-	}
+	pathValues,err:=pathParameters(operation,source); if err!=nil{return purchase.Resource{},err}
+	headers,err:=headerParameters(operation,source); if err!=nil{return purchase.Resource{},err}
+	var payload any
+	if operation.QueryParameter!="" { payload,err=requestPayload(operation,source); if err!=nil{return purchase.Resource{},err} }
+	response,err:=p.runtime.DoWithOptions(ctx,p.config,"resource_get",payload,providerruntime.RequestOptions{Query:query,Path:pathValues,Headers:headers})
 	if err!=nil { return purchase.Resource{},err }
 	body,err:=normalizeResponse(operation,response.Body,false); if err!=nil{return purchase.Resource{},err}
 	var resource purchase.Resource
@@ -123,9 +126,12 @@ func (p *Provider) GetResource(ctx context.Context,resourceID string)(purchase.R
 func (p *Provider) Renew(ctx context.Context,request purchase.RenewalRequest,resource purchase.Resource)(purchase.Renewal,error) {
 	if _,ok:=p.config.Operations["renew"]; !ok { return purchase.Renewal{},errors.New("provider does not define renew operation") }
 	operation:=p.config.Operations["renew"]
-	payload,err:=requestPayload(operation,map[string]any{"request":request,"resource":resource})
+	source:=map[string]any{"request":request,"resource":resource}
+	payload,err:=requestPayload(operation,source)
 	if err!=nil{return purchase.Renewal{},err}
-	response,err:=p.runtime.Do(ctx,p.config,"renew",payload)
+	pathValues,err:=pathParameters(operation,source); if err!=nil{return purchase.Renewal{},err}
+	headers,err:=headerParameters(operation,source); if err!=nil{return purchase.Renewal{},err}
+	response,err:=p.runtime.DoWithOptions(ctx,p.config,"renew",payload,providerruntime.RequestOptions{Path:pathValues,Headers:headers})
 	if err!=nil { if errors.Is(err,providerruntime.ErrDefinitiveRejection) { return purchase.Renewal{},fmt.Errorf("%w: %v",purchase.ErrProviderRejected,err) }; return purchase.Renewal{},err }
 	body,err:=normalizeResponse(operation,response.Body,false); if err!=nil{return purchase.Renewal{},fmt.Errorf("%w: map renewal response: %v",providerruntime.ErrResultUnknown,err)}
 	var renewal purchase.Renewal

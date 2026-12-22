@@ -152,9 +152,9 @@ Workflow 是有向无环图（DAG），首版不允许循环；分页由专用�
 ### 阶段 A：请求/响应基础
 - [x] Body codecs：JSON、Form、XML（基础结构化实现；XML 不支持任意模板/命名空间 DSL）。
 - [x] API Key 注入（Header / Query / Form）、Basic、Bearer。
-- [ ] Path / 任意 Header / Body 字段参数模板（现有 Query / Request Mapping 保留）。
+- [x] 受限 Path / Query / Header / Body 字段映射（点路径 + 显式 Path 占位符；不支持 CEL 表达式）。
 - [x] JSON/XML 统一解码树与安全限制（XML DTD 禁用、深度/节点上限）。
-- [x] Codec 与认证的单元 / httptest 测试已加入；CI 结果待确认。
+- [x] Codec、认证、Path / Header 参数映射的单元 / httptest 测试已加入；前两批 CI 已通过。
 
 ### 阶段 B：表达式与映射
 - CEL 受限环境、静态类型/字段校验。

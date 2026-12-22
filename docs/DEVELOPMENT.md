@@ -19,7 +19,7 @@
 
 ## Runtime V2 实施进度
 
-### 第一批：HTTP Codec 与认证（代码已提交，等待 CI 验证）
+### 第一批：HTTP Codec、认证与参数映射（CI 已通过）
 
 - [x] JSON / Form / XML 请求体编码器（Form 支持嵌套点路径与标量数组；XML 为受限结构化编码）。
 - [x] JSON / XML 响应解码为统一 JSON 数据结构；XML 禁止 DTD / Directive，并限制深度和节点数量。
@@ -32,7 +32,7 @@
 设计文档：[PROVIDER_RUNTIME_V2.md](PROVIDER_RUNTIME_V2.md)。
 
 - [x] 请求体编解码：JSON、Form、XML（基础结构化实现）。
-- [ ] 请求参数模板：Path 与任意 Headers / Body 字段模板；当前保留既有 Query / Request Mapping。
+- [x] 受限请求参数映射：Path 占位符、Query Mapping、Header Mapping、JSON/Form/XML Body 的 Request Mapping（点路径，不支持任意表达式）。
 - [x] 基础认证：API Key（Header/Query/Form）、Basic、Bearer。
 - [ ] OAuth2 Client Credentials、HMAC、AWS SigV4。
 - [x] JSON/XML 统一解码和安全限制（XML DTD 禁用、深度/节点上限）。

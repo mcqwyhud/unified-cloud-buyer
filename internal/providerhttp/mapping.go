@@ -106,3 +106,34 @@ func queryParameters(operation providerconfig.Operation, source any)(map[string]
 	}
 	return values,nil
 }
+
+func pathParameters(operation providerconfig.Operation, source any) (map[string]string, error) {
+	return mappedStringParameters(operation.PathParameters, source, "path")
+}
+
+func headerParameters(operation providerconfig.Operation, source any) (map[string]string, error) {
+	return mappedStringParameters(operation.HeaderMapping, source, "header")
+}
+
+func mappedStringParameters(mapping map[string]string, source any, kind string) (map[string]string, error) {
+	if len(mapping) == 0 { return nil, nil }
+	encoded, err := json.Marshal(source)
+	if err != nil { return nil, err }
+	var decoded any
+	if err := json.Unmarshal(encoded, &decoded); err != nil { return nil, err }
+	values := make(map[string]string, len(mapping))
+	for name, path := range mapping {
+		value, ok := getPath(decoded, path)
+		if !ok { return nil, fmt.Errorf("%s mapping source %q is missing", kind, path) }
+		switch typed := value.(type) {
+		case string: values[name] = typed
+		case bool: values[name] = strconv.FormatBool(typed)
+		case float64: values[name] = strconv.FormatFloat(typed, 'f', -1, 64)
+		default:
+			raw, err := json.Marshal(typed)
+			if err != nil { return nil, err }
+			values[name] = string(raw)
+		}
+	}
+	return values, nil
+}

@@ -67,6 +67,8 @@ type Operation struct {
 	Effect string `yaml:"effect"`
 	Method string `yaml:"method"`
 	Path string `yaml:"path"`
+	PathParameters map[string]string `yaml:"path_parameters,omitempty"`
+	HeaderMapping map[string]string `yaml:"header_mapping,omitempty"`
 	Timeout Duration `yaml:"timeout,omitempty"`
 	AuthProfile string `yaml:"auth_profile,omitempty"`
 	SuccessStatus []int `yaml:"success_status,omitempty"`
@@ -148,6 +150,8 @@ func (c Config) Validate() error {
 		case "destructive": if method!="DELETE" && method!="POST" { return fmt.Errorf("operation %s: destructive requires DELETE or POST",name) }
 		}
 		if err:=validatePath(op.Path); err!=nil { return fmt.Errorf("operation %s: %w",name,err) }
+		if err:=validatePathParameters(op.Path, op.PathParameters); err!=nil { return fmt.Errorf("operation %s: %w",name,err) }
+		for header,source:=range op.HeaderMapping { if !validHeaderName(header) || !validFieldPath(source) { return fmt.Errorf("operation %s: invalid header_mapping",name) } }
 		if op.Timeout<0 || time.Duration(op.Timeout)>time.Duration(c.API.Timeout) { return fmt.Errorf("operation %s: timeout exceeds API timeout",name) }
 		if op.MaxResponseBytes<0 || op.MaxResponseBytes>16<<20 { return fmt.Errorf("operation %s: max_response_bytes must be <= 16 MiB",name) }
 		if op.AuthProfile!="" { if _,ok:=c.AuthProfiles[op.AuthProfile]; !ok { return fmt.Errorf("operation %s: unknown auth_profile",name) } }
@@ -171,6 +175,8 @@ func (c Config) Validate() error {
 		if op.AuthProfile!="" {
 			auth:=c.AuthProfiles[op.AuthProfile]
 			if auth.Type=="api_key_env" && auth.KeyLocation=="form" && (op.RequestFormat!="form" || op.Effect=="read") { return fmt.Errorf("operation %s: form API key requires a non-read operation with request_format form",name) }
+			if auth.Type=="api_key_env" && auth.KeyLocation=="header" { for header:=range op.HeaderMapping { if strings.EqualFold(header,auth.KeyName) { return fmt.Errorf("operation %s: API key header conflicts with header_mapping",name) } } }
+			if auth.Type=="api_key_env" && auth.KeyLocation=="query" { if _,exists:=op.QueryMapping[auth.KeyName]; exists { return fmt.Errorf("operation %s: API key query parameter conflicts with query_mapping",name) } }
 		}
 		seen:=map[int]struct{}{}
 		for _,status:=range op.SuccessStatus { if status<200 || status>299 { return fmt.Errorf("operation %s: invalid success status",name) }; seen[status]=struct{}{} }
@@ -201,6 +207,33 @@ func validFieldPath(value string) bool {
 	return true
 }
 
+func validatePathParameters(pathValue string, mappings map[string]string) error {
+	used := map[string]struct{}{}
+	for i := 0; i < len(pathValue); {
+		if pathValue[i] == '}' { return errors.New("unmatched path parameter closing brace") }
+		if pathValue[i] != '{' { i++; continue }
+		end := strings.IndexByte(pathValue[i+1:], '}')
+		if end < 0 { return errors.New("unterminated path parameter") }
+		end += i + 1
+		name := pathValue[i+1:end]
+		if !validPathParameterName(name) { return fmt.Errorf("invalid path parameter name %q", name) }
+		if _, ok := mappings[name]; !ok { return fmt.Errorf("path parameter %q has no path_parameters mapping", name) }
+		used[name] = struct{}{}
+		i = end + 1
+	}
+	for name, source := range mappings {
+		if !validPathParameterName(name) || !validFieldPath(source) { return fmt.Errorf("invalid path_parameters mapping %q", name) }
+		if _, ok := used[name]; !ok { return fmt.Errorf("path_parameters mapping %q is not used by path", name) }
+	}
+	return nil
+}
+
+func validPathParameterName(value string) bool {
+	if value == "" || !((value[0] >= 'a' && value[0] <= 'z') || (value[0] >= 'A' && value[0] <= 'Z') || value[0] == '_') { return false }
+	for _, r := range value[1:] { if !(r >= 'a' && r <= 'z') && !(r >= 'A' && r <= 'Z') && !(r >= '0' && r <= '9') && r != '_' { return false } }
+	return true
+}
+
 func validParameterName(value string) bool {
 	if strings.TrimSpace(value)=="" || strings.ContainsAny(value,"&=?#\r\n") { return false }
 	return true
@@ -209,7 +242,7 @@ func validParameterName(value string) bool {
 func validHeaderName(value string) bool {
 	if value=="" { return false }
 	switch strings.ToLower(value) {
-	case "host", "content-length", "transfer-encoding", "connection", "proxy-authorization", "proxy-authenticate", "trailer", "te", "upgrade":
+	case "host", "content-length", "transfer-encoding", "connection", "proxy-authorization", "proxy-authenticate", "trailer", "te", "upgrade", "authorization", "accept", "content-type", "cookie", "set-cookie":
 		return false
 	}
 	for _,r:=range value { if !(r>='a'&&r<='z') && !(r>='A'&&r<='Z') && !(r>='0'&&r<='9') && !strings.ContainsRune("!#$%&'*+-.^_`|~",r) { return false } }

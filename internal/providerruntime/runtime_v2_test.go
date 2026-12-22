@@ -71,3 +71,11 @@ func TestFormCodecEscapesQueryCharacters(t *testing.T) {
 	values, err := url.ParseQuery(string(got)); if err != nil { t.Fatal(err) }
 	if values.Get("value") != "a&b=c" { t.Fatalf("unexpected form encoding: %s", got) }
 }
+
+func TestRuntimeRejectsUndeclaredRequestParameters(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { _, _ = w.Write([]byte(`{}`)) }))
+	defer server.Close()
+	cfg := testConfig(server.URL)
+	_, err := New(nil).DoWithOptions(context.Background(), cfg, "discover", nil, RequestOptions{Query:map[string]string{"arbitrary":"value"}})
+	if err == nil { t.Fatal("expected undeclared query parameter rejection") }
+}

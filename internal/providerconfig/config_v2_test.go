@@ -48,3 +48,14 @@ func TestFormAPIKeyRequiresFormCodec(t *testing.T) {
 	purchase.RequestFormat = "form"; cfg.Operations["purchase"] = purchase
 	if err := cfg.Validate(); err != nil { t.Fatal(err) }
 }
+
+func TestAPIKeyMappingConflictIsRejected(t *testing.T) {
+	cfg, err := Load(strings.NewReader(validYAML))
+	if err != nil { t.Fatal(err) }
+	cfg.AuthProfiles = map[string]Auth{"key":{Type:"api_key_env",KeyEnv:"KEY",KeyLocation:"query",KeyName:"api_key"}}
+	op := cfg.Operations["discover"]
+	op.AuthProfile = "key"
+	op.QueryMapping = map[string]string{"api_key":"request.parameters.api_key"}
+	cfg.Operations["discover"] = op
+	if err := cfg.Validate(); err == nil { t.Fatal("expected API key/query mapping conflict") }
+}

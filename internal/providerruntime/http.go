@@ -24,6 +24,7 @@ var (
 )
 
 type Response struct { StatusCode int; Header http.Header; Body json.RawMessage }
+type RequestOptions struct { Query map[string]string; Path map[string]string; Headers map[string]string }
 type Runtime struct { client *http.Client }
 
 func New(client *http.Client) *Runtime {
@@ -32,20 +33,35 @@ func New(client *http.Client) *Runtime {
 }
 
 func (r *Runtime) Do(ctx context.Context, cfg providerconfig.Config, operation string, payload any) (Response, error) {
-	return r.DoWithQuery(ctx, cfg, operation, payload, nil)
+	return r.DoWithOptions(ctx, cfg, operation, payload, RequestOptions{})
 }
 
 func (r *Runtime) DoWithQuery(ctx context.Context, cfg providerconfig.Config, operation string, payload any, query map[string]string) (Response, error) {
+	return r.DoWithOptions(ctx, cfg, operation, payload, RequestOptions{Query: query})
+}
+
+func (r *Runtime) DoWithOptions(ctx context.Context, cfg providerconfig.Config, operation string, payload any, options RequestOptions) (Response, error) {
 	if err := cfg.Validate(); err != nil { return Response{}, err }
 	op, ok := cfg.Operations[operation]
 	if !ok { return Response{}, fmt.Errorf("unknown provider operation %q", operation) }
 	if op.Effect == "read" && payload != nil && op.QueryParameter == "" { return Response{}, errors.New("read operations do not accept a request body; configure query_parameter to encode a query payload") }
+	for key := range options.Path { if _, ok := op.PathParameters[key]; !ok { return Response{}, fmt.Errorf("undeclared provider path parameter %q", key) } }
+	for key := range options.Headers { if _, ok := op.HeaderMapping[key]; !ok { return Response{}, fmt.Errorf("undeclared provider header mapping %q", key) } }
+	for key := range options.Query { if _, ok := op.QueryMapping[key]; !ok { return Response{}, fmt.Errorf("undeclared provider query mapping %q", key) } }
 
 	base, _ := url.Parse(cfg.API.BaseURL)
-	rel, _ := url.Parse(op.Path)
+	pathValue := op.Path
+	for key, value := range options.Path {
+		if value == "" || value == "." || value == ".." || strings.Contains(value, "/") || strings.Contains(value, string(rune(92))) || strings.ContainsAny(value, "\\r\\n") {
+			return Response{}, fmt.Errorf("unsafe value for provider path parameter %q", key)
+		}
+		pathValue = strings.ReplaceAll(pathValue, "{"+key+"}", url.PathEscape(value))
+	}
+	if strings.ContainsAny(pathValue, "{}") { return Response{}, errors.New("provider path parameter is missing") }
+	rel, _ := url.Parse(pathValue)
 	target := base.ResolveReference(rel)
 	values := target.Query()
-	for key, value := range query { values.Set(key, value) }
+	for key, value := range options.Query { values.Set(key, value) }
 	if payload != nil && op.Effect == "read" && op.QueryParameter != "" {
 		encoded, err := json.Marshal(payload); if err != nil { return Response{}, fmt.Errorf("encode provider query payload: %w", err) }
 		values.Set(op.QueryParameter, string(encoded))
@@ -100,6 +116,10 @@ func (r *Runtime) DoWithQuery(ctx context.Context, cfg providerconfig.Config, op
 	switch op.ResponseFormat {
 	case "", CodecJSON: req.Header.Set("Accept", "application/json")
 	case CodecXML: req.Header.Set("Accept", "application/xml, text/xml")
+	}
+	for name, value := range options.Headers {
+		if strings.ContainsAny(value, "\r\n") { return Response{}, errors.New("provider header mapping contains invalid control characters") }
+		req.Header.Set(name, value)
 	}
 	switch auth.Type {
 	case "bearer_env":

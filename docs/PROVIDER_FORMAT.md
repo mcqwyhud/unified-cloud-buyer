@@ -102,13 +102,15 @@ Operation 可声明以下可选映射。请求源对象包含 `request`、`offer
 - `response_format`：响应解码格式，可选 `json`（默认）或 `xml`。XML 会转换为统一 JSON 数据树；属性映射为 `@属性名`，混合文本映射为 `#text`，重复子元素映射为数组。DTD / Directive 被拒绝。
 - `xml_root`：请求格式为 XML 时可选的根元素名。
 - `query_mapping`：GET 查询参数名到输入点路径的映射，例如 `region: request.requirements.region`。
-- `request_mapping`：JSON 请求体目标字段到输入点路径的映射，例如 `sku: offer.product_id`。
+- `path_parameters`：Path 中 `{parameter}` 占位符到输入点路径的映射，例如 `instance_id: resource.id`。参数值会进行 Path Escape，并拒绝空值、路径分隔符和 `.` / `..`。
+- `header_mapping`：受限请求 Header 名到输入点路径的映射；禁止覆盖 Host、Authorization、Content-Type、Accept、Cookie 等受保护 Header。
+- `request_mapping`：JSON / Form / XML 请求体目标字段到输入点路径的映射，例如 `sku: offer.product_id`。
 - `response_mapping`：统一输出字段到供应商响应点路径的映射。
 - `response_collection_path` + `response_item_mapping`：从列表响应中提取 Offer 数组并逐项映射。
 - `response_defaults` / `response_item_defaults`：仅在供应商响应未提供目标字段时补充明确声明的静态默认值。
 - `query_parameter`：兼容简单 API，将整个映射输入 JSON 编码到一个 GET 查询参数中。
 
-路径仅支持安全点路径，不支持任意表达式、数组遍历、脚本或动态 URL。缺失映射源字段会报错；只有显式声明的 defaults 才会补充静态字段，不会隐式猜值。
+映射源路径仅支持安全点路径，不支持任意表达式、数组遍历、脚本或调用方任意指定 URL。Path 只能使用配置中显式声明的占位符，Header 只能使用配置中显式声明的映射名。缺失映射源字段会报错；只有显式声明的 defaults 才会补充静态字段，不会隐式猜值。
 
 ## 4. products.yaml
 
