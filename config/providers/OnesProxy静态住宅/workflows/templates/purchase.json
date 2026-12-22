@@ -4,9 +4,9 @@
   "buy_data": [
     {
       "country_code": "{{request.parameters.country_code}}",
-      "count": "{{request.quantity}}"
+      "count": {{request.quantity}}
     }
   ],
-  "days": "{{request.parameters.days}}",
+  "days": {{request.parameters.days}},
   "auto_extend": -1
 }
