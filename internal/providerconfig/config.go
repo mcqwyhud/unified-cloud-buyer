@@ -125,6 +125,9 @@ func (c Config) Validate() error {
 		if op.AuthProfile!="" { if _,ok:=c.AuthProfiles[op.AuthProfile]; !ok { return fmt.Errorf("operation %s: unknown auth_profile",name) } }
 		if op.QueryParameter!="" && (op.Effect!="read" || strings.TrimSpace(op.QueryParameter)!=op.QueryParameter) { return fmt.Errorf("operation %s: query_parameter is allowed only for read operations",name) }
 		if op.QueryParameter!="" && len(op.QueryMapping)>0 { return fmt.Errorf("operation %s: use query_parameter or query_mapping, not both",name) }
+		if len(op.QueryMapping)>0 && len(op.RequestMapping)>0 { return fmt.Errorf("operation %s: use query_mapping or request_mapping, not both",name) }
+		if op.ResponseCollectionPath!="" && len(op.ResponseMapping)>0 { return fmt.Errorf("operation %s: use response_mapping or response_collection_path, not both",name) }
+		if op.ResponseCollectionPath!="" && op.Effect!="read" { return fmt.Errorf("operation %s: response collections are only allowed for read operations",name) }
 		for target,source:=range op.QueryMapping { if !validFieldPath(target) || !validFieldPath(source) || op.Effect!="read" { return fmt.Errorf("operation %s: invalid query_mapping",name) } }
 		for target,source:=range op.RequestMapping { if !validFieldPath(target) || !validFieldPath(source) { return fmt.Errorf("operation %s: invalid request_mapping path",name) } }
 		for target,source:=range op.ResponseMapping { if !validFieldPath(target) || !validFieldPath(source) { return fmt.Errorf("operation %s: invalid response_mapping path",name) } }
