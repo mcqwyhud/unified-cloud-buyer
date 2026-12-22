@@ -24,11 +24,12 @@
 - [x] 分类与能力体系独立设计：命名空间、Schema 兼容、映射、单位和比较规则（见 [CAPABILITY_SYSTEM.md](CAPABILITY_SYSTEM.md)）。
 - [x] Money、Quantity、Availability、PricingModel 和跨供应商可比性原则。
 - [x] 轻量计费模型提案：一次性、周期固定、按量；复杂价格由供应商报价工作流计算（见 [PRICING_MODEL.md](PRICING_MODEL.md)）。
+- [x] 统一 HTTP API v1 契约设计基线：统一端点、请求/响应、认证授权、错误、分页、报价、预览、幂等下单和 unknown 语义（见 [HTTP_API.md](HTTP_API.md)）。
 
 ## 尚未实现
 
 - [ ] Go module、程序入口和 CLI 命令。
-- [ ] 统一 HTTP API 契约、Handler、请求/响应校验和认证授权。
+- [ ] 按 [HTTP_API.md](HTTP_API.md) 实现统一 HTTP API Handler、请求/响应校验和认证授权。
 - [ ] CLI 与 HTTP Handler 共用的 Application Service。
 - [ ] 领域模型 Go 类型和值对象。
 - [ ] 分类目录、能力 Schema 和属性校验器。
@@ -46,11 +47,11 @@
 
 ## 建议下一步
 
-1. 定稿统一 HTTP API 的资源路径、请求/响应 JSON Schema、认证授权、错误格式和版本策略。
+1. 冻结 HTTP API v1 设计基线；实现中只处理阻断性问题，不再反复扩展设计范围。
 2. 评审 [DOMAIN_MODEL.md](DOMAIN_MODEL.md)、[CAPABILITY_SYSTEM.md](CAPABILITY_SYSTEM.md) 与 [PRICING_MODEL.md](PRICING_MODEL.md)，确定核心交易模型、能力发布规则和第一版计费子集。
 3. 将 compute.virtual-machine、network.ip-address、storage.object-storage 三类虚构商品放进同一目录/报价/订单契约中验证；它们是测试数据，不是三套系统。
 4. 定稿工作流 DSL、Provider YAML Schema 和统一 HTTP Runtime 的最小步骤集。
-5. 再初始化 Go module，实现最小领域对象、统一 HTTP API、通用供应商 HTTP 执行器和测试。
+5. 立即初始化 Go module，按纵向可运行切片实现领域对象、统一 HTTP API、fake provider、通用供应商 HTTP Runtime 和测试。
 
 ## 待评审风险
 
