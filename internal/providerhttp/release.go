@@ -27,7 +27,7 @@ func (p *Provider) Release(ctx context.Context, request purchase.ReleaseRequest,
 	source := map[string]any{"request":request, "resource":resource}
 	var payload any
 	var err error
-	if len(operation.RequestMapping) > 0 || len(operation.OptionalRequestMapping) > 0 {
+	if operation.BodyFile != "" || len(operation.RequestMapping) > 0 || len(operation.OptionalRequestMapping) > 0 {
 		payload, err = requestPayloadWithConfig(p.config, operation, source)
 		if err != nil { return purchase.Release{}, err }
 	}
