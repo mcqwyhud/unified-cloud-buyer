@@ -40,7 +40,7 @@
 | GET | `/offers/{offer_id}` | Offer 详情 | read |
 | POST | `/quotes` | 获取报价快照 | read（有外部查询成本时仍不创建采购） |
 | GET | `/quotes/{quote_id}` | 查询报价快照 | read |
-| POST | `/order-previews` | 生成采购预览、预算和策略检查 | read |
+| POST | `/order-previews` | 生成采购预览与购买条件检查 | read |
 | POST | `/orders` | 提交采购 | write |
 | GET | `/orders/{order_id}` | 查询订单 | read |
 | GET | `/orders` | 查询当前授权范围内订单 | read |
@@ -209,7 +209,7 @@ Fulfillment 状态第一版：`pending`、`processing`、`partially_fulfilled`�
 - `CONFLICT`、`IDEMPOTENCY_KEY_REUSED`。
 - `UNSUPPORTED_OPERATION`、`UNSUPPORTED_FILTER`。
 - `OFFER_UNAVAILABLE`、`QUOTE_EXPIRED`、`QUOTE_MISMATCH`。
-- `BUDGET_EXCEEDED`、`CONFIRMATION_REQUIRED`、`POLICY_REJECTED`。
+- `CONFIRMATION_REQUIRED`、`POLICY_REJECTED`。
 - `PROVIDER_ERROR`：供应商明确返回可判定失败。
 - `RESULT_UNKNOWN`：写请求可能已生效但结果无法确认；必须包含可查询的本地订单引用（若已创建）。
 - `RATE_LIMITED`、`INTERNAL_ERROR`。
@@ -229,7 +229,7 @@ HTTP 映射：400 参数错误；401 未认证；403 权限不足；404 不存�
 2. API Key 认证、scope 授权和 tenant 数据隔离的最小实现。
 3. 分类/能力/供应商/商品/Offer 只读查询。
 4. 报价创建与查询（先接 fake provider）。
-5. 订单预览、预算与确认检查。
+5. 订单预览、报价有效性与确认检查。
 6. 幂等订单提交、订单查询和 unknown 持久化/核对接口。
 7. SQLite 持久化和迁移。
 8. 至少三种不同 Capability 的虚构商品，通过同一 `/quotes`、`/order-previews`、`/orders` 完成契约测试。
