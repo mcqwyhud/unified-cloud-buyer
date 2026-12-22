@@ -9,7 +9,7 @@
 - 按需执行，不监听 HTTP 端口、不运行常驻 Worker。
 - 不实现 MCP 客户端或服务端；外部适配器调用协议无关 Tool Handler。
 - 所有 YAML 统一放在 config/。
-- 一个供应商一个目录，一个 API 操作一个 workflow YAML，一个请求体一个 JSON 模板文件。
+- 一个供应商一个目录，一个 API 操作一个 workflow YAML，一个请求体一个 JSON 模板文件；商品与套餐由 discover 实时获取，不维护静态商品目录。
 - 工作流文件存在即代表支持该操作；没有文件就不支持。
 - 新增供应商原则上只新增 YAML/JSON 配置，不修改 Go 代码。
 - 不执行配置中的 Shell、Python、JavaScript、CEL 或其他任意代码。
@@ -83,7 +83,7 @@ ust tool provider.call provider-list.json
 config/
 ├── credentials.example.yaml
 ├── credentials.yaml              # 本地凭证文件，Git 忽略
-├── capabilities/
+├── capabilities/                 # 可选的通用属性 Schema\n
 └── providers/
     └── <provider-id-or-localized-name>/
         ├── provider.yaml
