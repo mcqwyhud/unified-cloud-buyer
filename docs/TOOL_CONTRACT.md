@@ -8,6 +8,8 @@
 
 工具应以通用交易与目录语义为基础，不能把 VPS/IP 固定为唯一资源类型。Product、Offer、Quote、Order、Fulfillment、Resource、Entitlement 和能力扩展见 [DOMAIN_MODEL.md](DOMAIN_MODEL.md)。
 
+能力 Schema 是领域属性契约，业务工具 Schema 是应用用例契约，二者分别版本化。工具可引用能力 ID、Schema 版本和操作 ID，但不得允许调用方覆盖 effect、确认、权限或幂等策略。分类/能力注册与兼容规则见 [CAPABILITY_SYSTEM.md](CAPABILITY_SYSTEM.md)。
+
 ## 2. Go 接口原则
 
 使用纯 Go 类型和 context.Context，不引入 MCP 类型。建议概念接口：
