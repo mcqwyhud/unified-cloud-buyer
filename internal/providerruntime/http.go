@@ -80,6 +80,8 @@ func (r *Runtime) DoWithOptions(ctx context.Context, cfg providerconfig.Config, 
 	case "basic":
 		if auth.Username == "" || auth.Password == "" { return Response{}, errors.New("credential file is missing Basic authentication credentials") }
 		if strings.ContainsAny(auth.Username+auth.Password, "\r\n") { return Response{}, errors.New("Basic authentication credentials contain invalid control characters") }
+	case "alibaba_rpc":
+		if auth.AccessKeyID == "" || auth.AccessKeySecret == "" { return Response{}, errors.New("credential file is missing Alibaba RPC access key credentials") }
 	default:
 		return Response{}, errors.New("unsupported authentication profile")
 	}
@@ -104,6 +106,14 @@ func (r *Runtime) DoWithOptions(ctx context.Context, cfg providerconfig.Config, 
 		if err != nil { return Response{}, fmt.Errorf("encode provider request: %w", err) }
 		if len(encoded) > maxRequestBytes { return Response{}, errors.New("provider request body exceeded 2 MiB limit") }
 		if len(encoded) > 0 { body = bytes.NewReader(encoded); contentType = mime }
+		if auth.Type == "alibaba_rpc" {
+			var raw []byte
+			if body != nil { raw = encoded }
+			if op.Method != http.MethodGet && op.RequestFormat != "form" { return Response{}, errors.New("Alibaba RPC write operations require request_format form") }
+			signed, signErr := signAlibabaRPC(target, op.Method, raw, op.RPCAction, op.RPCVersion, auth.AccessKeyID, auth.AccessKeySecret)
+			if signErr != nil { return Response{}, fmt.Errorf("sign Alibaba RPC request: %w", signErr) }
+			if op.Method == http.MethodGet { body = nil } else { body = bytes.NewReader(signed); contentType = "application/x-www-form-urlencoded" }
+		}
 	}
 
 	timeout := time.Duration(cfg.API.Timeout)
@@ -128,6 +138,7 @@ func (r *Runtime) DoWithOptions(ctx context.Context, cfg providerconfig.Config, 
 		if auth.KeyLocation == "header" { req.Header.Set(auth.KeyName, auth.APIKey) }
 	case "basic":
 		req.SetBasicAuth(auth.Username, auth.Password)
+	case "alibaba_rpc":
 	}
 
 	client := *r.client
