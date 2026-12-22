@@ -3,6 +3,7 @@ package toolhandler
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"testing"
 	"os"
 	"path/filepath"
@@ -16,6 +17,10 @@ type fakeProvider struct{}
 func(fakeProvider) ID()string{return "fake"}
 func(fakeProvider) Discover(context.Context,purchase.Request)([]purchase.Offer,error){return []purchase.Offer{{ID:"offer",ProviderID:"fake",ProductID:"vm",Available:true}},nil}
 func(fakeProvider) Purchase(context.Context,purchase.Request,purchase.Offer)(purchase.Order,error){return purchase.Order{ID:"order",Status:purchase.OrderFulfilled},nil}
+func(fakeProvider) CallWorkflow(_ context.Context, operation string, input json.RawMessage) (json.RawMessage, error) {
+	if operation != "list" { return nil, errors.New("unexpected operation") }
+	return json.RawMessage(`{"resources":[{"id":"i-1"}]}`), nil
+}
 
 func TestHandlerPurchase(t *testing.T){
 	service,err:=purchase.NewService(fakeProvider{}); if err!=nil { t.Fatal(err) }
@@ -53,4 +58,20 @@ func TestHandlerPurchaseStatusQuery(t *testing.T) {
 	if _,err:=handler.Call(context.Background(),"purchase",input); err!=nil { t.Fatal(err) }
 	result,err:=handler.Call(context.Background(),"purchase.get",json.RawMessage(`{"idempotency_key":"status-key"}`)); if err!=nil { t.Fatal(err) }
 	if result.(purchase.PurchaseStatus).Status!="fulfilled" { t.Fatalf("unexpected status: %+v",result) }
+}
+
+func TestHandlerCallsProviderWorkflow(t *testing.T) {
+	service, err := purchase.NewService(fakeProvider{})
+	if err != nil { t.Fatal(err) }
+	handler, _ := New(service)
+	input := json.RawMessage(`{"provider_id":"fake","operation":"list","input":{"page":1}}`)
+	result, err := handler.Call(context.Background(), "provider.call", input)
+	if err != nil { t.Fatal(err) }
+	raw, ok := result.(json.RawMessage)
+	if !ok { t.Fatalf("expected raw JSON result, got %T", result) }
+	var decoded map[string][]map[string]string
+	if err := json.Unmarshal(raw, &decoded); err != nil { t.Fatal(err) }
+	if len(decoded["resources"]) != 1 || decoded["resources"][0]["id"] != "i-1" {
+		t.Fatalf("unexpected workflow result: %s", raw)
+	}
 }
