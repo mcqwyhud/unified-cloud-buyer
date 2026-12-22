@@ -8,8 +8,38 @@ query_mapping:
 response_mapping:
   id: InstanceId
   status: Status
+  attributes.name: InstanceName
+  attributes.hostname: HostName
+  attributes.serial_number: SerialNumber
+  attributes.created_at: CreationTime
+  attributes.expires_at: ExpiredTime
   attributes.region: RegionId
+  attributes.zone: ZoneId
   attributes.instance_type: InstanceType
   attributes.cpu: Cpu
   attributes.memory_mib: Memory
+  attributes.image_id: ImageId
+  attributes.network_type: InstanceNetworkType
+  attributes.charge_type: InstanceChargeType
+  attributes.internet_charge_type: InternetChargeType
+  attributes.internet_bandwidth_in_mbps: InternetMaxBandwidthIn
+  attributes.internet_bandwidth_out_mbps: InternetMaxBandwidthOut
+  attributes.public_ip_addresses: PublicIpAddress.IpAddress
+  attributes.private_ip_addresses: VpcAttributes.PrivateIpAddress.IpAddress
+  attributes.classic_private_ip_addresses: InnerIpAddress.IpAddress
+  attributes.vpc_id: VpcAttributes.VpcId
+  attributes.vswitch_id: VpcAttributes.VSwitchId
+  attributes.nat_ip_address: VpcAttributes.NatIpAddress
+  attributes.eip.address: EipAddress.IpAddress
+  attributes.eip.bandwidth_mbps: EipAddress.Bandwidth
+  attributes.eip.allocation_id: EipAddress.AllocationId
+  attributes.eip.internet_charge_type: EipAddress.InternetChargeType
+  attributes.security_group_ids: SecurityGroupIds.SecurityGroupId
+  attributes.io_optimized: IoOptimized
+  attributes.stopped_mode: StoppedMode
+  attributes.credit_specification: CreditSpecification
+  attributes.dedicated_host.name: DedicatedHostAttribute.DedicatedHostName
+  attributes.dedicated_host.id: DedicatedHostAttribute.DedicatedHostId
+  attributes.operation_locks: OperationLocks.LockReason
+  attributes.enable_jumbo_frame: EnableJumboFrame
 auth_profile: main
