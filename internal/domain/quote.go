@@ -45,6 +45,11 @@ func (q Quote) Validate() error {
 	if q.ExpiresAt != nil && !q.ExpiresAt.After(q.QuotedAt) {
 		return fmt.Errorf("expires_at must be after quoted_at")
 	}
+	if q.Quantity != nil {
+		if err := q.Quantity.Validate(); err != nil {
+			return fmt.Errorf("invalid quote quantity: %w", err)
+		}
+	}
 
 	switch q.PricingModel {
 	case PricingOneTime:
