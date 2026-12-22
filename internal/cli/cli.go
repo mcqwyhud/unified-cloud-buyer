@@ -27,7 +27,7 @@ func Run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 	case "version": _,err:=fmt.Fprintln(stdout,version); return err
 	case "help","-h","--help": printUsage(stdout); return nil
 	case "providers":
-		if len(args)<2 || (args[1]!="list" && args[1]!="validate") { return errors.New("usage: buyer providers list|validate") }
+		if len(args)<2 || (args[1]!="list" && args[1]!="validate") { return errors.New("usage: ust providers list|validate") }
 		configDir,err:=resolveConfigDir(); if err!=nil{return err}
 		configs,err:=providerconfig.LoadDirectory(configDir); if err!=nil{return err}
 		if args[1]=="validate" {
@@ -43,7 +43,7 @@ func Run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 		}
 		return writeJSON(stdout,configsSummary(configs))
 	case "capabilities":
-		if len(args)!=2 || args[1]!="list" { return errors.New("usage: buyer capabilities list") }
+		if len(args)!=2 || args[1]!="list" { return errors.New("usage: ust capabilities list") }
 		configDir,err:=resolveConfigDir(); if err!=nil{return err}
 		registry,err:=catalog.LoadRegistry(filepath.Join(configDir,"capabilities")); if err!=nil{return err}
 		return writeJSON(stdout,registry.List())
@@ -51,7 +51,7 @@ func Run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 		toolName:=args[0]
 		var fileArg string
 		if args[0]=="tool" {
-			if len(args)<3 { return errors.New("usage: buyer tool <tool-id> <json-file|->") }
+			if len(args)<3 { return errors.New("usage: ust tool <tool-id> <json-file|->") }
 			toolName,fileArg=args[1],args[2]
 		} else {
 			if len(args)<2 { return fmt.Errorf("usage: buyer %s <json-file|->",args[0]) }
@@ -63,7 +63,7 @@ func Run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 		result,err:=handler.Call(ctx,toolName,input); if err!=nil{return err}
 		return writeJSON(stdout,result)
 	default:
-		return fmt.Errorf("unknown command %q; run 'buyer help'",args[0])
+		return fmt.Errorf("unknown command %q; run 'ust help'",args[0])
 	}
 }
 
@@ -135,11 +135,11 @@ func printUsage(w io.Writer) {
 	fmt.Fprintln(w,"")
 	fmt.Fprintln(w,"用法:")
 	fmt.Fprintln(w,"  buyer version")
-	fmt.Fprintln(w,"  buyer providers list|validate")
-	fmt.Fprintln(w,"  buyer capabilities list")
+	fmt.Fprintln(w,"  ust providers list|validate")
+	fmt.Fprintln(w,"  ust capabilities list")
 	fmt.Fprintln(w,"  buyer purchase <request.json|->")
 	fmt.Fprintln(w,"  buyer renew <request.json|->")
-	fmt.Fprintln(w,"  buyer tool <tool-id> <input.json|->")
+	fmt.Fprintln(w,"  ust tool <tool-id> <input.json|->")
 	fmt.Fprintln(w,"")
 	fmt.Fprintln(w,"环境变量: UST_CONFIG_DIR, UST_DB_PATH")
 }
