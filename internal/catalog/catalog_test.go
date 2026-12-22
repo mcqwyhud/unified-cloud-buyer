@@ -21,5 +21,9 @@ required: [vcpu, memory_mib, region]
 	registry,err:=LoadRegistry(dir); if err!=nil { t.Fatal(err) }
 	if err:=registry.Validate("compute.virtualization","1.0.0",map[string]any{"vcpu":2,"memory_mib":4096,"region":"us"}); err!=nil { t.Fatal(err) }
 	if err:=registry.Validate("compute.virtualization","1.0.0",map[string]any{"vcpu":"2"}); err==nil { t.Fatal("expected required/type validation error") }
+}\n
+func TestLoadRegistryAllowsMissingDirectory(t *testing.T) {
+	registry,err:=LoadRegistry(filepath.Join(t.TempDir(),"not-created"))
+	if err!=nil { t.Fatal(err) }
+	if got:=registry.List(); len(got)!=0 { t.Fatalf("expected empty registry, got %+v",got) }
 }
-
