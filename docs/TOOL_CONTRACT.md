@@ -28,7 +28,7 @@
 | provider.list | 列出已启用供应商 | read |
 | resource.list | 查询已交付资源 | read |
 | resource.get | 查询资源详情 | read |
-| resource.action | 执行资源声明支持的生命周期操作 | 依操作定义 |
+| resource.action | 执行资源声明支持的其他生命周期操作 | 依操作定义 |\n| resource.renew | 续费已有资源实例 | write |
 
 不把 quote.get、order.preview、order.confirm 设为自动采购必经工具。供应商确实要求先取价或预校验时，由内部 workflow 自动完成。
 
