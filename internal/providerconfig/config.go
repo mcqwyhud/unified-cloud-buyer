@@ -80,6 +80,7 @@ type Operation struct {
 	QueryParameter string `yaml:"query_parameter,omitempty"`
 	QueryMapping map[string]string `yaml:"query_mapping,omitempty"`
 	RequestMapping map[string]string `yaml:"request_mapping,omitempty"`
+	OptionalRequestMapping map[string]string `yaml:"optional_request_mapping,omitempty"`
 	ResponseMapping map[string]string `yaml:"response_mapping,omitempty"`
 	ResponseDefaults map[string]any `yaml:"response_defaults,omitempty"`
 	ResponseCollectionPath string `yaml:"response_collection_path,omitempty"`
