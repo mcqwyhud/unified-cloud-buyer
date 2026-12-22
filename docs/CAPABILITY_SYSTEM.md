@@ -30,9 +30,9 @@ required: [vcpu, memory_mib, architecture, region]
 ## 使用规则
 
 - Capability ID 表示稳定的属性语义，例如 compute.virtualization。
-- Provider 的 products.yaml 可引用 Capability，并提供需要校验的 attributes。
-- Purchase Request 可选传入 capability_id 和 capability_version，对 requirements 执行相同校验。
-- 缺少必填属性、类型不匹配或枚举值非法时，校验失败。
+- Capability Schema 是可选的通用属性约束，不绑定供应商或静态商品目录。
+- Purchase Request 可选传入 capability_id 和 capability_version；调用时对 requirements 和供应商实时返回的 Offer attributes 执行相同校验。
+- 未指定 Capability 时不执行 Schema 校验；指定后必须存在对应 Schema。缺少必填属性、类型不匹配或枚举值非法时，校验失败。
 - 不根据分类名称推断属性，不用 0、false 或空数组代表未知值。
 - 单位只作为声明信息；当前不执行单位换算或跨供应商价格/规格比较。
 
