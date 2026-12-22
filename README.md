@@ -87,7 +87,6 @@ config/
 └── providers/
     └── <provider-id-or-localized-name>/
         ├── provider.yaml
-        ├── products.yaml
         └── workflows/
             ├── discover.yaml
             ├── purchase.yaml
