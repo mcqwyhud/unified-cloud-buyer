@@ -187,7 +187,7 @@ enrichments:
 
 - `method`、`path`、`query_mapping` 描述额外只读 API 请求；认证默认继承主 `resource_get`，也可单独指定 `auth_profile`。
 - `rpc_action` / `rpc_version` 仅在所用认证为 `alibaba_rpc` 时使用。
-- 查询映射的来源路径可读取 `resource_id` 和主查询映射后的 `resource.*` 字段。
+- 查询映射的来源路径可读取 `resource_id` 和主查询映射后的 `resource.*` 字段。`query_templates` 可用同样的只读路径占位符生成查询参数字符串，适用于供应商要求 JSON 数组等序列化参数的场景；它不执行表达式或代码。
 - 响应必须通过 `response_collection_path` 指定数组，并通过 `response_item_mapping` 显式白名单映射；每个集合项必须映射通用 `id`。
 - `target_path` 指定合并到资源对象的位置，例如 `attributes.disks`。不同补充查询应使用不同目标路径。
 - 补充查询失败时，整个资源查询返回错误，不会静默返回缺少部分信息的结果。
