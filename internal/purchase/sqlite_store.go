@@ -56,11 +56,11 @@ func (s *SQLiteStore) Claim(ctx context.Context, key, hash string) (IdempotencyR
 	if err != nil { return IdempotencyRecord{}, false, err }
 	if inserted == 1 { return record, true, nil }
 	if record.RequestHash != hash { return IdempotencyRecord{}, false, ErrIdempotencyConflict }
-	if record.Status == "reserved" {
+	if record.Status == "reserved" && time.Since(record.UpdatedAt) > reservationLease {
 		now = time.Now().UTC().Format(time.RFC3339Nano)
 		takeover, updateErr := s.db.ExecContext(ctx, `UPDATE purchases SET owner_token=?,updated_at=?
-			WHERE idempotency_key=? AND request_hash=? AND status='reserved' AND owner_token=?`,
-			token, now, key, hash, record.OwnerToken)
+			WHERE idempotency_key=? AND request_hash=? AND status='reserved' AND owner_token=? AND updated_at=?`,
+			token, now, key, hash, record.OwnerToken, record.UpdatedAt.Format(time.RFC3339Nano))
 		if updateErr != nil { return IdempotencyRecord{}, false, updateErr }
 		n, rowsErr := takeover.RowsAffected()
 		if rowsErr != nil { return IdempotencyRecord{}, false, rowsErr }
@@ -76,9 +76,12 @@ func (s *SQLiteStore) Claim(ctx context.Context, key, hash string) (IdempotencyR
 
 func (s *SQLiteStore) Get(ctx context.Context, key string) (IdempotencyRecord, error) {
 	var r IdempotencyRecord
-	err := s.db.QueryRowContext(ctx, `SELECT idempotency_key,request_hash,status,owner_token,result_json,error_message
-		FROM purchases WHERE idempotency_key=?`, key).Scan(&r.Key,&r.RequestHash,&r.Status,&r.OwnerToken,&r.ResultJSON,&r.ErrorMessage)
+	var updatedAt string
+	err := s.db.QueryRowContext(ctx, `SELECT idempotency_key,request_hash,status,owner_token,result_json,error_message,updated_at
+		FROM purchases WHERE idempotency_key=?`, key).Scan(&r.Key,&r.RequestHash,&r.Status,&r.OwnerToken,&r.ResultJSON,&r.ErrorMessage,&updatedAt)
 	if err != nil { return IdempotencyRecord{}, err }
+	r.UpdatedAt, err = time.Parse(time.RFC3339Nano, updatedAt)
+	if err != nil { return IdempotencyRecord{}, fmt.Errorf("parse purchase updated_at: %w",err) }
 	return r, nil
 }
 
