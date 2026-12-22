@@ -70,13 +70,12 @@ func (p *Provider) Discover(ctx context.Context,request purchase.Request)([]purc
 				mapped:=make(map[string]json.RawMessage,len(attributes))
 				for key,value:=range attributes { raw,err:=json.Marshal(value); if err!=nil{return nil,err}; mapped[key]=raw }
 				offer.Attributes=mapped
-				matches:=true
-				for key,raw:=range request.Requirements {
-					var wanted any; if err:=json.Unmarshal(raw,&wanted); err!=nil{return nil,err}
-					gotRaw,ok:=offer.Attributes[key]; if !ok { matches=false; break }
-					var got any; if err:=json.Unmarshal(gotRaw,&got); err!=nil{return nil,err}
-					if !reflect.DeepEqual(wanted,got) { matches=false; break }
-				}
+				matches,matchErr:=matchesRequirements(offer.Attributes,request.Requirements)
+				if matchErr!=nil{return nil,matchErr}
+				if !matches { continue }
+			} else {
+				matches,matchErr:=matchesRequirements(offer.Attributes,request.Requirements)
+				if matchErr!=nil{return nil,matchErr}
 				if !matches { continue }
 			}
 		}
@@ -129,4 +128,23 @@ func (p *Provider) Renew(ctx context.Context,request purchase.RenewalRequest,res
 	if err:=json.Unmarshal(body,&renewal); err!=nil { return purchase.Renewal{},fmt.Errorf("%w: decode normalized renewal: %v",providerruntime.ErrResultUnknown,err) }
 	if renewal.ProviderID=="" { renewal.ProviderID=p.ID() }
 	return renewal,nil
+}
+
+func matchesRequirements(attributes map[string]json.RawMessage,requirements map[string]json.RawMessage)(bool,error) {
+	for key,raw:=range requirements {
+		var wanted any
+		if err:=json.Unmarshal(raw,&wanted); err!=nil{return false,err}
+		gotRaw,ok:=attributes[key]
+		if !ok{return false,nil}
+		var got any
+		if err:=json.Unmarshal(gotRaw,&got); err!=nil{return false,err}
+		if reflect.DeepEqual(wanted,got){continue}
+		if values,ok:=got.([]any); ok {
+			found:=false
+			for _,value:=range values { if reflect.DeepEqual(wanted,value){found=true;break} }
+			if found {continue}
+		}
+		return false,nil
+	}
+	return true,nil
 }
