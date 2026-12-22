@@ -82,6 +82,9 @@ func (r *Runtime) DoWithOptions(ctx context.Context, cfg providerconfig.Config, 
 		if strings.ContainsAny(auth.Username+auth.Password, "\r\n") { return Response{}, errors.New("Basic authentication credentials contain invalid control characters") }
 	case "alibaba_rpc":
 		if auth.AccessKeyID == "" || auth.AccessKeySecret == "" { return Response{}, errors.New("credential file is missing Alibaba RPC access key credentials") }
+	case "headers":
+		if len(auth.Headers) == 0 { return Response{}, errors.New("credential file is missing custom authentication headers") }
+		for name, value := range auth.Headers { if !validAuthHeader(name) || value == "" || strings.ContainsAny(value, "\\r\\n") { return Response{}, errors.New("custom authentication headers contain invalid names or values") } }
 	default:
 		return Response{}, errors.New("unsupported authentication profile")
 	}
@@ -139,6 +142,8 @@ func (r *Runtime) DoWithOptions(ctx context.Context, cfg providerconfig.Config, 
 	case "basic":
 		req.SetBasicAuth(auth.Username, auth.Password)
 	case "alibaba_rpc":
+	case "headers":
+		for name, value := range auth.Headers { req.Header.Set(name, value) }
 	}
 
 	client := *r.client
@@ -183,7 +188,28 @@ func (r *Runtime) DoWithOptions(ctx context.Context, cfg providerconfig.Config, 
 		return Response{}, decodeErr
 	}
 	if len(normalized) > 0 && !json.Valid(normalized) { return Response{}, errors.New("normalized provider response is not valid JSON") }
+	if op.SuccessResponse != nil {
+		var decoded any
+		if err := json.Unmarshal(normalized, &decoded); err != nil { return Response{}, fmt.Errorf("decode success response condition: %w", err) }
+		value, ok := responseField(decoded, op.SuccessResponse.Path)
+		if !ok || fmt.Sprint(value) != op.SuccessResponse.Equals {
+			if op.Effect != "read" { return Response{}, fmt.Errorf("%w: provider business response did not match configured success condition", ErrDefinitiveRejection) }
+			return Response{}, errors.New("provider business response did not match configured success condition")
+		}
+	}
 	return Response{StatusCode: resp.StatusCode, Header: safeHeaders(resp.Header), Body: json.RawMessage(normalized)}, nil
+}
+
+func validAuthHeader(name string) bool {
+	if name == "" || strings.ContainsAny(name, "\\r\\n :") { return false }
+	switch strings.ToLower(name) { case "host", "content-length", "transfer-encoding", "connection", "authorization", "proxy-authorization", "cookie", "set-cookie", "content-type", "accept": return false }
+	return true
+}
+
+func responseField(source any, path string) (any, bool) {
+	current := source
+	for _, part := range strings.Split(path, ".") { object, ok := current.(map[string]any); if !ok { return nil, false }; current, ok = object[part]; if !ok { return nil, false } }
+	return current, true
 }
 
 func sameHostAllowed(target *url.URL, allowed []string) bool {
