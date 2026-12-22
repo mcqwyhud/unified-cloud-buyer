@@ -55,10 +55,10 @@ enrichments:
     response_collection_path: Instances.Instance
     response_item_mapping:
       id: InstanceId
-      attributes.os.name: OSName
-      attributes.os.name_en: OSNameEn
-      attributes.os.type: OSType
-    target_path: attributes.os
+      name: OSName
+      name_en: OSNameEn
+      type: OSType
+    target_path: attributes.os_instances
   - method: GET
     path: /
     rpc_action: DescribeDisks
