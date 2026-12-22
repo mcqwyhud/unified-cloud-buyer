@@ -20,18 +20,16 @@ import (
 type Provider struct {
 	config providerconfig.Config
 	runtime *providerruntime.Runtime
-	products map[string]catalog.Product
 	registry *catalog.Registry
 }
 
-type Options struct { Products *catalog.ProductFile; Registry *catalog.Registry }
+type Options struct { Registry *catalog.Registry }
 
 func New(config providerconfig.Config, runtime *providerruntime.Runtime, options ...Options) (*Provider,error) {
 	if err:=config.Validate(); err!=nil { return nil,err }
 	if runtime==nil { runtime=providerruntime.New(nil) }
-	provider:=&Provider{config:config,runtime:runtime,products:map[string]catalog.Product{}}
+	provider:=&Provider{config:config,runtime:runtime}
 	if len(options)>0 { provider.registry=options[0].Registry }
-	if len(options)>0 && options[0].Products!=nil { for _,product:=range options[0].Products.Products { provider.products[product.ID]=product } }
 	return provider,nil
 }
 func (p *Provider) ID() string { return p.config.Provider.ID }
@@ -60,25 +58,17 @@ func (p *Provider) Discover(ctx context.Context,request purchase.Request)([]purc
 	for i:=range result.Offers {
 		offer:=result.Offers[i]
 		if offer.ProviderID=="" { offer.ProviderID=p.ID() }
-		if len(p.products)>0 {
-			product,ok:=p.products[offer.ProductID]
-			if !ok { return nil,fmt.Errorf("provider returned undeclared product %q",offer.ProductID) }
-			if product.Category!=request.Category { continue }
-			if request.CapabilityID!="" {
-				var selected *catalog.ProductCapability
-				for i:=range product.Capabilities { if product.Capabilities[i].ID==request.CapabilityID && product.Capabilities[i].Version==request.CapabilityVersion { selected=&product.Capabilities[i]; break } }
-				if selected==nil { continue }
-				attributes:=make(map[string]any,len(selected.Attributes)+len(offer.Attributes))
-				for key,value:=range selected.Attributes { attributes[key]=value }
-				for key,raw:=range offer.Attributes { var value any; if err:=json.Unmarshal(raw,&value); err!=nil{return nil,fmt.Errorf("offer %s attribute %s: %w",offer.ID,key,err)}; attributes[key]=value }
-				if p.registry==nil { return nil,errors.New("capability registry is required for capability-filtered discovery") }
-				if err:=p.registry.Validate(request.CapabilityID,request.CapabilityVersion,attributes); err!=nil { return nil,fmt.Errorf("offer %s capability validation: %w",offer.ID,err) }
-				mapped:=make(map[string]json.RawMessage,len(attributes))
-				for key,value:=range attributes { raw,err:=json.Marshal(value); if err!=nil{return nil,err}; mapped[key]=raw }
-				offer.Attributes=mapped
+		if request.CapabilityID!="" {
+			if p.registry==nil { return nil,errors.New("capability registry is not configured") }
+			attributes:=make(map[string]any,len(offer.Attributes))
+			for key,raw:=range offer.Attributes {
+				var value any
+				if err:=json.Unmarshal(raw,&value); err!=nil { return nil,fmt.Errorf("offer %s attribute %s: %w",offer.ID,key,err) }
+				attributes[key]=value
 			}
-		} else if request.CapabilityID!="" {
-			return nil,errors.New("product catalog is required when capability_id is specified")
+			if err:=p.registry.Validate(request.CapabilityID,request.CapabilityVersion,attributes); err!=nil {
+				return nil,fmt.Errorf("offer %s capability validation: %w",offer.ID,err)
+			}
 		}
 		matches,matchErr:=matchesRequirements(offer.Attributes,request.Requirements)
 		if matchErr!=nil{return nil,matchErr}
