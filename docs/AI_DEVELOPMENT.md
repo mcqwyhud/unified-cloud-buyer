@@ -10,7 +10,8 @@
 2. 本文件：AI 协作规则。
 3. `docs/DEVELOPMENT.md`：当前真实开发状态和下一步任务。
 4. `docs/DESIGN_DECISIONS.md`：已经采纳的设计决策。
-5. 与任务直接相关的架构、供应商格式、安全和 AI Provider Builder 文档。
+5. `docs/WORKFLOW_DSL.md`：工作流 DSL 规范提案；涉及供应商工作流或 Schema 时必须阅读。
+6. 与任务直接相关的架构、供应商格式、安全和 AI Provider Builder 文档。
 
 如果文档之间出现冲突，先指出冲突并核对最新决策，不要自行选择方便实现的一份。
 
