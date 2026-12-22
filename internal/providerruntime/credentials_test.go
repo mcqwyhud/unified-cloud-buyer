@@ -7,7 +7,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/mcqwyhud/unified-cloud-buyer/internal/providerconfig"
+	"github.com/mcqwyhud/unified-service-tool/internal/providerconfig"
 )
 
 func TestRuntimeInjectsCredentialBackedCustomHeaders(t *testing.T) {
