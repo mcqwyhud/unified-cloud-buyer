@@ -9,11 +9,11 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/mcqwyhud/unified-cloud-buyer/internal/catalog"
+	"github.com/mcqwyhud/unified-service-tool/internal/catalog"
 
-	"github.com/mcqwyhud/unified-cloud-buyer/internal/providerconfig"
-	"github.com/mcqwyhud/unified-cloud-buyer/internal/purchase"
-	"github.com/mcqwyhud/unified-cloud-buyer/internal/providerruntime"
+	"github.com/mcqwyhud/unified-service-tool/internal/providerconfig"
+	"github.com/mcqwyhud/unified-service-tool/internal/purchase"
+	"github.com/mcqwyhud/unified-service-tool/internal/providerruntime"
 )
 
 func TestProviderDiscoverAndPurchase(t *testing.T) {
