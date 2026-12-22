@@ -23,6 +23,7 @@ type Result struct {
 type cachedPurchase struct {
 	request Request
 	result  Result
+	err     error
 }
 
 // Service is the shared application service behind CLI and future tool adapters.
@@ -61,7 +62,7 @@ func (s *Service) Purchase(ctx context.Context, req Request) (Result, error) {
 		if !reflect.DeepEqual(previous.request, req) {
 			return Result{}, ErrIdempotencyConflict
 		}
-		return previous.result, nil
+		return previous.result, previous.err
 	}
 	if err := ctx.Err(); err != nil {
 		return Result{}, err
@@ -121,7 +122,11 @@ func (s *Service) Purchase(ctx context.Context, req Request) (Result, error) {
 
 	order, err := provider.Purchase(ctx, req, selected)
 	if err != nil {
-		return Result{}, fmt.Errorf("purchase with provider %s: %w", provider.ID(), err)
+		wrapped := fmt.Errorf("purchase with provider %s: %w", provider.ID(), err)
+		// A provider error may happen after its API accepted the order. Cache the
+		// outcome for this key so the caller cannot accidentally submit it twice.
+		s.completed[req.IdempotencyKey] = cachedPurchase{request: req, err: wrapped}
+		return Result{}, wrapped
 	}
 	if order.ProviderID == "" {
 		order.ProviderID = provider.ID()
