@@ -57,7 +57,7 @@ HTTP API 面向统一业务对象和用例设计，不暴露供应商原始 API�
 
 同一个订单接口通过统一 Product/Offer 标识、数量、通用约束和能力属性承载不同商品。能力属性由对应版本化 Schema 校验。不能因为商品是 VPS、IP、对象存储或软件订阅，就复制一套订单 API 或订单状态机。
 
-HTTP API、CLI 和业务工具适配器必须调用同一组 Application Service / Tool Handler。入口层只负责协议解析、身份与权限上下文、输入校验和结果编码；预算、人工确认、幂等、订单 unknown 处理等安全规则只能在应用层执行，不能由某个入口绕过。
+HTTP API、CLI 和业务工具适配器必须调用同一组 Application Service / Tool Handler。入口层只负责协议解析、身份与权限上下文、输入校验和结果编码；报价有效性、人工确认、幂等、订单 unknown 处理等交易安全规则只能在应用层执行，不能由某个入口绕过。
 
 统一 HTTP API v1 的资源路径、认证授权、分页、错误格式、报价、预览、下单和幂等约定见 [HTTP_API.md](HTTP_API.md)。本文不重复维护 HTTP 字段契约。
 
