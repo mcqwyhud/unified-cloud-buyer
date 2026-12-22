@@ -1,105 +1,93 @@
 # 统一云商（Unified Cloud Buyer）
 
-一个按需执行、配置驱动的通用自动采购工具。调用方提交品类、资源需求和可选采购策略，统一云商自动发现候选、选择商品、提交购买并返回统一结果。
+一个按需执行、配置驱动的通用自动采购工具。所有商品类别共用统一业务入口、Provider Runtime、订单与资源生命周期模型。
 
-> **项目状态：** 已实现 Go CLI 最小骨架、采购请求与候选选择逻辑、统一 Provider 接口、Purchase Application Service、Provider YAML 首版严格加载器、通用 HTTP Runtime 基础层，以及 SQLite 持久化幂等基础。完整工作流解释器、工具入口和真实供应商接入尚未实现。
-
-## 项目目标
-
-- 一套跨品类统一采购入口，不按 VPS、住宅 IP、GPU、存储、域名等拆分采购流程。
-- 通过 Category、Capability Schema 和供应商 YAML 扩展商品与服务。
-- 自动发现候选、执行必要的实时校验、按策略选择并提交购买。
-- 供应商 API 差异由一个通用 Provider HTTP Runtime 处理。
-- CLI 与未来外部工具适配器共用同一 Application Service / Tool Handler。
-- 未来由 Sui MCP 适配器负责 MCP 暴露；本项目不实现 MCP Client/Server。
-- 按需执行，不启动常驻服务，不监听对外 HTTP 端口。
-- 使用共享 SQLite 数据库保护多个本机进程的幂等与采购状态。
-
-## 核心流程
-
-    purchase(category, requirements, optional_policy)
-        -> validate
-        -> discover offers
-        -> check availability / required price / eligibility
-        -> filter and select
-        -> persist submitting state
-        -> submit provider order
-        -> persist result / reconcile unknown
-        -> return order and delivered resources
+> **当前状态：** 已实现 SQLite 幂等、通用购买/续费 Application Service、协议无关 Tool Handler、CLI、Capability Registry、products.yaml 校验、Provider HTTP Adapter 及声明式字段映射。尚未接入真实供应商；完整 CEL 工作流/分页/订单对账与 Sui MCP 适配仍未完成。
 
 ## 设计原则
 
-1. 一个采购工具、一套应用服务、一套订单语义。
-2. 类别差异通过能力 Schema 表达，供应商差异通过 YAML 表达。
-3. 价格是可选决策数据，不是采购流程的前置对象。
-4. 默认自动提交；调用方发起 purchase 即授权该次购买副作用。
-5. 供应商超时结果必须核实，不得盲目重试。
-6. 供应商配置经过校验和审核后才能启用。
-7. 标准库优先，最小核心，拒绝无需求的服务化和财务系统。
+- 不按 VPS、住宅 IP、GPU、存储、域名等拆分采购主流程。
+- 首次购买使用 `purchase`；已有资源续费使用 `resource.renew`。
+- 类别属性由 Capability Schema 描述，供应商 API 差异由 YAML 映射。
+- 价格仅是可选策略数据，不建设财务系统。
+- 默认自动提交；调用工具即授权本次副作用。
+- 写请求结果不确定时持久化 `result_unknown`，绝不盲目重试。
+- CLI 按需启动并退出，不提供对外 HTTP Server，不运行常驻 worker。
+- 同机多进程共用 SQLite 文件；多机部署需中心化存储适配。
 
-## 文档导航
+## 命令
 
-- [系统架构](docs/ARCHITECTURE.md)\n- [资源生命周期与续费](docs/RESOURCE_LIFECYCLE.md)
-- [通用领域模型（提案）](docs/DOMAIN_MODEL.md)
-- [分类与能力体系（提案）](docs/CAPABILITY_SYSTEM.md)
-- [价格信息与自动采购策略](docs/PRICING_MODEL.md)
-- [Go 工程结构](docs/GO_PROJECT_STRUCTURE.md)
-- [业务工具接口契约](docs/TOOL_CONTRACT.md)
-- [供应商定义格式](docs/PROVIDER_FORMAT.md)
-- [工作流 DSL](docs/WORKFLOW_DSL.md)
-- [工作流字段契约](docs/WORKFLOW_CONTRACT.md)
-- [开发进度](docs/DEVELOPMENT.md)
-- [项目路线图](docs/ROADMAP.md)
-- [设计决策](docs/DESIGN_DECISIONS.md)
-- [AI 开发协作规范](docs/AI_DEVELOPMENT.md)
-- [安全设计](docs/SECURITY.md)
+```sh
+buyer version
+buyer providers list
+buyer providers validate
+buyer capabilities list
+buyer purchase request.json
+buyer renew renewal.json
+buyer tool resource.renew renewal.json
+cat request.json | buyer purchase -
+```
 
-## 本地运行
+购买请求示例：
 
-需要 Go 1.23 或更高版本：
+```json
+{
+  "category": "compute.virtual-machine",
+  "requirements": {"region": "us"},
+  "quantity": 1,
+  "idempotency_key": "purchase-vm-001"
+}
+```
 
-    go run ./cmd/buyer version
+续费请求示例：
 
-程序按需执行命令并退出，不启动 HTTP 服务。
+```json
+{
+  "provider_id": "provider-id",
+  "resource_id": "provider-resource-id",
+  "period": {"unit": "month", "count": 1},
+  "idempotency_key": "renew-resource-2027-01"
+}
+```
+
+所有 JSON 输入最大 1 MiB。CLI 默认从当前目录的 `config/` 加载配置，也可通过 `BUYER_CONFIG_DIR` 指定；SQLite 默认写入 `~/.local/state/unified-cloud-buyer/state.db`，可通过 `BUYER_DB_PATH` 指定。
 
 ## 安装
 
-在仓库根目录执行：
+```sh
+make install
+# 或
+sh install.sh
+```
 
-    make install
+默认安装二进制到 `/usr/local/bin/buyer`，配置目录到 `/usr/local/share/unified-cloud-buyer/config/`。升级不会覆盖已有配置文件；卸载只移除二进制，不删除配置和数据库。
 
-或：
+## 配置结构
 
-    sh install.sh
+```text
+config/
+├── capabilities/
+└── providers/
+    └── <provider-id>/
+        ├── provider.yaml
+        ├── products.yaml
+        └── workflows/
+```
 
-安装过程会同时安装可执行文件和完整的 `config/` 目录：
+`provider.yaml` 声明 API 主机、认证和 operation；`products.yaml` 声明商品与能力映射。当前 HTTP Adapter 支持受限字段映射，不执行任意代码。完整 Workflow DSL 尚未启用。示例供应商使用 `.invalid` 域名，不能用于真实采购。
 
-- 可执行文件：`/usr/local/bin/buyer`
-- 配置目录：`/usr/local/share/unified-cloud-buyer/config/`
+## 文档
 
-可通过 `PREFIX`、`BINDIR`、`DATADIR` 调整安装位置。不要只复制二进制文件，否则供应商配置无法随安装部署。
-
-## 统一配置目录
-
-所有 YAML 配置统一放在仓库根目录的 `config/` 下：
-
-    config/
-      providers/
-        <provider-id>/
-          provider.yaml
-          products.yaml
-          workflows/
-            *.yaml
-      capabilities/
-        *.yaml
-
-示例配置位于 `config/providers/example/provider.yaml`，使用保留域名 `.invalid`，不可用于真实采购。
-
-## 并发与数据库
-
-正式采购必须使用 `purchase.OpenSQLiteStore` 打开共享数据库，并将该 Store 注入 `purchase.NewServiceWithStore`。同一台机器上的多个进程共享同一个 SQLite 文件即可进行原子幂等占用；数据库文件必须放在持久化目录，不能放在临时目录或随容器销毁的文件系统中。
-
-SQLite 适用于共享同一可靠本地文件的多进程部署。跨机器部署必须替换为集中式数据库/协调层，不能让多台机器各自使用独立 SQLite 文件。当前 CLI 尚未接入采购 Service，因此真实采购闭环仍未开放。
+- [系统架构](docs/ARCHITECTURE.md)
+- [开发进度](docs/DEVELOPMENT.md)
+- [路线图](docs/ROADMAP.md)
+- [业务工具契约](docs/TOOL_CONTRACT.md)
+- [供应商配置格式](docs/PROVIDER_FORMAT.md)
+- [能力体系](docs/CAPABILITY_SYSTEM.md)
+- [资源生命周期与续费](docs/RESOURCE_LIFECYCLE.md)
+- [工作流 DSL 提案](docs/WORKFLOW_DSL.md)
+- [安全设计](docs/SECURITY.md)
+- [AI 开发协作规范](docs/AI_DEVELOPMENT.md)
 
 ## 开源协议
 
