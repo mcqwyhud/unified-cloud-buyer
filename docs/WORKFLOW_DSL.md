@@ -93,13 +93,17 @@
 
 | 类型 | 职责 | 主要配置 | 输出 |
 |---|---|---|---|
-| http_request | 调用供应商相对路径 API | operation、method、path、query、headers、body_expr、auth_profile、pagination、timeout | status、body 及允许保留的响应头 |
+| http_request | 调用供应商相对路径 API | request.operation、method、path、query、headers、body_expr、auth_profile、pagination、timeout | `output.status`、`output.body`、`output.headers` |
 | transform | 将已有数据转换为新结构 | output_expr | 标准化数据 |
 | condition | 根据布尔表达式选择分支 | branches、default | 分支结果 |
 | validate | 对数据执行声明式约束检查 | assertions | 校验结果或失败 |
 | return | 返回工作流结果 | output_expr | 最终结果 |
 | fail | 以类型化错误结束 | code、message | 失败结果 |
-| return_unknown | 返回无法确认的副作用结果 | code、message、correlation_id_expr（可选） | 未知结果，禁止自动重试 |
+| return_unknown | 终止并返回无法确认的副作用结果 | code、message、correlation_id_expr（可选） | 固定结构的 unknown 结果，禁止自动重试 |
+
+`http_request` 的成功输出固定为 `{status, body, headers}`，其中 `headers` 仅包含白名单响应头；分页启用时，`output` 改为 `{items, page_count, item_count, truncated}`。分页表达式在每页请求完成后使用临时只读变量 `response` 求值，其结构为 `{status, body, headers}`；普通后续步骤只能通过 `steps.<step_id>.output` 访问步骤最终输出。
+
+`return_unknown` 是终止步骤，其最终结果结构固定为 `{status: "unknown", code, message, correlation_id}`；`correlation_id` 可为空。它不得被解释为普通失败或可重试结果。
 
 第一版暂不开放通用 `loop`、任意 `retry` 和任意 `delay`。轮询和安全重试应在明确其次数、总时长、可重试错误与副作用语义后，通过专用受限能力加入。
 
@@ -115,12 +119,12 @@ HTTP 请求必须遵循以下约束：
 - 默认只允许 HTTPS；本地模拟测试可通过显式测试模式使用本地 HTTP，不得将该例外带入生产执行。
 - TLS 证书验证必须开启。
 - 禁止自动跟随未经重新校验的重定向；每次重定向都必须重新执行网络访问策略。
-- 每个请求必须有超时，且不能超过工作流和全局上限。
+- 每个请求必须有超时，且不能超过工作流和全局上限。`operation`、`auth_profile`、`pagination`、`timeout` 均属于 `request` 节点；`on_success`、`on_failure`、`on_unknown` 属于步骤节点。
 - 请求体、响应体、响应头数量和单个头大小必须有限制。
 - 只将明确允许的响应头放入步骤输出，不保留认证相关头。
 - 错误响应也必须遵循响应体上限和脱敏规则。
 - 默认不自动重试。只有被运行时明确认定为安全的只读操作，才可使用受限重试策略。
-- 每个 HTTP 请求必须声明 `operation: read|write|destructive`。
+- 每个 HTTP 请求必须在 `request.operation` 声明 `read|write|destructive`。
 - 只有 `operation: read` 可启用分页和认证失败后的有限重放。
 - `write` 和 `destructive` 请求不得由通用 HTTP 步骤自动重试或重放。
 - `write` 和 `destructive` 请求必须定义 `on_unknown`；传输中断、超时等无法证明请求未生效的情况必须走该路径。
@@ -129,9 +133,9 @@ HTTP 请求必须遵循以下约束：
 
 ## 7.1 认证与分页运行时能力（提案）
 
-HTTP 请求可通过 `request.auth_profile` 选择 provider 中的认证 profile；未声明时使用 provider 默认 profile。认证类型、Secret Resolver、OAuth Token 缓存和 401 处理规则以 [AUTH_PAGINATION_ORDERS.md](AUTH_PAGINATION_ORDERS.md) 为准。
+HTTP 请求的认证选择字段统一为 `request.auth_profile`，用于选择 provider 中的认证 profile；未声明时使用 provider 默认 profile。显式匿名请求使用 `request.auth: none`，不得同时声明 `auth_profile`。认证类型、Secret Resolver、OAuth Token 缓存和 401 处理规则以 [AUTH_PAGINATION_ORDERS.md](AUTH_PAGINATION_ORDERS.md) 为准。
 
-HTTP 请求可通过 `request.pagination` 启用受限分页。分页由运行时顺序执行，不开放通用循环；仅允许只读请求，并且必须设置 max_pages、max_items 和总时长/请求预算。分页输出为聚合结果，达到上限但仍有下一页时必须标记 `truncated: true`。具体策略和字段见 [AUTH_PAGINATION_ORDERS.md](AUTH_PAGINATION_ORDERS.md)。
+HTTP 请求的分页配置统一放在 `request.pagination`。分页由运行时顺序执行，不开放通用循环；仅允许只读请求，并且必须设置 max_pages、max_items 和总时长/请求预算。分页输出为聚合结果，达到上限但仍有下一页时必须标记 `truncated: true`。具体策略和字段见 [AUTH_PAGINATION_ORDERS.md](AUTH_PAGINATION_ORDERS.md)。
 
 上述字段仍是提案，正式 Schema 和运行时实现前不得用于可执行配置。
 
@@ -160,7 +164,7 @@ HTTP 请求可通过 `request.pagination` 启用受限分页。分页由运行�
 - 解码错误：响应格式不符合预期。
 - 结果未知：副作用请求可能已被供应商接收，但客户端无法确认结果。
 
-`on_failure` 只负责将可处理的步骤错误路由到后续步骤，不得抹除原始错误类别。结果未知必须作为独立状态传递，不能被普通失败分支转换为可安全重试。副作用请求的 `on_unknown` 不能与 `on_failure` 指向同一路径，且必须最终进入 `return_unknown` 或调用方明确支持的未知状态处理路径。
+`on_failure` 只负责将可处理的步骤错误路由到后续步骤，不得抹除原始错误类别。结果未知必须作为独立状态传递，不能被普通失败分支转换为可安全重试。副作用请求的 `on_unknown` 不能与 `on_failure` 指向同一路径，且必须最终进入 `return_unknown`。`on_unknown` 仅用于无法判定副作用是否生效的传输/客户端不确定情形；供应商明确返回的业务拒绝属于 `on_failure`。
 
 ## 10. 工作流输入输出契约
 
@@ -194,6 +198,7 @@ workflow:
     - id: "fetch_products"
       type: "http_request"
       request:
+        operation: "read"
         method: "GET"
         path: "/v1/products"
         timeout: "10s"
