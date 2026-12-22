@@ -42,7 +42,10 @@ func LoadRegistry(dir string) (*Registry, error) {
 		registry.capabilities[key] = capability
 		return nil
 	})
-	if err != nil { return nil, err }
+	if err != nil {
+		if errors.Is(err, os.ErrNotExist) { return registry, nil }
+		return nil, err
+	}
 	return registry, nil
 }
 
