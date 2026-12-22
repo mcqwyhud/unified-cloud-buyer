@@ -129,7 +129,7 @@ HTTP 请求必须遵循以下约束：
 - `write` 和 `destructive` 请求不得由通用 HTTP 步骤自动重试或重放。
 - `write` 和 `destructive` 请求必须定义 `on_unknown`；传输中断、超时等无法证明请求未生效的情况必须走该路径。
 
-认证信息由运行时的认证配置注入，不允许在工作流表达式中读取 Secret。认证 profile、Token 生命周期和认证失败重放规则见[认证、分页与异步订单设计提案](AUTH_PAGINATION_ORDERS.md)。
+字段级必填规则、状态码分类和静态校验清单见[工作流字段契约与静态校验规则](WORKFLOW_CONTRACT.md)。认证信息由运行时的认证配置注入，不允许在工作流表达式中读取 Secret。认证 profile、Token 生命周期和认证失败重放规则见[认证、分页与异步订单设计提案](AUTH_PAGINATION_ORDERS.md)。
 
 ## 7.1 认证与分页运行时能力（提案）
 
@@ -164,7 +164,7 @@ HTTP 请求的分页配置统一放在 `request.pagination`。分页由运行时
 - 解码错误：响应格式不符合预期。
 - 结果未知：副作用请求可能已被供应商接收，但客户端无法确认结果。
 
-`on_failure` 只负责将可处理的步骤错误路由到后续步骤，不得抹除原始错误类别。结果未知必须作为独立状态传递，不能被普通失败分支转换为可安全重试。副作用请求的 `on_unknown` 不能与 `on_failure` 指向同一路径，且必须最终进入 `return_unknown`。`on_unknown` 仅用于无法判定副作用是否生效的传输/客户端不确定情形；供应商明确返回的业务拒绝属于 `on_failure`。
+`on_failure` 只负责将可处理的步骤错误路由到后续步骤，不得抹除原始错误类别。结果未知必须作为独立状态传递，不能被普通失败分支转换为可安全重试。副作用请求的 `on_unknown` 不能与 `on_failure` 指向同一路径，且必须最终进入 `return_unknown`。`on_unknown` 仅用于无法判定副作用是否生效的传输/客户端不确定情形；只有列入 `request.definitive_failure_status` 且有供应商契约证明副作用未发生的拒绝状态，才属于 `on_failure`；其他无法证明未生效的非成功状态进入 `on_unknown`。
 
 ## 10. 工作流输入输出契约
 
