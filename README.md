@@ -25,17 +25,17 @@ import (
     "context"
     "encoding/json"
 
-    buyer "github.com/mcqwyhud/unified-service-tool"
+    ust "github.com/mcqwyhud/unified-service-tool"
 )
 
-client, err := buyer.New(buyer.Options{
+client, err := ust.New(ust.Options{
     ConfigDir: "./config",
     DatabasePath: "./ust-state.db",
 })
 if err != nil { /* handle error */ }
 defer client.Close()
 
-result, err := client.Purchase(ctx, buyer.Request{
+result, err := client.Purchase(ctx, ust.Request{
     Category: "compute.virtual-machine",
     Requirements: map[string]json.RawMessage{
         "region": json.RawMessage([]byte("\\"lax\\"")),
