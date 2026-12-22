@@ -47,7 +47,7 @@ export VULTR_API_KEY="your-vultr-api-key"
 - `ssh_key_ids` 必须是 Vultr SSH Key ID 数组。
 - `label` 和 `tag` 是可选业务标识，但当前 YAML 映射要求传入；没有值时传空字符串。
 - 所有 `parameters` 字段都需要传入，未使用的 `user_data`、SSH Key 等字段传空值。
-- 当前一次请求创建一台 VPS，不支持批量创建。
+- 当前一次请求最多创建一台 VPS；超过数量上限的请求会在发现阶段被拒绝。
 - 套餐价格不参与选择；当前不做报价、预算或货币换算。
 
 ## 重要边界
