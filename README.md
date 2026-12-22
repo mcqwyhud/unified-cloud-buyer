@@ -100,7 +100,8 @@ config/
 
 | 供应商 | 已配置操作 | 说明 |
 |---|---|---|
-| [Vultr](config/providers/vultr/) | 发现、购买、查询、释放 | YAML 配置；真实账户端到端验证待完成 |\n| [UpCloud](config/providers/upcloud/) | 发现、购买、查询、释放 | 仅新增配置文件；真实账户端到端验证待完成 |
+| [Vultr](config/providers/vultr/) | 发现、购买、查询、释放 | YAML 配置；真实账户端到端验证待完成 |
+| [UpCloud](config/providers/upcloud/) | 发现、购买、查询、释放 | 仅新增配置文件；真实账户端到端验证待完成 |
 | Example | 发现、购买、查询、续费 | .invalid 地址，仅作格式示例 |
 
 ## 文档
