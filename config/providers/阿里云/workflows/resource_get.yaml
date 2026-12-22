@@ -12,5 +12,5 @@ response_mapping:
   attributes.instance_type: InstanceType
   attributes.cpu: Cpu
   attributes.memory_mib: Memory
-  attributes.public_ip: PublicIpAddress.IpAddress.0
+  attributes.public_ip: PublicIpAddress.IpAddress.0.IpAddress
 auth_profile: main
