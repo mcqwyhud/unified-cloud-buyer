@@ -1,0 +1,16 @@
+schema_version: "1"
+id: compute.virtualization
+version: "1.0.0"
+properties:
+  vcpu:
+    type: integer
+    unit: count
+  memory_mib:
+    type: integer
+    unit: MiB
+  architecture:
+    type: string
+    enum: [x86_64, arm64]
+  region:
+    type: string
+required: [vcpu, memory_mib, architecture, region]
