@@ -302,6 +302,9 @@ func (s *Service) ExecuteWorkflow(ctx context.Context, providerID, operationName
 	if executor == nil { return nil, fmt.Errorf("provider %q is not configured", providerID) }
 	if len(input) == 0 { input = json.RawMessage("{}") }
 	if !json.Valid(input) { return nil, errors.New("workflow input must be valid JSON") }
+	// Validate configuration, template inputs and mapped parameters before reserving
+	// the idempotency key or crossing the external side-effect boundary.
+	if err := executor.ValidateWorkflow(operationName, input); err != nil { return nil, err }
 
 	request := struct {
 		ProviderID string          `json:"provider_id"`
