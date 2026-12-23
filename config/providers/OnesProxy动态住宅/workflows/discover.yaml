@@ -10,10 +10,14 @@ response_item_mapping:
   attributes.gigabyte: gigabyte
   attributes.days: days
   attributes.price_per_proxy: per_proxy_price
+  attributes.purchase_price: per_proxy_price
 response_item_defaults:
   available: true
   attributes.proxy_type: DynamicResidentialProxy
   attributes.proxy_format: DynamicResidentialF
+  attributes.purchase_currency: USD
+  attributes.purchase_unit: package
+  attributes.price_role: supplier_purchase_cost
 auth_profile: main
 success_status: [200]
 success_response:
