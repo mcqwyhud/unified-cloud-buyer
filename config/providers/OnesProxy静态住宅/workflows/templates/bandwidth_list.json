@@ -1,0 +1,5 @@
+{
+  "proxy_type": "StaticResidentialProxy",
+  "proxy_format": "{{input.parameters.proxy_format}}",
+  "country_code": "{{input.parameters.country_code}}"
+}
