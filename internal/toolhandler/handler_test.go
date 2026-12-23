@@ -21,6 +21,10 @@ func(fakeProvider) CallWorkflow(_ context.Context, operation string, input json.
 	if operation != "list" { return nil, errors.New("unexpected operation") }
 	return json.RawMessage(`{"resources":[{"id":"i-1"}]}`), nil
 }
+func(fakeProvider) ExecuteWorkflow(_ context.Context, operation string, input json.RawMessage) (json.RawMessage, error) {
+	if operation != "create" { return nil, errors.New("unexpected operation") }
+	return json.RawMessage(`{"id":"sub-1"}`), nil
+}
 
 func TestHandlerPurchase(t *testing.T){
 	service,err:=purchase.NewService(fakeProvider{}); if err!=nil { t.Fatal(err) }
@@ -73,6 +77,22 @@ func TestHandlerCallsProviderWorkflow(t *testing.T) {
 	if err := json.Unmarshal(raw, &decoded); err != nil { t.Fatal(err) }
 	if len(decoded["resources"]) != 1 || decoded["resources"][0]["id"] != "i-1" {
 		t.Fatalf("unexpected workflow result: %s", raw)
+	}
+}
+
+func TestHandlerExecutesProviderWriteWorkflowIdempotently(t *testing.T) {
+	service, err := purchase.NewService(fakeProvider{})
+	if err != nil { t.Fatal(err) }
+	handler, _ := New(service)
+	input := json.RawMessage(`{"provider_id":"fake","operation":"create","idempotency_key":"subaccount-create-1","input":{"parameters":{"user_ref":"u1"}}}`)
+	result, err := handler.Call(context.Background(), "provider.execute", input)
+	if err != nil { t.Fatal(err) }
+	if string(result.(json.RawMessage)) != `{"id":"sub-1"}` { t.Fatalf("unexpected result: %v", result) }
+	result, err = handler.Call(context.Background(), "provider.execute", input)
+	if err != nil { t.Fatal(err) }
+	if string(result.(json.RawMessage)) != `{"id":"sub-1"}` { t.Fatalf("unexpected replay result: %v", result) }
+	if _, err := handler.Call(context.Background(), "provider.execute", json.RawMessage(`{"provider_id":"fake","operation":"create","idempotency_key":"subaccount-create-1","input":{"parameters":{"user_ref":"u2"}}}`)); !errors.Is(err, purchase.ErrIdempotencyConflict) {
+		t.Fatalf("expected idempotency conflict, got %v", err)
 	}
 }
 
