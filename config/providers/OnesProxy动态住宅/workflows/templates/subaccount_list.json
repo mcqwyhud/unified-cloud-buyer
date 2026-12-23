@@ -1,0 +1,5 @@
+{
+  "proxy_id": "{{input.parameters.proxy_id}}",
+  "page": "{{input.parameters.page?}}",
+  "page_size": "{{input.parameters.page_size?}}"
+}
