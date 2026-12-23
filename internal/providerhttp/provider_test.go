@@ -151,3 +151,42 @@ func TestProviderExecutesConfiguredReadWorkflowByName(t *testing.T) {
 	}
 	if _, ok := result["offers"]; ok { t.Fatalf("unexpected hard-coded offers key: %s", got) }
 }
+
+func TestCallWorkflowAllowsReadOnlyDiscoverWithRequestParameters(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var body map[string]any
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil { t.Fatal(err) }
+		if body["proxy_format"] != "StaticNativeISPIP" || body["days"] != float64(30) {
+			t.Fatalf("unexpected discover request body: %#v", body)
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{"data": map[string]any{"results": []any{
+			map[string]any{"country_code":"US","country_name":"United States","per_proxy_price":1.25},
+		}}})
+	}))
+	defer server.Close()
+	dir := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(dir, "workflows", "templates"), 0700); err != nil { t.Fatal(err) }
+	template := `{"proxy_format":"{{request.parameters.proxy_format}}","days":"{{request.parameters.days}}"}`
+	if err := os.WriteFile(filepath.Join(dir, "workflows", "templates", "discover.json"), []byte(template), 0600); err != nil { t.Fatal(err) }
+	cfg := providerconfig.Config{
+		SchemaVersion:"1", Provider:providerconfig.Provider{ID:"demo",Name:"Demo"},
+		ProviderDir:dir,
+		API:providerconfig.API{BaseURL:server.URL,AllowedHosts:[]string{"127.0.0.1"},Timeout:providerconfig.Duration(5e9)},
+		Operations:map[string]providerconfig.Operation{"discover":{
+			Effect:"read",Method:"POST",Path:"/catalog",RequestFormat:"json",
+			BodyFile:"workflows/templates/discover.json",
+			ResponseCollectionPath:"data.results",
+			ResponseItemMapping:map[string]string{"id":"country_code","attributes.purchase_price":"per_proxy_price"},
+		}},
+	}
+	provider, err := New(cfg, providerruntime.New(server.Client()))
+	if err != nil { t.Fatal(err) }
+	input := json.RawMessage(`{"parameters":{"proxy_format":"StaticNativeISPIP","days":30}}`)
+	result, err := provider.CallWorkflow(context.Background(), "discover", input)
+	if err != nil { t.Fatal(err) }
+	var decoded map[string][]map[string]any
+	if err := json.Unmarshal(result, &decoded); err != nil { t.Fatal(err) }
+	if len(decoded["offers"]) != 1 || decoded["offers"][0]["id"] != "US" {
+		t.Fatalf("unexpected discover result: %s", result)
+	}
+}
