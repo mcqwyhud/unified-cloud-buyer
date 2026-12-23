@@ -284,6 +284,79 @@ func (s *Service) CallWorkflow(ctx context.Context, providerID, operationName st
 	return nil, fmt.Errorf("provider %q is not configured", providerID)
 }
 
+// ExecuteWorkflow runs a provider-declared write workflow with durable idempotency.
+// The key is namespaced by provider and operation so unrelated workflows cannot collide.
+func (s *Service) ExecuteWorkflow(ctx context.Context, providerID, operationName, idempotencyKey string, input json.RawMessage) (json.RawMessage, error) {
+	if strings.TrimSpace(providerID) == "" || strings.TrimSpace(operationName) == "" || strings.TrimSpace(idempotencyKey) == "" {
+		return nil, errors.New("provider_id, operation, and idempotency_key are required")
+	}
+	var executor WorkflowExecutor
+	for _, candidate := range s.providers {
+		if candidate.ID() == providerID {
+			var ok bool
+			executor, ok = candidate.(WorkflowExecutor)
+			if !ok { return nil, fmt.Errorf("provider %q does not support generic write workflows", providerID) }
+			break
+		}
+	}
+	if executor == nil { return nil, fmt.Errorf("provider %q is not configured", providerID) }
+	if len(input) == 0 { input = json.RawMessage("{}") }
+	if !json.Valid(input) { return nil, errors.New("workflow input must be valid JSON") }
+
+	request := struct {
+		ProviderID string          `json:"provider_id"`
+		Operation string           `json:"operation"`
+		Input json.RawMessage      `json:"input"`
+	}{providerID, operationName, input}
+	encoded, err := json.Marshal(request)
+	if err != nil { return nil, fmt.Errorf("encode workflow request: %w", err) }
+	sum := sha256.Sum256(encoded)
+	hash := hex.EncodeToString(sum[:])
+	storeKey := "workflow:" + providerID + ":" + operationName + ":" + idempotencyKey
+	record, claimed, err := s.store.Claim(ctx, storeKey, hash)
+	if err != nil { return nil, err }
+	if !claimed {
+		switch record.Status {
+		case "reserved", "submitting":
+			return nil, ErrPurchaseInProgress
+		case "result_unknown":
+			return nil, fmt.Errorf("%w: %s", ErrPurchaseOutcomeUnknown, record.ErrorMessage)
+		case "rejected":
+			if record.ErrorMessage != "" { return nil, errors.New(record.ErrorMessage) }
+			return nil, ErrProviderRejected
+		default:
+			if len(record.ResultJSON) == 0 { return nil, ErrPurchaseOutcomeUnknown }
+			return append(json.RawMessage(nil), record.ResultJSON...), nil
+		}
+	}
+	release := true
+	defer func() { if release { _ = s.store.Release(context.Background(), storeKey, record.OwnerToken) } }()
+	if err := ctx.Err(); err != nil { return nil, err }
+	if err := s.store.MarkSubmitting(ctx, storeKey, record.OwnerToken); err != nil { return nil, err }
+	release = false
+
+	result, err := executor.ExecuteWorkflow(ctx, operationName, input)
+	if err != nil {
+		if errors.Is(err, ErrProviderRejected) {
+			wrapped := fmt.Errorf("provider %s workflow %s rejected: %w", providerID, operationName, err)
+			_ = s.store.Complete(context.Background(), storeKey, record.OwnerToken, "rejected", nil, wrapped.Error())
+			return nil, wrapped
+		}
+		wrapped := fmt.Errorf("%w: provider %s workflow %s: %w", ErrPurchaseOutcomeUnknown, providerID, operationName, err)
+		_ = s.store.Complete(context.Background(), storeKey, record.OwnerToken, "result_unknown", nil, wrapped.Error())
+		return nil, wrapped
+	}
+	if !json.Valid(result) {
+		message := "provider write workflow returned invalid JSON"
+		_ = s.store.Complete(context.Background(), storeKey, record.OwnerToken, "result_unknown", nil, message)
+		return nil, fmt.Errorf("%w: %s", ErrPurchaseOutcomeUnknown, message)
+	}
+	if err := s.store.Complete(context.Background(), storeKey, record.OwnerToken, "fulfilled", result, ""); err != nil {
+		return nil, fmt.Errorf("%w: persist workflow result: %v", ErrPurchaseOutcomeUnknown, err)
+	}
+	return result, nil
+}
+
 func (s *Service) GetResource(ctx context.Context,providerID,resourceID string)(Resource,error) {
 	if strings.TrimSpace(providerID)=="" || strings.TrimSpace(resourceID)=="" { return Resource{},errors.New("provider_id and resource_id are required") }
 	for _,candidate:=range s.providers {
