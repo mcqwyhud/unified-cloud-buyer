@@ -38,7 +38,7 @@ defer client.Close()
 result, err := client.Purchase(ctx, ust.Request{
     Category: "compute.virtual-machine",
     Requirements: map[string]json.RawMessage{
-        "region": json.RawMessage([]byte("\\"lax\\"")),
+        "region": json.RawMessage([]byte("\\\"lax\\\"")),
     },
     Quantity: 1,
     IdempotencyKey: "stable-request-key",
@@ -83,7 +83,7 @@ ust tool provider.call provider-list.json
 config/
 ├── credentials.example.yaml
 ├── credentials.yaml              # 本地凭证文件，Git 忽略
-├── capabilities/                 # 可选的通用属性 Schema\n
+├── capabilities/                 # 可选的通用属性 Schema
 └── providers/
     └── <provider-id-or-localized-name>/
         ├── provider.yaml
@@ -91,7 +91,7 @@ config/
             ├── discover.yaml
             ├── purchase.yaml
             ├── resource_get.yaml
-            ├── list.yaml                    # 任意命名的只读工作流
+            ├── list.yaml
             ├── renew.yaml
             ├── release.yaml
             └── templates/*.json
@@ -108,6 +108,8 @@ config/
 | [Vultr](config/providers/vultr/) | 发现、购买、列表、查询、释放 | YAML 配置；真实账户端到端验证待完成 |
 | [UpCloud](config/providers/upcloud/) | 发现、购买、查询、释放 | 仅新增配置文件；真实账户端到端验证待完成 |
 | [阿里云](config/providers/%E9%98%BF%E9%87%8C%E4%BA%91/) | ECS 规格发现、购买、查询、释放 | 通用 RPC HMAC-SHA1 签名；真实账户端到端验证待完成 |
+| [OnesProxy 静态住宅](config/providers/OnesProxy静态住宅/) | 发现、购买、列表、查询、续费 | 原生 ISP、广播 ISP；资源通过订单号查询列表解析 |
+| [OnesProxy 动态住宅](config/providers/OnesProxy动态住宅/) | 发现、购买、查询、账户详情查询 | 动态住宅流量套餐；账户级查询暂不能证明每笔订单对应独立资源 |
 | Example | 发现、购买、查询、续费 | .invalid 地址，仅作格式示例 |
 
 ## 文档
@@ -118,6 +120,7 @@ config/
 - [业务工具契约](docs/TOOL_CONTRACT.md)
 - [资源生命周期](docs/RESOURCE_LIFECYCLE.md)
 - [供应商配置格式](docs/PROVIDER_FORMAT.md)
+- [OnesProxy 住宅代理接入说明](docs/ONESPROXY.md)
 - [AI 供应商配置生成规范](docs/AI_PROVIDER_BUILDER.md)
 - [AI 开发协作规范](docs/AI_DEVELOPMENT.md)
 - [安全设计](docs/SECURITY.md)
