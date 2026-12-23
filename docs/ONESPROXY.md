@@ -40,10 +40,12 @@ providers:
 - `discover`：查询静态住宅套餐可用地区及价格。通过 `request.parameters.proxy_format` 选择 `StaticNativeISPIP`（原生住宅）或 `StaticBroadcastISPIP`（广播住宅），通过 `request.parameters.days` 选择 30、90、180、360 天。可选带宽包、业务标签和 UDP 参数也可传入发现请求。
 - `purchase`：购买静态住宅。需要 `request.parameters.proxy_format`、`request.parameters.country_code`、`request.parameters.days`；数量使用统一请求的 `quantity`。默认关闭自动续费（`auto_extend: -1`），带宽包、业务标签、UDP 和备注为可选参数。
 - `list`：根据购买订单号查询该订单实际分配的代理资源；这是把采购订单关联到一个或多个静态代理资源 ID 的必要步骤。
+- `bandwidth_list`：按产品格式和地区查询可选带宽包及其美元价格。
+- `label_list`：查询静态住宅可选业务标签及标签 ID。
 - `resource_get`：按静态代理 ID 查询连接信息和状态。
 - `renew`：支持按天续费，官方文档列出的套餐周期为 30、90、180、360 天。
 
-静态住宅价格取决于地区、产品类型、时长及可选服务，地区列表与价格应以 `discover` 返回值为准。静态购买 API 先返回订单号，资源分配可能需要等待；采购订单不能直接当作代理资源 ID。
+静态住宅价格取决于地区、产品类型、时长及可选服务，地区列表与基础价格应以 `discover` 返回值为准；可选带宽和业务标签分别以 `bandwidth_list`、`label_list` 返回值为准。静态购买 API 先返回订单号，资源分配可能需要等待；采购订单不能直接当作代理资源 ID。
 
 ### 动态住宅
 
