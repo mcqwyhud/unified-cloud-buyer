@@ -1,0 +1,4 @@
+{
+  "proxy_id": "{{input.parameters.proxy_id}}",
+  "is_need_main_user": "{{input.parameters.is_need_main_user?}}"
+}
