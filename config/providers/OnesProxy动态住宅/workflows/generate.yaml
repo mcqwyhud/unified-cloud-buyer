@@ -1,0 +1,15 @@
+effect: read
+method: POST
+path: /v1/openApi/openApiDynamicGenerateProxyRule
+request_format: json
+body_file: workflows/templates/generate.json
+response_mapping:
+  connections: data.results
+response_defaults:
+  category: proxy.residential.dynamic
+auth_profile: main
+success_status: [200]
+success_response:
+  path: code
+  equals: "200"
+max_response_bytes: 4194304
