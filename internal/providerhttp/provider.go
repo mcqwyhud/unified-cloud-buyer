@@ -156,6 +156,8 @@ func (p *Provider) ExecuteWorkflow(ctx context.Context, operationName string, in
 		if err := json.Unmarshal(input, &inputValue); err != nil { return nil, fmt.Errorf("decode workflow input: %w", err) }
 	}
 	source := map[string]any{"input": inputValue, "request": inputValue}
+	query, err := queryParameters(operation, source)
+	if err != nil { return nil, err }
 	pathValues, err := pathParameters(operation, source)
 	if err != nil { return nil, err }
 	headers, err := headerParameters(operation, source)
@@ -165,7 +167,7 @@ func (p *Provider) ExecuteWorkflow(ctx context.Context, operationName string, in
 		payload, err = requestPayloadWithConfig(p.config, operation, source)
 		if err != nil { return nil, err }
 	}
-	response, err := p.runtime.DoWithOptions(ctx, p.config, operationName, payload, providerruntime.RequestOptions{Path: pathValues, Headers: headers})
+	response, err := p.runtime.DoWithOptions(ctx, p.config, operationName, payload, providerruntime.RequestOptions{Query: query, Path: pathValues, Headers: headers})
 	if err != nil {
 		if errors.Is(err, providerruntime.ErrDefinitiveRejection) {
 			return nil, fmt.Errorf("%w: %v", purchase.ErrProviderRejected, err)
