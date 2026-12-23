@@ -1,0 +1,22 @@
+effect: write
+method: POST
+path: /v1/openApi/openApiStaticRenewalIpBatch
+request_format: json
+body_file: workflows/templates/renew_batch.json
+response_mapping:
+  id: data.order_no
+  provider_order_id: data.order_no
+  amount: data.amount
+  total_count: data.total_count
+  success_count: data.success_count
+  fail_count: data.fail_count
+  results: data.results
+response_defaults:
+  status: accepted
+auth_profile: main
+success_status: [200]
+definitive_failure_status: [400, 401, 403, 404, 409, 422]
+success_response:
+  path: code
+  equals: "200"
+max_response_bytes: 4194304
