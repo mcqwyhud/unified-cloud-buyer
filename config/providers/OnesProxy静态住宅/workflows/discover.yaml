@@ -16,7 +16,7 @@ response_item_defaults:
   available: true
   attributes.proxy_type: StaticResidentialProxy
   attributes.purchase_currency: USD
-  attributes.purchase_unit: per_proxy
+  attributes.purchase_unit: per_proxy_per_selected_term
   attributes.price_role: supplier_purchase_cost
 auth_profile: main
 success_status: [200]
