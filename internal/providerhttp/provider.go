@@ -139,6 +139,31 @@ func (p *Provider) CallWorkflow(ctx context.Context, operationName string, input
 	return json.RawMessage(body), nil
 }
 
+// ValidateWorkflow checks a configured write operation and renders its request locally
+// without sending an HTTP request. It runs before the idempotency record is submitted.
+func (p *Provider) ValidateWorkflow(operationName string, input json.RawMessage) error {
+	if operationName == "purchase" || operationName == "renew" || operationName == "release" || operationName == "resource_get" {
+		return fmt.Errorf("operation %q uses a dedicated business tool", operationName)
+	}
+	operation, ok := p.config.Operations[operationName]
+	if !ok { return fmt.Errorf("provider %s does not define workflow %q", p.ID(), operationName) }
+	if operation.Effect != "write" {
+		return fmt.Errorf("generic workflow execution only allows effect write; %q has effect %q", operationName, operation.Effect)
+	}
+	var inputValue any = map[string]any{}
+	if len(input) > 0 && string(input) != "null" {
+		if err := json.Unmarshal(input, &inputValue); err != nil { return fmt.Errorf("decode workflow input: %w", err) }
+	}
+	source := map[string]any{"input": inputValue, "request": inputValue}
+	if _, err := queryParameters(operation, source); err != nil { return err }
+	if _, err := pathParameters(operation, source); err != nil { return err }
+	if _, err := headerParameters(operation, source); err != nil { return err }
+	if operation.BodyFile != "" || len(operation.RequestMapping) > 0 || len(operation.OptionalRequestMapping) > 0 {
+		if _, err := requestPayloadWithConfig(p.config, operation, source); err != nil { return err }
+	}
+	return nil
+}
+
 // ExecuteWorkflow executes a configured, non-destructive write operation.
 // It deliberately does not execute "destructive" workflows; those remain behind
 // dedicated lifecycle tools with resource identity checks.
