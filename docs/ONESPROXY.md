@@ -37,24 +37,25 @@ providers:
 
 ### 静态住宅
 
-- `discover`：查询静态住宅套餐可用地区及价格。通过 `request.parameters.proxy_format` 选择 `StaticNativeISPIP`（原生住宅）或 `StaticBroadcastISPIP`（广播住宅），通过 `request.parameters.days` 选择 30、90、180、360 天。
-- `purchase`：购买静态住宅。需要 `request.parameters.proxy_format`、`request.parameters.country_code`、`request.parameters.days`；数量使用统一请求的 `quantity`。默认关闭自动续费（`auto_extend: -1`）。
+- `discover`：查询静态住宅套餐可用地区及价格。通过 `request.parameters.proxy_format` 选择 `StaticNativeISPIP`（原生住宅）或 `StaticBroadcastISPIP`（广播住宅），通过 `request.parameters.days` 选择 30、90、180、360 天。可选带宽包、业务标签和 UDP 参数也可传入发现请求。
+- `purchase`：购买静态住宅。需要 `request.parameters.proxy_format`、`request.parameters.country_code`、`request.parameters.days`；数量使用统一请求的 `quantity`。默认关闭自动续费（`auto_extend: -1`），带宽包、业务标签、UDP 和备注为可选参数。
 - `list`：根据购买订单号查询该订单实际分配的代理资源；这是把采购订单关联到一个或多个静态代理资源 ID 的必要步骤。
 - `resource_get`：按静态代理 ID 查询连接信息和状态。
 - `renew`：支持按天续费，官方文档列出的套餐周期为 30、90、180、360 天。
 
-静态住宅价格取决于地区、产品类型和时长，地区列表与价格应以 `discover` 返回值为准。静态购买 API 先返回订单号，资源分配可能需要等待；采购订单不能直接当作代理资源 ID。
+静态住宅价格取决于地区、产品类型、时长及可选服务，地区列表与价格应以 `discover` 返回值为准。静态购买 API 先返回订单号，资源分配可能需要等待；采购订单不能直接当作代理资源 ID。
 
 ### 动态住宅
 
 - `discover`：查询动态住宅流量套餐，返回流量额度、有效天数和供应商价格。
 - `purchase`：购买动态住宅流量套餐。需要 `request.parameters.gigabyte` 和 `request.parameters.days`；套餐必须来自官方价格列表，当前供应商配置限制单次数量为 1。
-- `resource_get`：按产品类型读取动态住宅账户详情。
-- `account_get`：只读工作流，供管理/诊断场景查询动态住宅账户信息、流量使用量、连接线路和账号信息。
+- `resource_get` / `account_get`：读取动态住宅账户详情、流量使用量、连接线路和账号信息。
+- `area_list`：根据国家和州查询可用地区层级。
+- `generate`：根据动态代理资源 ID 生成连接信息，支持国家、州、城市、粘性/轮转、粘性分钟数、SOCKS5/HTTP、连接格式、生成数量、接入线路及子账户 ID。
+- `subaccount_list`：查询动态住宅代理下的子账户列表。
+- `subaccount_detail`：查询单个子账户详情，包括分配额度、有效期和账号状态。
 
-动态住宅支持国家/州/城市定位；连接参数支持按请求轮转，或 1～120 分钟粘性会话。可用地区应以供应商地区查询接口为准。
-
-**重要限制：** 官方动态住宅详情接口的请求体只接受产品类型，不接受订单号或代理资源 ID；因此当前 API 文档不能证明每笔购买都能独立映射到一个独立用户资源。动态住宅不能仅凭订单号就按多用户独立资源履约。在供应商提供可按订单/资源 ID 查询的接口，或确认账户级流量池的隔离与分配规则之前，SUI 不应将动态住宅 SKU 开放为自动交付商品。
+动态住宅支持按请求轮转，或 1～120 分钟粘性会话。子账户可采用定额分配或共享分配。官方 API 文档目前可确认子账户查询和连接生成接口；未发现可供当前 UST 工作流调用的子账户自动创建/分配接口。因此，若要给每位 SUI 用户隔离动态住宅流量，需要先在 OnesProxy 后台创建/分配子账户，再由 SUI 安全地关联对应子账户 ID。不能让多个用户共用主账户凭证并误认为流量已隔离。
 
 ## 产品范围
 
@@ -69,7 +70,8 @@ providers:
 ## UST 生命周期边界
 
 - 静态住宅采购返回订单号；通过 `list` 按订单号解析实际代理资源 ID 后，才能保存外部资源关联。
-- 动态住宅详情接口当前为账户级查询，不能安全地假设每笔订单都有独立资源。
+- 动态住宅连接生成必须使用已确认的代理资源 ID；如按用户隔离，还必须关联独立子账户 ID。
+- 动态住宅子账户目前没有已确认的自动创建工作流，需先人工创建/分配；没有子账户隔离时，不应按独立用户额度销售。
 - 不配置释放：当前接入范围没有确认供应商释放接口。
 - 静态续费使用现有代理 ID；动态住宅续费暂不配置。
 - 供应商写请求的幂等和结果未知保护由 UST 负责；SUI 不得在结果未知时更换幂等键盲目重购。
@@ -87,4 +89,7 @@ providers:
 - [动态住宅流量套餐价格](https://help.onesproxy.com/docs/huo-qu-dong-tai-dai-li-liu-liang-tao-can-jia-ge-lie-biao)
 - [动态住宅可用地区](https://help.onesproxy.com/docs/huo-qu-dong-tai-zhu-zhai-dai-li-ke-yong-di-qu)
 - [动态代理详细信息](https://help.onesproxy.com/docs/huo-qu-dong-tai-lei-xing-dai-li-xiang-xi-xin-xi)
+- [动态代理生成连接信息](https://help.onesproxy.com/docs/sheng-cheng-dong-tai-lei-xing-dai-li-xin-xi)
 - [动态代理粘性和轮转周期](https://help.onesproxy.com/docs/dong-tai-dai-li-nian-xing-he-lun-zhuan-zhou-qi-gong-neng)
+- [子账户列表](https://help.onesproxy.com/docs/zi-zhang-hu-ID-lie-biao)
+- [子账户详情](https://help.onesproxy.com/docs/zi-zhang-hu-xiang-xi-xin-xi)
