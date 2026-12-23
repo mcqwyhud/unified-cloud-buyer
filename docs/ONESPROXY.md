@@ -98,3 +98,17 @@ providers:
 - [动态代理粘性和轮转周期](https://help.onesproxy.com/docs/dong-tai-dai-li-nian-xing-he-lun-zhuan-zhou-qi-gong-neng)
 - [子账户列表](https://help.onesproxy.com/docs/zi-zhang-hu-ID-lie-biao)
 - [子账户详情](https://help.onesproxy.com/docs/zi-zhang-hu-xiang-xi-xin-xi)
+
+
+## 目录发现价格语义
+
+OnesProxy discover 返回的是供应商采购报价，不是 SUI 对用户的销售价格。当前静态和动态住宅发现结果在 attributes 中同时保留供应商原始报价字段，并提供统一字段：
+
+- purchase_price：供应商报价数值。
+- purchase_currency：采购报价币种（当前接口报价按 USD 处理）。
+- purchase_unit：静态住宅为 per_proxy，动态住宅为 package。
+- price_role：固定为 supplier_purchase_cost，明确这不是零售价。
+
+静态住宅报价查询需要指定产品格式和天数，报价还需结合地区、代理数量及可选附加服务解释；动态住宅报价按供应商流量套餐组合解释。调用方必须保留地区、产品格式、期限/流量和原始供应商产品标识，不能只按一个价格字段合并不同组合。采购报价缺失时应保持未知，不能默认为 0。
+
+UST 不负责 SUI 的加价、售价、利润或商品发布。没有 discover 工作流的供应商仍然可以通过其已配置的购买/资源工作流接入；目录由上层系统手工维护。UST 的工作流文件缺失即表示该操作不支持，不应伪造一个空目录接口。
