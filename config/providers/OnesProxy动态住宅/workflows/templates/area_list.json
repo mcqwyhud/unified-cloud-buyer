@@ -1,0 +1,4 @@
+{
+  "country_code": "{{input.parameters.country_code?}}",
+  "state_code": "{{input.parameters.state_code?}}"
+}
