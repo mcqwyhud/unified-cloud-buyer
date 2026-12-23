@@ -5,7 +5,7 @@ request_format: json
 body_file: workflows/templates/subaccount_detail.json
 response_mapping:
   id: data.subaccount_id
-  status: data.status
+  attributes.status: data.status
   attributes.name: data.subaccount_name
   attributes.account_type: data.account_type
   attributes.traffic_gb: data.gigabyte
