@@ -10,10 +10,14 @@ response_item_mapping:
   attributes.country_code: country_code
   attributes.country_name: country_name
   attributes.price: per_proxy_price
+  attributes.purchase_price: per_proxy_price
   attributes.is_allowed_direct: is_allowed_direct
 response_item_defaults:
   available: true
   attributes.proxy_type: StaticResidentialProxy
+  attributes.purchase_currency: USD
+  attributes.purchase_unit: per_proxy
+  attributes.price_role: supplier_purchase_cost
 auth_profile: main
 success_status: [200]
 success_response:
