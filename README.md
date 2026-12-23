@@ -109,7 +109,7 @@ config/
 | [UpCloud](config/providers/upcloud/) | 发现、购买、查询、释放 | 仅新增配置文件；真实账户端到端验证待完成 |
 | [阿里云](config/providers/%E9%98%BF%E9%87%8C%E4%BA%91/) | ECS 规格发现、购买、查询、释放 | 通用 RPC HMAC-SHA1 签名；真实账户端到端验证待完成 |
 | [OnesProxy 静态住宅](config/providers/OnesProxy静态住宅/) | 发现、购买、列表、查询、续费 | 原生 ISP、广播 ISP；资源通过订单号查询列表解析 |
-| [OnesProxy 动态住宅](config/providers/OnesProxy动态住宅/) | 发现、购买、查询、账户详情查询 | 动态住宅流量套餐；账户级查询暂不能证明每笔订单对应独立资源 |
+| [OnesProxy 动态住宅](config/providers/OnesProxy动态住宅/) | 发现、购买、查询、账户详情、地区查询、连接生成、子账户列表/详情 | 动态住宅流量套餐；子账户需先在供应商后台创建/分配 |
 | Example | 发现、购买、查询、续费 | .invalid 地址，仅作格式示例 |
 
 ## 文档
