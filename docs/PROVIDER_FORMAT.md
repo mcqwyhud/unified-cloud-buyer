@@ -107,6 +107,23 @@ auth_profile: main
 
 `provider.execute` 仅允许 `effect: write`，拒绝 `effect: read` 和 `effect: destructive`；purchase、renew、release、resource_get 等已有专用业务入口仍不可通过通用入口绕过。破坏性操作继续走专用生命周期工具，保留资源身份校验。写工作流文件不存在即表示不支持该操作，不需要在 provider.yaml 中重复声明能力。
 
+调用示例：
+
+```json
+{
+  "provider_id": "onesproxy-dynamic",
+  "operation": "subaccount_create",
+  "idempotency_key": "create-subaccount-for-order-123",
+  "input": {
+    "parameters": {
+      "customer_ref": "customer-123"
+    }
+  }
+}
+```
+
+以上仅展示 UST 通用调用结构；具体参数必须由对应供应商工作流模板和官方 API 文档定义。
+
 - 不要猜测 API 端点或状态值。
 - 不要把 stop/halt/power_off 映射成 release。
 - 如果释放要求先停止资源，而当前没有 stop 操作能力，必须明确记录这一限制；不能宣称资源可在任意状态下释放。
