@@ -85,6 +85,6 @@ func TestOnesProxyDiscoverPricesAreExplicitPurchaseCosts(t *testing.T) {
 		if op.ResponseItemDefaults["attributes.purchase_currency"] != "USD" { t.Errorf("%s purchase currency default is not USD", id) }
 		if op.ResponseItemDefaults["attributes.price_role"] != "supplier_purchase_cost" { t.Errorf("%s price role is not marked as supplier purchase cost", id) }
 	}
-	if got := byID["onesproxy-static"].Operations["discover"].ResponseItemDefaults["attributes.purchase_unit"]; got != "per_proxy" { t.Errorf("static purchase unit = %v", got) }
+	if got := byID["onesproxy-static"].Operations["discover"].ResponseItemDefaults["attributes.purchase_unit"]; got != "per_proxy_per_selected_term" { t.Errorf("static purchase unit = %v", got) }
 	if got := byID["onesproxy-dynamic"].Operations["discover"].ResponseItemDefaults["attributes.purchase_unit"]; got != "package" { t.Errorf("dynamic purchase unit = %v", got) }
 }
