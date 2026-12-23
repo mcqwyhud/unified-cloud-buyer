@@ -11,6 +11,7 @@ response_mapping:
   attributes.port: data.result.port
   attributes.protocol: data.result.protocols
   attributes.country_code: data.result.country_code
+  attributes.country_name: data.result.country_name
   attributes.expires_at_unix: data.result.expired_at_unix
   attributes.proxy_status: data.result.proxy_status
 response_defaults:
