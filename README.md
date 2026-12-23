@@ -77,7 +77,17 @@ ust tool provider.call provider-list.json  # 调用供应商只读工作流（�
 ```
 
 工具输入为 JSON 文件，也可通过标准输入 - 传入。环境变量：UST_CONFIG_DIR、UST_DB_PATH。
-管理员目录同步可通过 `ust tool provider.call -` 执行只读 `discover`，输入结构为 `{\"provider_id\":\"...\",\"operation\":\"discover\",\"input\":{\"parameters\":{...}}}`。UST 只返回规范化供应商目录/采购报价，不计算 SUI 售价；没有 discover 工作流的供应商应由上层手工维护目录。
+管理员目录同步可通过 `ust tool provider.call -` 执行只读 `discover`，标准输入示例：
+
+```json
+{
+  "provider_id": "onesproxy-static",
+  "operation": "discover",
+  "input": { "parameters": { "proxy_format": "StaticNativeISPIP", "days": 30 } }
+}
+```
+
+UST 只返回规范化供应商目录/采购报价，不计算 SUI 售价；没有 discover 工作流的供应商应由上层手工维护目录。
 
 
 ## 配置目录
