@@ -21,6 +21,10 @@ func(fakeProvider) CallWorkflow(_ context.Context, operation string, input json.
 	if operation != "list" { return nil, errors.New("unexpected operation") }
 	return json.RawMessage(`{"resources":[{"id":"i-1"}]}`), nil
 }
+func(fakeProvider) ValidateWorkflow(operation string, input json.RawMessage) error {
+	if operation != "create" { return errors.New("unexpected operation") }
+	return nil
+}
 func(fakeProvider) ExecuteWorkflow(_ context.Context, operation string, input json.RawMessage) (json.RawMessage, error) {
 	if operation != "create" { return nil, errors.New("unexpected operation") }
 	return json.RawMessage(`{"id":"sub-1"}`), nil
