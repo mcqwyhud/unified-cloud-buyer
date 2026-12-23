@@ -1,0 +1,23 @@
+effect: read
+method: POST
+path: /v1/openApi/openApiDynamicGetResidentialAreaList
+request_format: json
+body_file: workflows/templates/area_list.json
+response_collection_path: data.results
+response_collection_name: offers
+response_item_mapping:
+  id: city_code
+  product_id: city_code
+  attributes.country_code: country_code
+  attributes.country_name: en_country
+  attributes.state_code: state_code
+  attributes.state_name: en_state
+  attributes.city_code: city_code
+  attributes.city_name: en_city
+response_item_defaults:
+  available: true
+auth_profile: main
+success_status: [200]
+success_response:
+  path: code
+  equals: "200"
