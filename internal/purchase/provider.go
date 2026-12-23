@@ -80,6 +80,12 @@ type WorkflowCaller interface {
 	CallWorkflow(ctx context.Context, operationName string, input json.RawMessage) (json.RawMessage, error)
 }
 
+// WorkflowExecutor exposes explicitly configured, non-destructive write workflows.
+// Calls are made through Service.ExecuteWorkflow so their outcomes are idempotently recorded.
+type WorkflowExecutor interface {
+	ExecuteWorkflow(ctx context.Context, operationName string, input json.RawMessage) (json.RawMessage, error)
+}
+
 type ResourceReleaser interface {
 	Release(ctx context.Context, request ReleaseRequest, resource Resource) (Release, error)
 }
