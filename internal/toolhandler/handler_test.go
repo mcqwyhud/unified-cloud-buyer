@@ -39,7 +39,7 @@ func (p countingWorkflowProvider) ValidateWorkflow(operation string, input json.
 	return nil
 }
 func (p countingWorkflowProvider) ExecuteWorkflow(context.Context, string, json.RawMessage) (json.RawMessage, error) {
-	*p.calls++
+	(*p.calls)++
 	return json.RawMessage(`{"id":"created-once"}`), nil
 }
 
