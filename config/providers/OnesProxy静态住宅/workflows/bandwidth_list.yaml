@@ -1,0 +1,20 @@
+effect: read
+method: POST
+path: /v1/openApi/openApiStaticGetBandwidths
+request_format: json
+body_file: workflows/templates/bandwidth_list.json
+response_collection_path: data.results
+response_collection_name: offers
+response_item_mapping:
+  id: bandwidth
+  product_id: bandwidth
+  attributes.name: name
+  attributes.bandwidth: bandwidth
+  attributes.price_usd: price
+response_item_defaults:
+  available: true
+auth_profile: main
+success_status: [200]
+success_response:
+  path: code
+  equals: "200"
