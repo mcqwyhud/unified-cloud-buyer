@@ -116,6 +116,36 @@ func TestProviderResourceEnrichmentMergesConfiguredCollection(t *testing.T) {
 	if len(disks)!=2 || disks[0]["id"]!="d-1" || disks[1]["attributes"].(map[string]any)["size_gib"]!=float64(100) { t.Fatalf("unexpected enriched resource: %+v",disks) }
 }
 
+func TestProviderExecutesConfiguredWriteWorkflowByName(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost || r.URL.Path != "/subaccounts" { t.Errorf("unexpected request: %s %s", r.Method, r.URL.String()) }
+		var body map[string]any
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil { t.Fatal(err) }
+		if body["user_ref"] != "user-42" || body["traffic_gb"] != float64(5) { t.Errorf("unexpected write payload: %#v", body) }
+		_ = json.NewEncoder(w).Encode(map[string]any{"code":200,"data":map[string]any{"subaccount_id":1234}})
+	}))
+	defer server.Close()
+	dir := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(dir, "workflows", "templates"), 0700); err != nil { t.Fatal(err) }
+	if err := os.WriteFile(filepath.Join(dir, "workflows", "templates", "subaccount_create.json"), []byte(`{"user_ref":"{{input.parameters.user_ref}}","traffic_gb":"{{input.parameters.traffic_gb}}"}`), 0600); err != nil { t.Fatal(err) }
+	cfg := providerconfig.Config{
+		SchemaVersion:"1", Provider:providerconfig.Provider{ID:"demo",Name:"Demo"}, ProviderDir:dir,
+		API:providerconfig.API{BaseURL:server.URL,AllowedHosts:[]string{"127.0.0.1"},Timeout:providerconfig.Duration(5e9)},
+		Operations:map[string]providerconfig.Operation{"subaccount_create":{
+			Effect:"write",Method:"POST",Path:"/subaccounts",RequestFormat:"json",
+			BodyFile:"workflows/templates/subaccount_create.json",
+			ResponseMapping:map[string]string{"subaccount_id":"data.subaccount_id"},
+			SuccessStatus:[]int{200},
+		}},
+	}
+	provider, err := New(cfg, providerruntime.New(server.Client()))
+	if err != nil { t.Fatal(err) }
+	got, err := provider.ExecuteWorkflow(context.Background(), "subaccount_create", json.RawMessage(`{"parameters":{"user_ref":"user-42","traffic_gb":5}}`))
+	if err != nil { t.Fatal(err) }
+	if string(got) != `{"subaccount_id":1234}` { t.Fatalf("unexpected mapped result: %s", got) }
+	if _, err := provider.ExecuteWorkflow(context.Background(), "missing", json.RawMessage(`{}`)); err == nil { t.Fatal("expected missing workflow to be rejected") }
+}
+
 func TestProviderExecutesConfiguredReadWorkflowByName(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet || r.URL.Path != "/instances" || r.URL.Query().Get("page") != "2" {
