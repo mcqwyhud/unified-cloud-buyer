@@ -1,0 +1,19 @@
+effect: read
+method: POST
+path: /v1/openApi/openApiStaticGetLabels
+request_format: json
+body_file: workflows/templates/label_list.json
+response_collection_path: data.results
+response_collection_name: offers
+response_item_mapping:
+  id: label_id
+  product_id: label_id
+  attributes.name: en_name
+  attributes.label_type: label_type
+response_item_defaults:
+  available: true
+auth_profile: main
+success_status: [200]
+success_response:
+  path: code
+  equals: "200"
