@@ -43,6 +43,7 @@ providers:
 - `bandwidth_list`：按产品格式和地区查询可选带宽包及其美元价格。
 - `label_list`：查询静态住宅可选业务标签及标签 ID。
 - `resource_get`：按静态代理 ID 查询连接信息和状态。
+- `balance`：查询 OnesProxy 主账户余额。
 - `renew`：支持按天续费，官方文档列出的套餐周期为 30、90、180、360 天。
 
 静态住宅价格取决于地区、产品类型、时长及可选服务，地区列表与基础价格应以 `discover` 返回值为准；可选带宽和业务标签分别以 `bandwidth_list`、`label_list` 返回值为准。静态购买 API 先返回订单号，资源分配可能需要等待；采购订单不能直接当作代理资源 ID。
@@ -52,8 +53,10 @@ providers:
 - `discover`：查询动态住宅流量套餐，返回流量额度、有效天数和供应商价格。
 - `purchase`：购买动态住宅流量套餐。需要 `request.parameters.gigabyte` 和 `request.parameters.days`；套餐必须来自官方价格列表，当前供应商配置限制单次数量为 1。
 - `resource_get` / `account_get`：读取动态住宅账户详情、流量使用量、连接线路和账号信息。
+- `balance`：查询 OnesProxy 主账户余额。
 - `area_list`：根据国家和州查询可用地区层级。
 - `generate`：根据动态代理资源 ID 生成连接信息，支持国家、州、城市、粘性/轮转、粘性分钟数、SOCKS5/HTTP、连接格式、生成数量、接入线路及子账户 ID。
+- `subaccount_simple_list`：查询动态住宅代理下的子账户 ID 和连接用户名。
 - `subaccount_list`：查询动态住宅代理下的子账户列表。
 - `subaccount_detail`：查询单个子账户详情，包括分配额度、有效期和账号状态。
 
