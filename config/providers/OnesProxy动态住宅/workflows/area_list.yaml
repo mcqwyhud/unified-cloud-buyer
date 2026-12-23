@@ -6,8 +6,8 @@ body_file: workflows/templates/area_list.json
 response_collection_path: data.results
 response_collection_name: offers
 response_item_mapping:
-  id: city_code
-  product_id: city_code
+  id: country_code
+  product_id: country_code
   attributes.country_code: country_code
   attributes.country_name: en_country
   attributes.state_code: state_code
