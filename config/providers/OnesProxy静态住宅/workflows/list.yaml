@@ -7,7 +7,7 @@ response_collection_path: data.results
 response_collection_name: resources
 response_item_mapping:
   id: proxy_id
-  status: proxy_status
+  attributes.proxy_status: proxy_status
   attributes.username: username
   attributes.password: password
   attributes.host: ip
