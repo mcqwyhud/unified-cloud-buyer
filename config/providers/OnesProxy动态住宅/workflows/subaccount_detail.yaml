@@ -1,0 +1,26 @@
+effect: read
+method: POST
+path: /v1/openApi/openApiDynamicSubDetail
+request_format: json
+body_file: workflows/templates/subaccount_detail.json
+response_mapping:
+  id: data.subaccount_id
+  status: data.status
+  attributes.name: data.subaccount_name
+  attributes.account_type: data.account_type
+  attributes.traffic_gb: data.gigabyte
+  attributes.remaining_gb: data.remain_gb
+  attributes.expires_at_unix: data.expire_time
+  attributes.enabled: data.is_enable
+  attributes.share_days: data.share_days
+  attributes.username: data.conn_user
+  attributes.password: data.conn_password
+  attributes.created_at: data.created_at
+response_defaults:
+  category: proxy.residential.dynamic.subaccount
+  renewable: false
+auth_profile: main
+success_status: [200]
+success_response:
+  path: code
+  equals: "200"
