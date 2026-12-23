@@ -5,7 +5,7 @@ request_format: json
 body_file: workflows/templates/account_get.json
 response_mapping:
   id: data.results.proxy_info.proxy_id
-  status: data.results.proxy_info.proxy_status
+  attributes.proxy_status: data.results.proxy_info.proxy_status
   attributes.username: data.results.proxy_info.username
   attributes.password: data.results.proxy_info.password
   attributes.gigabyte: data.results.proxy_info.gigabyte
