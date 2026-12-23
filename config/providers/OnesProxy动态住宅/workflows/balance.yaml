@@ -1,0 +1,10 @@
+effect: read
+method: GET
+path: /v1/openApi/user/balance
+response_mapping:
+  balance: data.balance
+auth_profile: main
+success_status: [200]
+success_response:
+  path: code
+  equals: "200"
