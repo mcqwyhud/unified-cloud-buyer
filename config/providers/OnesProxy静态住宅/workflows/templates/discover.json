@@ -1,5 +1,8 @@
 {
   "proxy_type": "StaticResidentialProxy",
   "proxy_format": "{{request.parameters.proxy_format}}",
-  "days": "{{request.parameters.days}}"
+  "days": "{{request.parameters.days}}",
+  "bandwidth": "{{request.parameters.bandwidth?}}",
+  "label_id": "{{request.parameters.label_id?}}",
+  "udp_status": "{{request.parameters.udp_status?}}"
 }
