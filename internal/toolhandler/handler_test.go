@@ -30,6 +30,19 @@ func(fakeProvider) ExecuteWorkflow(_ context.Context, operation string, input js
 	return json.RawMessage(`{"id":"sub-1"}`), nil
 }
 
+type countingWorkflowProvider struct { calls *int }
+func (p countingWorkflowProvider) ID() string { return "counting" }
+func (p countingWorkflowProvider) Discover(context.Context, purchase.Request) ([]purchase.Offer, error) { return nil, nil }
+func (p countingWorkflowProvider) Purchase(context.Context, purchase.Request, purchase.Offer) (purchase.Order, error) { return purchase.Order{}, errors.New("unused") }
+func (p countingWorkflowProvider) ValidateWorkflow(operation string, input json.RawMessage) error {
+	if operation != "create" { return errors.New("unexpected operation") }
+	return nil
+}
+func (p countingWorkflowProvider) ExecuteWorkflow(context.Context, string, json.RawMessage) (json.RawMessage, error) {
+	*p.calls++
+	return json.RawMessage(`{"id":"created-once"}`), nil
+}
+
 func TestHandlerPurchase(t *testing.T){
 	service,err:=purchase.NewService(fakeProvider{}); if err!=nil { t.Fatal(err) }
 	handler,_:=New(service)
@@ -98,6 +111,20 @@ func TestHandlerExecutesProviderWriteWorkflowIdempotently(t *testing.T) {
 	if _, err := handler.Call(context.Background(), "provider.execute", json.RawMessage(`{"provider_id":"fake","operation":"create","idempotency_key":"subaccount-create-1","input":{"parameters":{"user_ref":"u2"}}}`)); !errors.Is(err, purchase.ErrIdempotencyConflict) {
 		t.Fatalf("expected idempotency conflict, got %v", err)
 	}
+}
+
+func TestProviderWriteWorkflowDoesNotReplayExternalSideEffect(t *testing.T) {
+	calls := 0
+	service, err := purchase.NewService(countingWorkflowProvider{calls:&calls})
+	if err != nil { t.Fatal(err) }
+	handler, _ := New(service)
+	input := json.RawMessage(`{"provider_id":"counting","operation":"create","idempotency_key":"same-key","input":{"parameters":{"user":"u1"}}}`)
+	for i := 0; i < 2; i++ {
+		result, callErr := handler.Call(context.Background(), "provider.execute", input)
+		if callErr != nil { t.Fatal(callErr) }
+		if string(result.(json.RawMessage)) != `{"id":"created-once"}` { t.Fatalf("unexpected result: %v", result) }
+	}
+	if calls != 1 { t.Fatalf("expected one external write, got %d", calls) }
 }
 
 func TestHandlerRejectsCapabilityWithoutRegistry(t *testing.T) {
