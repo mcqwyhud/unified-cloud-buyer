@@ -139,6 +139,44 @@ func (p *Provider) CallWorkflow(ctx context.Context, operationName string, input
 	return json.RawMessage(body), nil
 }
 
+// ExecuteWorkflow executes a configured, non-destructive write operation.
+// It deliberately does not execute "destructive" workflows; those remain behind
+// dedicated lifecycle tools with resource identity checks.
+func (p *Provider) ExecuteWorkflow(ctx context.Context, operationName string, input json.RawMessage) (json.RawMessage, error) {
+	if operationName == "purchase" || operationName == "renew" || operationName == "release" || operationName == "resource_get" {
+		return nil, fmt.Errorf("operation %q uses a dedicated business tool", operationName)
+	}
+	operation, ok := p.config.Operations[operationName]
+	if !ok { return nil, fmt.Errorf("provider %s does not define workflow %q", p.ID(), operationName) }
+	if operation.Effect != "write" {
+		return nil, fmt.Errorf("generic workflow execution only allows effect write; %q has effect %q", operationName, operation.Effect)
+	}
+	var inputValue any = map[string]any{}
+	if len(input) > 0 && string(input) != "null" {
+		if err := json.Unmarshal(input, &inputValue); err != nil { return nil, fmt.Errorf("decode workflow input: %w", err) }
+	}
+	source := map[string]any{"input": inputValue, "request": inputValue}
+	pathValues, err := pathParameters(operation, source)
+	if err != nil { return nil, err }
+	headers, err := headerParameters(operation, source)
+	if err != nil { return nil, err }
+	var payload any
+	if operation.BodyFile != "" || len(operation.RequestMapping) > 0 || len(operation.OptionalRequestMapping) > 0 {
+		payload, err = requestPayloadWithConfig(p.config, operation, source)
+		if err != nil { return nil, err }
+	}
+	response, err := p.runtime.DoWithOptions(ctx, p.config, operationName, payload, providerruntime.RequestOptions{Path: pathValues, Headers: headers})
+	if err != nil {
+		if errors.Is(err, providerruntime.ErrDefinitiveRejection) {
+			return nil, fmt.Errorf("%w: %v", purchase.ErrProviderRejected, err)
+		}
+		return nil, err
+	}
+	body, err := normalizeResponse(operation, response.Body, false)
+	if err != nil { return nil, fmt.Errorf("%w: map workflow %s response: %v", providerruntime.ErrResultUnknown, operationName, err) }
+	return json.RawMessage(body), nil
+}
+
 func (p *Provider) GetResource(ctx context.Context,resourceID string)(purchase.Resource,error) {
 	if _,ok:=p.config.Operations["resource_get"]; !ok { return purchase.Resource{},errors.New("provider does not define resource_get operation") }
 	operation:=p.config.Operations["resource_get"]
