@@ -101,7 +101,7 @@ func (p *Provider) Purchase(ctx context.Context,request purchase.Request,offer p
 
 // CallWorkflow executes a configured read workflow without adding a provider-specific Go method.
 func (p *Provider) CallWorkflow(ctx context.Context, operationName string, input json.RawMessage) (json.RawMessage, error) {
-	if operationName == "discover" || operationName == "resource_get" {
+	if operationName == "resource_get" {
 		return nil, fmt.Errorf("operation %q uses a dedicated business tool", operationName)
 	}
 	operation, ok := p.config.Operations[operationName]
@@ -117,7 +117,10 @@ func (p *Provider) CallWorkflow(ctx context.Context, operationName string, input
 			return nil, fmt.Errorf("decode workflow input: %w", err)
 		}
 	}
-	source := map[string]any{"input": inputValue}
+	// Read-only discover is also exposed here for administrator catalog synchronization.
+	// The same parameters object is available as both request.parameters (discover templates)
+	// and input.parameters (other read workflows); purchase/discovery selection remains unchanged.
+	source := map[string]any{"input": inputValue, "request": inputValue}
 	query, err := queryParameters(operation, source)
 	if err != nil { return nil, err }
 	pathValues, err := pathParameters(operation, source)
