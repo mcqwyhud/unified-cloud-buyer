@@ -7,7 +7,7 @@ response_collection_path: data.list
 response_collection_name: resources
 response_item_mapping:
   id: subaccount_id
-  status: status
+  attributes.status: status
   attributes.name: subaccount_name
   attributes.account_type: account_type
   attributes.traffic_gb: gigabyte
