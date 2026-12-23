@@ -219,7 +219,7 @@ func (c Config) Validate() error {
 		if op.ResponseResourcesPath=="" && (len(op.ResponseResourceMapping)>0 || len(op.ResponseResourceDefaults)>0) { return fmt.Errorf("operation %s: response resource mappings require response_resources_path",name) }
 		if op.ResponseCollectionPath!="" && op.Effect!="read" { return fmt.Errorf("operation %s: response collections are only allowed for read operations",name) }
 		for _,parameter:=range op.AllowedQueryParameters { if !validParameterName(parameter) { return fmt.Errorf("operation %s: invalid allowed query parameter",name) } }
-		for target,source:=range op.QueryMapping { if !validFieldPath(target) || !validFieldPath(source) || op.Effect!="read" { return fmt.Errorf("operation %s: invalid query_mapping",name) } }
+		for target,source:=range op.QueryMapping { if !validParameterName(target) || !validFieldPath(source) { return fmt.Errorf("operation %s: invalid query_mapping",name) } }
 		for target,source:=range op.RequestMapping { if !validFieldPath(target) || !validFieldPath(source) { return fmt.Errorf("operation %s: invalid request_mapping path",name) } }
 		for target,source:=range op.OptionalRequestMapping { if !validFieldPath(target) || !validFieldPath(source) { return fmt.Errorf("operation %s: invalid optional_request_mapping path",name) }; if _,exists:=op.RequestMapping[target]; exists { return fmt.Errorf("operation %s: request mapping target %q is both required and optional",name,target) } }
 		for target,source:=range op.ResponseMapping { if !validFieldPath(target) || !validFieldPath(source) { return fmt.Errorf("operation %s: invalid response_mapping path",name) } }
