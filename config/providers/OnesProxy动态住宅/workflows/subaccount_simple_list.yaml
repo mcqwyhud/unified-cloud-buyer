@@ -1,0 +1,19 @@
+effect: read
+method: POST
+path: /v1/openApi/openApiDynamicSubSimpleList
+request_format: json
+body_file: workflows/templates/subaccount_simple_list.json
+response_collection_path: data
+response_collection_name: resources
+response_item_mapping:
+  id: subaccount_id
+  attributes.username: conn_user
+  attributes.is_main: is_main
+response_item_defaults:
+  category: proxy.residential.dynamic.subaccount
+  renewable: false
+auth_profile: main
+success_status: [200]
+success_response:
+  path: code
+  equals: "200"
