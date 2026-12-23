@@ -1,7 +1,8 @@
 {
   "proxy_type": "StaticResidentialProxy",
   "proxy_format": "{{input.parameters.proxy_format}}",
-  "order_id": "{{input.parameters.order_id}}",
+  "proxy_ids": "{{input.parameters.proxy_ids?}}",
+  "order_id": "{{input.parameters.order_id?}}",
   "page": "{{input.parameters.page}}",
   "page_size": "{{input.parameters.page_size}}"
 }
