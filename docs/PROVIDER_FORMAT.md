@@ -101,7 +101,11 @@ auth_profile: main
 
 ## 操作发现与生命周期
 
-运行时自动读取 workflows 目录中的 YAML。标准名称为 discover、purchase、resource_get、renew、release；此外，任意合法工作流名称均可通过 `provider.call` 执行只读操作，例如 `list`、`balance`、`status`。调用输入统一放在 `input` 对象中，映射路径使用 `input.*`。`provider.call` 不执行写或破坏性工作流；采购、续费和释放继续走专用工具，保留幂等与资源身份校验。
+运行时自动读取 workflows 目录中的 YAML。标准名称为 discover、purchase、resource_get、renew、release；此外，任意合法工作流名称均可通过 `provider.call` 执行只读操作，例如 `list`、`balance`、`status`。调用输入统一放在 `input` 对象中，映射路径使用 `input.*`。`provider.call` 只执行 `effect: read` 的工作流。
+
+对于供应商提供的辅助写操作（例如子账户管理 API），可通过 `provider.execute` 执行配置为 `effect: write` 的工作流。调用方必须提供 `provider_id`、`operation`、`idempotency_key` 和 `input`；UST 会按供应商、操作和幂等键持久化请求摘要及结果。同一幂等键重复提交相同请求会返回已保存结果；使用相同键提交不同请求会被拒绝。请求进入外部写调用前先持久化 submitting 状态；传输失败、响应不确定或结果映射失败均记录为 `result_unknown`，不会自动重放。只有明确列入 `definitive_failure_status` 的 HTTP 状态才作为确定拒绝。
+
+`provider.execute` 仅允许 `effect: write`，拒绝 `effect: read` 和 `effect: destructive`；purchase、renew、release、resource_get 等已有专用业务入口仍不可通过通用入口绕过。破坏性操作继续走专用生命周期工具，保留资源身份校验。写工作流文件不存在即表示不支持该操作，不需要在 provider.yaml 中重复声明能力。
 
 - 不要猜测 API 端点或状态值。
 - 不要把 stop/halt/power_off 映射成 release。
