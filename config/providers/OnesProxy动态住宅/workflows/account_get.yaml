@@ -1,0 +1,26 @@
+effect: read
+method: POST
+path: /v1/openApi/openApiDynamicGetIPDetailInfo
+request_format: json
+body_file: workflows/templates/account_get.json
+response_mapping:
+  id: data.results.proxy_info.proxy_id
+  status: data.results.proxy_info.proxy_status
+  attributes.username: data.results.proxy_info.username
+  attributes.password: data.results.proxy_info.password
+  attributes.gigabyte: data.results.proxy_info.gigabyte
+  attributes.used_gigabyte: data.results.proxy_info.use_gigabyte
+  attributes.expires_at_unix: data.results.proxy_info.expire_time
+  attributes.proxy_type: data.results.proxy_info.proxy_type
+  attributes.proxy_format: data.results.proxy_info.proxy_format
+  attributes.route_list: data.results.route_list
+  attributes.setting_info: data.results.setting_info
+response_defaults:
+  category: proxy.residential.dynamic
+  renewable: false
+auth_profile: main
+success_status: [200]
+success_response:
+  path: code
+  equals: "200"
+max_response_bytes: 4194304
