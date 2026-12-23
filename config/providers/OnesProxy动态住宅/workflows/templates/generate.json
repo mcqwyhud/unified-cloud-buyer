@@ -1,0 +1,13 @@
+{
+  "proxy_id": "{{input.parameters.proxy_id}}",
+  "proxy_mode": "{{input.parameters.proxy_mode}}",
+  "protocol_type": "{{input.parameters.protocol_type}}",
+  "proxy_conn_type": "{{input.parameters.proxy_conn_type}}",
+  "country_code": "{{input.parameters.country_code?}}",
+  "state_code": "{{input.parameters.state_code?}}",
+  "city_code": "{{input.parameters.city_code?}}",
+  "session_time": "{{input.parameters.session_time?}}",
+  "proxy_num": "{{input.parameters.proxy_num?}}",
+  "conn_route_code": "{{input.parameters.conn_route_code?}}",
+  "subaccount_id": "{{input.parameters.subaccount_id?}}"
+}
