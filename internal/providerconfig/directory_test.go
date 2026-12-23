@@ -69,3 +69,22 @@ providers:
 	if err != nil { t.Fatal(err) }
 	if got := configs[0].AuthProfiles["main"].Token; got != "test-token" { t.Fatalf("credential was not injected: %q", got) }
 }
+
+
+func TestOnesProxyDiscoverPricesAreExplicitPurchaseCosts(t *testing.T) {
+	configs, err := LoadDirectory(filepath.Join("..", "..", "config"))
+	if err != nil { t.Fatal(err) }
+	byID := map[string]Config{}
+	for _, cfg := range configs { byID[cfg.Provider.ID] = cfg }
+	for _, id := range []string{"onesproxy-static", "onesproxy-dynamic"} {
+		cfg, ok := byID[id]
+		if !ok { t.Fatalf("provider %s was not loaded", id) }
+		op, ok := cfg.Operations["discover"]
+		if !ok { t.Fatalf("provider %s has no discover workflow", id) }
+		if got := op.ResponseItemMapping["attributes.purchase_price"]; got != "per_proxy_price" { t.Errorf("%s purchase_price mapping = %q", id, got) }
+		if op.ResponseItemDefaults["attributes.purchase_currency"] != "USD" { t.Errorf("%s purchase currency default is not USD", id) }
+		if op.ResponseItemDefaults["attributes.price_role"] != "supplier_purchase_cost" { t.Errorf("%s price role is not marked as supplier purchase cost", id) }
+	}
+	if got := byID["onesproxy-static"].Operations["discover"].ResponseItemDefaults["attributes.purchase_unit"]; got != "per_proxy" { t.Errorf("static purchase unit = %v", got) }
+	if got := byID["onesproxy-dynamic"].Operations["discover"].ResponseItemDefaults["attributes.purchase_unit"]; got != "package" { t.Errorf("dynamic purchase unit = %v", got) }
+}
