@@ -1,0 +1,32 @@
+effect: read
+method: POST
+path: /v1/openApi/openApiStaticGetList
+request_format: json
+body_file: workflows/templates/list.json
+response_collection_path: data.results
+response_collection_name: resources
+response_item_mapping:
+  id: proxy_id
+  status: proxy_status
+  attributes.username: username
+  attributes.password: password
+  attributes.host: ip
+  attributes.port: port
+  attributes.protocols: protocols
+  attributes.country_code: country_code
+  attributes.country_name: country_name
+  attributes.out_ip: out_ip
+  attributes.order_id: order_id
+  attributes.expires_at_unix: expired_at_unix
+  attributes.created_at_unix: created_at_unix
+  attributes.is_allowed_direct: is_allowed_direct
+  attributes.is_allowed_udp: is_allowed_udp
+response_item_defaults:
+  category: proxy.residential.static
+  renewable: true
+auth_profile: main
+success_status: [200]
+success_response:
+  path: code
+  equals: "200"
+max_response_bytes: 4194304
