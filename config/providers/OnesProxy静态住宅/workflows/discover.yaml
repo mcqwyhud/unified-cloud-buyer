@@ -11,6 +11,7 @@ response_item_mapping:
   attributes.country_name: country_name
   attributes.price: per_proxy_price
   attributes.purchase_price: per_proxy_price
+  attributes.set_up_fee: set_up_fee
   attributes.is_allowed_direct: is_allowed_direct
 response_item_defaults:
   available: true
