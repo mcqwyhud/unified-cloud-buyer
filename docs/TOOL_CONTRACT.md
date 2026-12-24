@@ -9,15 +9,16 @@ Go SDK、CLI 和外部协议适配器共用同一 Application Service。Tool Han
 | `purchase` | 写 | Purchase Request | 发现、筛选并提交采购 |
 | `purchase.get` | 读 | `idempotency_key` | 查询采购状态 |
 | `resource.get` | 读 | `provider_id`, `resource_id` | 查询资源 |
-| `resource.renew` | 写 | Renewal Request | 续费已有资源 |
-| `resource.renew.get` | 读 | `idempotency_key` | 查询续费状态 |
+| `resource.renew` | 写 | Renewal Request | 续费单个已有资源 |
+| `resource.renew.batch` | 写 | BatchRenewalRequest | 对已校验的多个资源执行幂等批量续费 |
+| `resource.renew.get` | 读 | `idempotency_key` | 查询单资源续费状态 |
 | `resource.release` | 破坏性写 | Release Request | 释放/删除已有资源 |
 | `resource.release.get` | 读 | `idempotency_key` | 查询释放状态 |
 | `provider.call` | 读 | `provider_id`, `operation`, `input` | 调用供应商配置的任意只读工作流 |
 
 ## 通用只读工作流
 
-`provider.call` 用于执行供应商目录中任意名称的只读工作流，不需要为 `list`、`balance`、`status` 等操作增加 Go 工具分支。工作流必须在对应供应商的 `workflows/<operation>.yaml` 中声明，且 `effect` 必须为 `read`。`discover` 和 `resource_get` 保留专用业务工具，不能通过通用入口绕过其业务校验。
+`provider.call` 用于执行供应商目录中任意名称的只读工作流，不需要为 `list`、`balance`、`status` 等操作增加 Go 工具分支。工作流必须在对应供应商的 `workflows/<operation>.yaml` 中声明，且 `effect` 必须为 `read`。`discover` 和 `resource_get` 保留专用业务工具，不能通过通用入口绕过其业务校验。批量续费同样是专用资源生命周期操作，不能通过 `provider.execute` 直接调用 `renew_batch` 工作流。
 
 ```json
 {
@@ -30,6 +31,21 @@ Go SDK、CLI 和外部协议适配器共用同一 Application Service。Tool Han
 工作流中的请求映射和模板从 `input.*` 读取调用参数。响应按 YAML 中的映射规则返回；集合输出名称由 `response_collection_name` 决定，未设置时默认 `offers`。CLI 示例：`ust tool provider.call request.json`。
 
 通用入口仅执行只读工作流。采购、续费和释放继续使用专用工具，以保留身份校验、幂等记录和结果未知保护。
+
+## 批量续费请求
+
+```json
+{
+  "provider_id": "onesproxy-static",
+  "resource_ids": ["ST-RESOURCE-1", "ST-RESOURCE-2"],
+  "period": { "unit": "day", "count": 30 },
+  "idempotency_key": "renew-static-order-123"
+}
+```
+
+批量续费最多接受 20 个不重复资源 ID。Service 会先逐个读取资源并确认 Provider 身份及 renewable 标记，再调用供应商已配置的批量续费工作流。写操作使用独立的持久化幂等记录；同一 key 和请求重放只返回原结果。部分成功会原样返回逐资源结果，由业务层进入人工对账，不会自动再次扣款。
+
+`renew_batch` 只允许通过 `resource.renew.batch` 专用入口调用；通用 `provider.execute` 不允许执行它。
 
 ## 释放请求
 
@@ -58,6 +74,7 @@ Go SDK、CLI 和外部协议适配器共用同一 Application Service。Tool Han
 ust purchase request.json
 ust renew renewal.json
 ust tool resource.get resource.json
+ust tool resource.renew.batch renew-batch.json
 ust tool resource.release release.json
 ust tool resource.release.get release-status.json
 ust tool provider.call provider-list.json
