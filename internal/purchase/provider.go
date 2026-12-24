@@ -43,6 +43,46 @@ type Resource struct {
 	Attributes map[string]json.RawMessage `json:"attributes,omitempty"`
 }
 
+type BatchRenewalRequest struct {
+	ProviderID string `json:"provider_id"`
+	ResourceIDs []string `json:"resource_ids"`
+	Period RenewalPeriod `json:"period"`
+	IdempotencyKey string `json:"idempotency_key"`
+}
+
+func (r BatchRenewalRequest) Validate() error {
+	if strings.TrimSpace(r.ProviderID) == "" || strings.TrimSpace(r.IdempotencyKey) == "" {
+		return errors.New("provider_id and idempotency_key are required")
+	}
+	if len(r.ResourceIDs) == 0 || len(r.ResourceIDs) > 20 {
+		return errors.New("resource_ids must contain between 1 and 20 resources")
+	}
+	seen := make(map[string]struct{}, len(r.ResourceIDs))
+	for _, id := range r.ResourceIDs {
+		if strings.TrimSpace(id) == "" {
+			return errors.New("resource_ids must not contain empty values")
+		}
+		if _, exists := seen[id]; exists {
+			return errors.New("resource_ids must not contain duplicates")
+		}
+		seen[id] = struct{}{}
+	}
+	if r.Period.Unit != "day" || r.Period.Count < 1 || r.Period.Count > 360 {
+		return errors.New("period must specify between 1 and 360 days")
+	}
+	return nil
+}
+
+type BatchRenewalResult struct {
+	RenewalID string `json:"renewal_id"`
+	ProviderOrderID string `json:"provider_order_id"`
+	Amount json.RawMessage `json:"amount,omitempty"`
+	TotalCount int `json:"total_count"`
+	SuccessCount int `json:"success_count"`
+	FailCount int `json:"fail_count"`
+	Results []json.RawMessage `json:"results,omitempty"`
+}
+
 type RenewalRequest struct {
 	ProviderID string `json:"provider_id"`
 	ResourceID string `json:"resource_id"`
