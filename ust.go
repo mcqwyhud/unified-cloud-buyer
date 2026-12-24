@@ -25,6 +25,8 @@ type Order = purchase.Order
 type Resource = purchase.Resource
 type RenewalRequest = purchase.RenewalRequest
 type Renewal = purchase.Renewal
+type BatchRenewalRequest = purchase.BatchRenewalRequest
+type BatchRenewalResult = purchase.BatchRenewalResult
 type ReleaseRequest = purchase.ReleaseRequest
 type Release = purchase.Release
 type PurchaseResult = purchase.Result
@@ -90,6 +92,9 @@ func (c *Client) Purchase(ctx context.Context, req Request) (PurchaseResult, err
 func (c *Client) GetPurchase(ctx context.Context, key string) (PurchaseStatus, error) { return c.service.GetPurchase(ctx, key) }
 func (c *Client) GetResource(ctx context.Context, providerID, resourceID string) (Resource, error) { return c.service.GetResource(ctx, providerID, resourceID) }
 func (c *Client) Renew(ctx context.Context, req RenewalRequest) (RenewalResult, error) { return c.service.Renew(ctx, req) }
+func (c *Client) RenewBatch(ctx context.Context, req BatchRenewalRequest) (BatchRenewalResult, error) {
+	return c.service.RenewBatch(ctx, req)
+}
 func (c *Client) GetRenewal(ctx context.Context, key string) (RenewalStatus, error) { return c.service.GetRenewal(ctx, key) }
 func (c *Client) Release(ctx context.Context, req ReleaseRequest) (ReleaseResult, error) { return c.service.Release(ctx, req) }
 func (c *Client) GetRelease(ctx context.Context, key string) (ReleaseStatus, error) { return c.service.GetRelease(ctx, key) }
