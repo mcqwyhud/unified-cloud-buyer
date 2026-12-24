@@ -71,6 +71,10 @@ func (h *Handler) Call(ctx context.Context,name string,input json.RawMessage)(an
 		var request purchase.RenewalRequest
 		if err:=decode(input,&request); err!=nil { return nil,err }
 		return h.purchases.Renew(ctx,request)
+	case "resource.renew.batch":
+		var request purchase.BatchRenewalRequest
+		if err:=decode(input,&request); err!=nil { return nil,err }
+		return h.purchases.RenewBatch(ctx,request)
 	case "resource.release":
 		var request purchase.ReleaseRequest
 		if err:=decode(input,&request); err!=nil { return nil,err }
