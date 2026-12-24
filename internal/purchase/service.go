@@ -287,6 +287,11 @@ func (s *Service) CallWorkflow(ctx context.Context, providerID, operationName st
 // ExecuteWorkflow runs a provider-declared write workflow with durable idempotency.
 // The key is namespaced by provider and operation so unrelated workflows cannot collide.
 func (s *Service) ExecuteWorkflow(ctx context.Context, providerID, operationName, idempotencyKey string, input json.RawMessage) (json.RawMessage, error) {
+	return s.executeWorkflow(ctx, providerID, operationName, idempotencyKey, input, false)
+}
+
+func (s *Service) executeWorkflow(ctx context.Context, providerID, operationName, idempotencyKey string,
+	input json.RawMessage, allowBatchRenewal bool) (json.RawMessage, error) {
 	if strings.TrimSpace(providerID) == "" || strings.TrimSpace(operationName) == "" || strings.TrimSpace(idempotencyKey) == "" {
 		return nil, errors.New("provider_id, operation, and idempotency_key are required")
 	}
@@ -356,6 +361,68 @@ func (s *Service) ExecuteWorkflow(ctx context.Context, providerID, operationName
 	}
 	if err := s.store.Complete(context.Background(), storeKey, record.OwnerToken, "fulfilled", result, ""); err != nil {
 		return nil, fmt.Errorf("%w: persist workflow result: %v", ErrPurchaseOutcomeUnknown, err)
+	}
+	return result, nil
+}
+
+
+// RenewBatch is the dedicated, resource-validated entry point for providers whose
+// batch renewal API is declared as a write workflow. It is intentionally not exposed
+// through the generic provider.execute tool.
+func (s *Service) RenewBatch(ctx context.Context, req BatchRenewalRequest) (BatchRenewalResult, error) {
+	if err := req.Validate(); err != nil {
+		return BatchRenewalResult{}, err
+	}
+	var lifecycle ResourceLifecycleProvider
+	for _, candidate := range s.providers {
+		if candidate.ID() == req.ProviderID {
+			var ok bool
+			lifecycle, ok = candidate.(ResourceLifecycleProvider)
+			if !ok {
+				return BatchRenewalResult{}, fmt.Errorf("provider %q does not support resource lifecycle operations", req.ProviderID)
+			}
+			break
+		}
+	}
+	if lifecycle == nil {
+		return BatchRenewalResult{}, fmt.Errorf("provider %q is not configured", req.ProviderID)
+	}
+	for _, resourceID := range req.ResourceIDs {
+		resource, err := lifecycle.GetResource(ctx, resourceID)
+		if err != nil {
+			return BatchRenewalResult{}, fmt.Errorf("validate resource %s before batch renewal: %w", resourceID, err)
+		}
+		if resource.ID != resourceID || (resource.ProviderID != "" && resource.ProviderID != req.ProviderID) {
+			return BatchRenewalResult{}, errors.New("provider returned a mismatched resource identity")
+		}
+		if !resource.Renewable {
+			return BatchRenewalResult{}, fmt.Errorf("resource %s is not renewable", resourceID)
+		}
+		if resource.Status == "cancelled" || resource.Status == "deleted" || resource.Status == "terminated" {
+			return BatchRenewalResult{}, fmt.Errorf("resource %s is not active", resourceID)
+		}
+	}
+	input, err := json.Marshal(map[string]any{
+		"parameters": map[string]any{
+			"days": req.Period.Count,
+			"proxy_ids": req.ResourceIDs,
+		},
+	})
+	if err != nil {
+		return BatchRenewalResult{}, err
+	}
+	raw, err := s.executeWorkflow(ctx, req.ProviderID, "renew_batch", req.IdempotencyKey,
+		json.RawMessage(input), true)
+	if err != nil {
+		return BatchRenewalResult{}, err
+	}
+	var result BatchRenewalResult
+	if err := json.Unmarshal(raw, &result); err != nil {
+		return BatchRenewalResult{}, fmt.Errorf("%w: decode batch renewal result: %v", ErrPurchaseOutcomeUnknown, err)
+	}
+	result.RenewalID = req.IdempotencyKey
+	if result.ProviderOrderID == "" {
+		return BatchRenewalResult{}, fmt.Errorf("%w: provider batch renewal response omitted order number", ErrPurchaseOutcomeUnknown)
 	}
 	return result, nil
 }
