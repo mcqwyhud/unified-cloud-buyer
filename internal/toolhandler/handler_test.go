@@ -43,6 +43,27 @@ func (p countingWorkflowProvider) ExecuteWorkflow(context.Context, string, json.
 	return json.RawMessage(`{"id":"created-once"}`), nil
 }
 
+type fakeBatchRenewProvider struct {
+	fakeProvider
+	executeCalls int
+}
+
+func (p *fakeBatchRenewProvider) GetResource(_ context.Context, id string) (purchase.Resource, error) {
+	return purchase.Resource{ID:id, ProviderID:p.id, Status:"active", Renewable:true}, nil
+}
+func (p *fakeBatchRenewProvider) Renew(context.Context, purchase.RenewalRequest, purchase.Resource) (purchase.Renewal, error) {
+	return purchase.Renewal{}, errors.New("single renewal should not be used")
+}
+func (p *fakeBatchRenewProvider) ValidateWorkflow(operation string, _ json.RawMessage) error {
+	if operation != "renew_batch" { return errors.New("unexpected workflow: " + operation) }
+	return nil
+}
+func (p *fakeBatchRenewProvider) ExecuteWorkflow(_ context.Context, operation string, _ json.RawMessage) (json.RawMessage, error) {
+	if operation != "renew_batch" { return nil, errors.New("unexpected workflow: " + operation) }
+	p.executeCalls++
+	return json.RawMessage(`{"id":"TO-1","provider_order_id":"TO-1","total_count":2,"success_count":2,"fail_count":0,"results":[{"proxy_id":"ST-1","success":true},{"proxy_id":"ST-2","success":true}]}`), nil
+}
+
 func TestHandlerPurchase(t *testing.T){
 	service,err:=purchase.NewService(fakeProvider{}); if err!=nil { t.Fatal(err) }
 	handler,_:=New(service)
@@ -132,4 +153,32 @@ func TestHandlerRejectsCapabilityWithoutRegistry(t *testing.T) {
 	handler,_:=New(service)
 	input:=json.RawMessage(`{"category":"compute.virtual-machine","capability_id":"compute.virtualization","capability_version":"1.0.0","requirements":{"vcpu":2},"quantity":1,"idempotency_key":"missing-schema"}`)
 	if _,err:=handler.Call(context.Background(),"purchase",input); err==nil { t.Fatal("expected missing capability registry error") }
+}
+
+func TestHandlerBatchRenewalUsesDedicatedIdempotentTool(t *testing.T) {
+	provider := &fakeBatchRenewProvider{fakeProvider:fakeProvider{id:"onesproxy-static"}}
+	service, err := purchase.NewService(provider)
+	if err != nil { t.Fatal(err) }
+	handler, _ := New(service)
+	input := json.RawMessage(`{"provider_id":"onesproxy-static","resource_ids":["ST-1","ST-2"],"period":{"unit":"day","count":30},"idempotency_key":"batch-renew-1"}`)
+	for i := 0; i < 2; i++ {
+		result, callErr := handler.Call(context.Background(), "resource.renew.batch", input)
+		if callErr != nil { t.Fatal(callErr) }
+		batch := result.(purchase.BatchRenewalResult)
+		if batch.ProviderOrderID != "TO-1" || batch.SuccessCount != 2 || batch.FailCount != 0 {
+			t.Fatalf("unexpected batch renewal result: %+v", batch)
+		}
+	}
+	if provider.executeCalls != 1 { t.Fatalf("expected one provider write, got %d", provider.executeCalls) }
+	if _, err := handler.Call(context.Background(), "provider.execute", json.RawMessage(`{"provider_id":"onesproxy-static","operation":"renew_batch","idempotency_key":"unsafe","input":{"parameters":{"days":30,"proxy_ids":["ST-1"]}}}`)); err == nil {
+		t.Fatal("generic provider.execute must not expose the destructive renew_batch workflow")
+	}
+}
+
+func TestBatchRenewalRejectsDuplicateResourceIDs(t *testing.T) {
+	req := purchase.BatchRenewalRequest{
+		ProviderID:"onesproxy-static", ResourceIDs:[]string{"ST-1","ST-1"},
+		Period:purchase.RenewalPeriod{Unit:"day",Count:30}, IdempotencyKey:"duplicate-resource",
+	}
+	if err := req.Validate(); err == nil { t.Fatal("expected duplicate resource ID validation error") }
 }
