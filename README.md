@@ -72,6 +72,7 @@ ust capabilities list
 ust purchase request.json
 ust renew renewal.json
 ust tool resource.get resource.json
+ust tool resource.renew.batch renew-batch.json
 ust tool resource.release release.json
 ust tool provider.call provider-list.json  # 调用供应商只读工作流（包括可选 discover）
 ```
