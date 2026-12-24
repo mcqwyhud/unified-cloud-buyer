@@ -48,8 +48,9 @@ type fakeBatchRenewProvider struct {
 	executeCalls int
 }
 
+func (p *fakeBatchRenewProvider) ID() string { return "onesproxy-static" }
 func (p *fakeBatchRenewProvider) GetResource(_ context.Context, id string) (purchase.Resource, error) {
-	return purchase.Resource{ID:id, ProviderID:p.id, Status:"active", Renewable:true}, nil
+	return purchase.Resource{ID:id, ProviderID:"onesproxy-static", Status:"active", Renewable:true}, nil
 }
 func (p *fakeBatchRenewProvider) Renew(context.Context, purchase.RenewalRequest, purchase.Resource) (purchase.Renewal, error) {
 	return purchase.Renewal{}, errors.New("single renewal should not be used")
@@ -156,7 +157,7 @@ func TestHandlerRejectsCapabilityWithoutRegistry(t *testing.T) {
 }
 
 func TestHandlerBatchRenewalUsesDedicatedIdempotentTool(t *testing.T) {
-	provider := &fakeBatchRenewProvider{fakeProvider:fakeProvider{id:"onesproxy-static"}}
+	provider := &fakeBatchRenewProvider{}
 	service, err := purchase.NewService(provider)
 	if err != nil { t.Fatal(err) }
 	handler, _ := New(service)
