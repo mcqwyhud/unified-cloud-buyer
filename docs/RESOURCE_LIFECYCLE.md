@@ -12,7 +12,7 @@
 
 ## 续费
 
-请求包含 `provider_id`、`resource_id`、`period` 和 `idempotency_key`。Service 先读取资源并核实身份、活动状态和 `renewable` 标记，再执行写操作。周期单位支持 day/month/year，数量 1–120；供应商实际支持范围仍由供应商 API 决定。
+请求包含 `provider_id`、`resource_id`、`period` 和 `idempotency_key`。Service 先读取资源并核实身份、活动状态和 `renewable` 标记，再执行写操作。单资源续费周期单位支持 day/month/year，数量 1–120；批量续费仅接受 day，数量 1–360。供应商实际支持范围仍由供应商 API 决定。
 
 ## 批量续费
 
