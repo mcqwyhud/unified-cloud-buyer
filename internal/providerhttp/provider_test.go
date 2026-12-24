@@ -136,7 +136,7 @@ func TestProviderExecutesConfiguredWriteWorkflowByName(t *testing.T) {
 			BodyFile:"workflows/templates/subaccount_create.json",
 			ResponseMapping:map[string]string{"subaccount_id":"data.subaccount_id"},
 			SuccessStatus:[]int{200},
-		},
+		}},
 	}
 	provider, err := New(cfg, providerruntime.New(server.Client()))
 	if err != nil { t.Fatal(err) }
