@@ -4,7 +4,8 @@
 
 - `purchase`：创建新资源。
 - `resource.get`：查询已有资源。
-- `resource.renew`：延长已有资源的有效期。
+- `resource.renew`：延长单个已有资源的有效期。
+- `resource.renew.batch`：先校验全部资源，再按供应商批量接口续费多个资源。
 - `resource.release`：终止/释放已有资源。
 
 以上操作共用同一 Provider 和 Application Service，不按 VPS、住宅 IP、域名等品类拆分实现。
@@ -12,6 +13,12 @@
 ## 续费
 
 请求包含 `provider_id`、`resource_id`、`period` 和 `idempotency_key`。Service 先读取资源并核实身份、活动状态和 `renewable` 标记，再执行写操作。周期单位支持 day/month/year，数量 1–120；供应商实际支持范围仍由供应商 API 决定。
+
+## 批量续费
+
+`resource.renew.batch` 接受 `provider_id`、1–20 个不重复的 `resource_ids`、以天为单位的 `period` 和 `idempotency_key`。Service 在写请求前逐个读取资源，确认资源 ID、Provider 归属及 renewable 标记；随后通过专用的批量续费入口执行供应商工作流。批量续费工作流不允许从通用 `provider.execute` 调用。
+
+同一幂等键重放时返回缓存结果，不会再次向供应商扣款。供应商部分成功时返回完整逐资源结果，业务层必须对账；UST 不自动补发失败项，也不把部分成功伪装为整体成功。
 
 ## 释放
 
