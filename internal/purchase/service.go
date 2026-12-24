@@ -292,8 +292,8 @@ func (s *Service) ExecuteWorkflow(ctx context.Context, providerID, operationName
 
 func (s *Service) executeWorkflow(ctx context.Context, providerID, operationName, idempotencyKey string,
 	input json.RawMessage, allowBatchRenewal bool) (json.RawMessage, error) {
-	if operationName == "purchase" || operationName == "renew" || operationName == "release"
-		|| operationName == "resource_get" || (operationName == "renew_batch" && !allowBatchRenewal) {
+	if operationName == "purchase" || operationName == "renew" || operationName == "release" ||
+		operationName == "resource_get" || (operationName == "renew_batch" && !allowBatchRenewal) {
 		return nil, fmt.Errorf("operation %q requires a dedicated business tool", operationName)
 	}
 	if strings.TrimSpace(providerID) == "" || strings.TrimSpace(operationName) == "" || strings.TrimSpace(idempotencyKey) == "" {
