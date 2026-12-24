@@ -46,7 +46,7 @@ result, err := client.Purchase(ctx, ust.Request{
 })
 ```
 
-SDK 也提供 GetResource、Renew、Release、状态查询和通用 Call。SQLite 用于持久化幂等状态；多个进程应共享同一数据库文件。
+SDK 也提供 GetResource、Renew、RenewBatch、Release、状态查询和通用 Call。SQLite 用于持久化幂等状态；多个进程应共享同一数据库文件。
 
 ## 安装
 
