@@ -15,6 +15,7 @@
 - 新增供应商原则上只新增 YAML/JSON 配置，不修改 Go 代码。
 - 不执行配置中的 Shell、Python、JavaScript、CEL 或其他任意代码。
 - 写请求结果未知时进入 result_unknown，不自动重放。
+- 多资源续费使用专用 `resource.renew.batch`，先验证资源身份和可续费状态，再执行幂等批量工作流；通用 `provider.execute` 不可调用续费工作流。
 - 价格是可选筛选信息，不建设财务系统。
 
 ## Go SDK
