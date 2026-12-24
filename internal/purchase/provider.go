@@ -59,8 +59,8 @@ func (r BatchRenewalRequest) Validate() error {
 	}
 	seen := make(map[string]struct{}, len(r.ResourceIDs))
 	for _, id := range r.ResourceIDs {
-		if strings.TrimSpace(id) == "" {
-			return errors.New("resource_ids must not contain empty values")
+		if strings.TrimSpace(id) == "" || strings.TrimSpace(id) != id {
+			return errors.New("resource_ids must contain non-empty trimmed values")
 		}
 		if _, exists := seen[id]; exists {
 			return errors.New("resource_ids must not contain duplicates")
