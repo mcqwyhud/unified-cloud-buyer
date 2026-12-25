@@ -7,10 +7,12 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/user"
 	"path/filepath"
 	"strings"
 	"sort"
 
+	"github.com/mcqwyhud/unified-service-tool/internal/authorization"
 	"github.com/mcqwyhud/unified-service-tool/internal/catalog"
 	"github.com/mcqwyhud/unified-service-tool/internal/providerconfig"
 	"github.com/mcqwyhud/unified-service-tool/internal/providerhttp"
@@ -53,6 +55,11 @@ func Run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 		}
 		input,err:=readInput(stdin,fileArg); if err!=nil{return err}
 		handler,closeStore,err:=newHandler(); if err!=nil{return err}; defer closeStore()
+		currentUser, err := user.Current()
+		if err != nil { return fmt.Errorf("identify local CLI user: %w", err) }
+		// The OS account is an authenticated local principal, not an administrator.
+		// Default policy still requires confirmation for writes and denies destructive actions.
+		ctx = authorization.WithPrincipal(ctx, authorization.Principal{ID:"local:"+currentUser.Uid, Type:"local_process"})
 		result,err:=handler.Call(ctx,toolName,input); if err!=nil{return err}
 		return writeJSON(stdout,result)
 	default:
