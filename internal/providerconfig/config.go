@@ -248,8 +248,12 @@ func (c Config) Validate() error {
 			if enrichment.AuthProfile!="" { if _,ok:=c.AuthProfiles[enrichment.AuthProfile]; !ok { return fmt.Errorf("%s: unknown auth_profile",prefix) } }
 			if len(enrichment.ResponseMapping)==0 { return fmt.Errorf("%s: response_mapping is required",prefix) }
 			for key:=range enrichment.QueryTemplates { if !validParameterName(key) { return fmt.Errorf("%s: invalid query_templates key",prefix) } }
-			for target:=range enrichment.ResponseMapping { if !validFieldPath(target) { return fmt.Errorf("%s: invalid response_mapping target",prefix) } }
-			for target:=range enrichment.ResponseDefaults { if !validFieldPath(target) { return fmt.Errorf("%s: invalid response_defaults target",prefix) } }
+			for target:=range enrichment.ResponseMapping {
+				if !validFieldPath(target) || !(strings.HasPrefix(target,"attributes.") || strings.HasPrefix(target,"price.")) { return fmt.Errorf("%s: response_mapping targets must be under attributes or price",prefix) }
+			}
+			for target:=range enrichment.ResponseDefaults {
+				if !validFieldPath(target) || !(strings.HasPrefix(target,"attributes.") || strings.HasPrefix(target,"price.")) { return fmt.Errorf("%s: response_defaults targets must be under attributes or price",prefix) }
+			}
 		}
 		if len(op.Enrichments)>0 && name!="resource_get" { return fmt.Errorf("operation %s: enrichments are only allowed for resource_get",name) }
 		for i,enrichment:=range op.Enrichments {
