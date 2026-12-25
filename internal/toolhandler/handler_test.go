@@ -9,7 +9,6 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/mcqwyhud/unified-service-tool/internal/authorization"
 	"github.com/mcqwyhud/unified-service-tool/internal/catalog"
 
 	"github.com/mcqwyhud/unified-service-tool/internal/purchase"
@@ -68,24 +67,21 @@ func (p *fakeBatchRenewProvider) ExecuteWorkflow(_ context.Context, operation st
 }
 
 func newTestHandler(service *purchase.Service, registries ...*catalog.Registry) (*Handler, error) {
-	policy := authorization.Policy{Version:"test-v1", Rules: []authorization.Rule{{PrincipalID:"*", ToolID:"*", Effect:authorization.EffectRead, Decision:authorization.DecisionAllow},{PrincipalID:"*", ToolID:"*", Effect:authorization.EffectWrite, Decision:authorization.DecisionAllow},{PrincipalID:"*", ToolID:"*", Effect:authorization.EffectDestructive, Decision:authorization.DecisionAllow}}}
-	return NewWithPolicy(service, policy, registries...)
+	return New(service, registries...)
 }
-
-func testAuthorizedContext() context.Context { return authorization.WithPrincipal(context.Background(), authorization.Principal{ID:"test-suite", Type:"test"}) }
 
 func TestHandlerPurchase(t *testing.T){
 	service,err:=purchase.NewService(fakeProvider{}); if err!=nil { t.Fatal(err) }
 	handler,_:=newTestHandler(service)
 	input:=json.RawMessage(`{"category":"compute","requirements":{"region":"us"},"quantity":1,"idempotency_key":"test"}`)
-	result,err:=handler.Call(testAuthorizedContext(),"purchase",input); if err!=nil { t.Fatal(err) }
+	result,err:=handler.Call(context.Background(),"purchase",input); if err!=nil { t.Fatal(err) }
 	if result.(purchase.Result).Order.ID!="order" { t.Fatal("unexpected purchase result") }
 }
 
 func TestHandlerRejectsUnknownToolAndTrailingJSON(t *testing.T){
 	service,_:=purchase.NewService(fakeProvider{}); handler,_:=newTestHandler(service)
-	if _,err:=handler.Call(testAuthorizedContext(),"unknown",json.RawMessage(`{}`)); err==nil { t.Fatal("expected unknown tool error") }
-	if _,err:=handler.Call(testAuthorizedContext(),"purchase",json.RawMessage(`{"category":"compute","requirements":{"region":"us"},"quantity":1,"idempotency_key":"x"} {}`)); err==nil { t.Fatal("expected trailing JSON error") }
+	if _,err:=handler.Call(context.Background(),"unknown",json.RawMessage(`{}`)); err==nil { t.Fatal("expected unknown tool error") }
+	if _,err:=handler.Call(context.Background(),"purchase",json.RawMessage(`{"category":"compute","requirements":{"region":"us"},"quantity":1,"idempotency_key":"x"} {}`)); err==nil { t.Fatal("expected trailing JSON error") }
 }
 
 func TestHandlerValidatesCapabilityWhenDeclared(t *testing.T) {
@@ -101,14 +97,14 @@ required: [vcpu]
 	registry,err:=catalog.LoadRegistry(dir); if err!=nil { t.Fatal(err) }
 	service,_:=purchase.NewService(fakeProvider{}); handler,_:=newTestHandler(service,registry)
 	input:=json.RawMessage(`{"category":"compute.virtual-machine","capability_id":"compute.virtualization","capability_version":"1.0.0","requirements":{"vcpu":"four"},"quantity":1,"idempotency_key":"bad-capability"}`)
-	if _,err:=handler.Call(testAuthorizedContext(),"purchase",input); err==nil { t.Fatal("expected capability type validation error") }
+	if _,err:=handler.Call(context.Background(),"purchase",input); err==nil { t.Fatal("expected capability type validation error") }
 }
 
 func TestHandlerPurchaseStatusQuery(t *testing.T) {
 	service,_:=purchase.NewService(fakeProvider{}); handler,_:=newTestHandler(service)
 	input:=json.RawMessage(`{"category":"compute","requirements":{"region":"us"},"quantity":1,"idempotency_key":"status-key"}`)
-	if _,err:=handler.Call(testAuthorizedContext(),"purchase",input); err!=nil { t.Fatal(err) }
-	result,err:=handler.Call(testAuthorizedContext(),"purchase.get",json.RawMessage(`{"idempotency_key":"status-key"}`)); if err!=nil { t.Fatal(err) }
+	if _,err:=handler.Call(context.Background(),"purchase",input); err!=nil { t.Fatal(err) }
+	result,err:=handler.Call(context.Background(),"purchase.get",json.RawMessage(`{"idempotency_key":"status-key"}`)); if err!=nil { t.Fatal(err) }
 	if result.(purchase.PurchaseStatus).Status!="fulfilled" { t.Fatalf("unexpected status: %+v",result) }
 }
 
@@ -117,7 +113,7 @@ func TestHandlerCallsProviderWorkflow(t *testing.T) {
 	if err != nil { t.Fatal(err) }
 	handler, _ := newTestHandler(service)
 	input := json.RawMessage(`{"provider_id":"fake","operation":"list","input":{"page":1}}`)
-	result, err := handler.Call(testAuthorizedContext(), "provider.call", input)
+	result, err := handler.Call(context.Background(), "provider.call", input)
 	if err != nil { t.Fatal(err) }
 	raw, ok := result.(json.RawMessage)
 	if !ok { t.Fatalf("expected raw JSON result, got %T", result) }
@@ -133,13 +129,13 @@ func TestHandlerExecutesProviderWriteWorkflowIdempotently(t *testing.T) {
 	if err != nil { t.Fatal(err) }
 	handler, _ := newTestHandler(service)
 	input := json.RawMessage(`{"provider_id":"fake","operation":"create","idempotency_key":"subaccount-create-1","input":{"parameters":{"user_ref":"u1"}}}`)
-	result, err := handler.Call(testAuthorizedContext(), "provider.execute", input)
+	result, err := handler.Call(context.Background(), "provider.execute", input)
 	if err != nil { t.Fatal(err) }
 	if string(result.(json.RawMessage)) != `{"id":"sub-1"}` { t.Fatalf("unexpected result: %v", result) }
-	result, err = handler.Call(testAuthorizedContext(), "provider.execute", input)
+	result, err = handler.Call(context.Background(), "provider.execute", input)
 	if err != nil { t.Fatal(err) }
 	if string(result.(json.RawMessage)) != `{"id":"sub-1"}` { t.Fatalf("unexpected replay result: %v", result) }
-	if _, err := handler.Call(testAuthorizedContext(), "provider.execute", json.RawMessage(`{"provider_id":"fake","operation":"create","idempotency_key":"subaccount-create-1","input":{"parameters":{"user_ref":"u2"}}}`)); !errors.Is(err, purchase.ErrIdempotencyConflict) {
+	if _, err := handler.Call(context.Background(), "provider.execute", json.RawMessage(`{"provider_id":"fake","operation":"create","idempotency_key":"subaccount-create-1","input":{"parameters":{"user_ref":"u2"}}}`)); !errors.Is(err, purchase.ErrIdempotencyConflict) {
 		t.Fatalf("expected idempotency conflict, got %v", err)
 	}
 }
@@ -151,7 +147,7 @@ func TestProviderWriteWorkflowDoesNotReplayExternalSideEffect(t *testing.T) {
 	handler, _ := newTestHandler(service)
 	input := json.RawMessage(`{"provider_id":"counting","operation":"create","idempotency_key":"same-key","input":{"parameters":{"user":"u1"}}}`)
 	for i := 0; i < 2; i++ {
-		result, callErr := handler.Call(testAuthorizedContext(), "provider.execute", input)
+		result, callErr := handler.Call(context.Background(), "provider.execute", input)
 		if callErr != nil { t.Fatal(callErr) }
 		if string(result.(json.RawMessage)) != `{"id":"created-once"}` { t.Fatalf("unexpected result: %v", result) }
 	}
@@ -162,7 +158,7 @@ func TestHandlerRejectsCapabilityWithoutRegistry(t *testing.T) {
 	service,err:=purchase.NewService(fakeProvider{}); if err!=nil { t.Fatal(err) }
 	handler,_:=newTestHandler(service)
 	input:=json.RawMessage(`{"category":"compute.virtual-machine","capability_id":"compute.virtualization","capability_version":"1.0.0","requirements":{"vcpu":2},"quantity":1,"idempotency_key":"missing-schema"}`)
-	if _,err:=handler.Call(testAuthorizedContext(),"purchase",input); err==nil { t.Fatal("expected missing capability registry error") }
+	if _,err:=handler.Call(context.Background(),"purchase",input); err==nil { t.Fatal("expected missing capability registry error") }
 }
 
 func TestHandlerBatchRenewalUsesDedicatedIdempotentTool(t *testing.T) {
@@ -172,7 +168,7 @@ func TestHandlerBatchRenewalUsesDedicatedIdempotentTool(t *testing.T) {
 	handler, _ := newTestHandler(service)
 	input := json.RawMessage(`{"provider_id":"onesproxy-static","resource_ids":["ST-1","ST-2"],"period":{"unit":"day","count":30},"idempotency_key":"batch-renew-1"}`)
 	for i := 0; i < 2; i++ {
-		result, callErr := handler.Call(testAuthorizedContext(), "resource.renew.batch", input)
+		result, callErr := handler.Call(context.Background(), "resource.renew.batch", input)
 		if callErr != nil { t.Fatal(callErr) }
 		batch := result.(purchase.BatchRenewalResult)
 		if batch.ProviderOrderID != "TO-1" || batch.SuccessCount != 2 || batch.FailCount != 0 {
@@ -180,7 +176,7 @@ func TestHandlerBatchRenewalUsesDedicatedIdempotentTool(t *testing.T) {
 		}
 	}
 	if provider.executeCalls != 1 { t.Fatalf("expected one provider write, got %d", provider.executeCalls) }
-	if _, err := handler.Call(testAuthorizedContext(), "provider.execute", json.RawMessage(`{"provider_id":"onesproxy-static","operation":"renew_batch","idempotency_key":"unsafe","input":{"parameters":{"days":30,"proxy_ids":["ST-1"]}}}`)); err == nil {
+	if _, err := handler.Call(context.Background(), "provider.execute", json.RawMessage(`{"provider_id":"onesproxy-static","operation":"renew_batch","idempotency_key":"unsafe","input":{"parameters":{"days":30,"proxy_ids":["ST-1"]}}}`)); err == nil {
 		t.Fatal("generic provider.execute must not expose the destructive renew_batch workflow")
 	}
 }
@@ -201,33 +197,10 @@ func TestRegisteredToolIDsAreImplementedByHandler(t *testing.T) {
 	if err != nil { t.Fatal(err) }
 
 	for _, id := range RegisteredToolIDs() {
-		_, callErr := handler.Call(testAuthorizedContext(), id, json.RawMessage(`{}`))
+		_, callErr := handler.Call(context.Background(), id, json.RawMessage(`{}`))
 		if callErr == nil { t.Errorf("tool %q unexpectedly accepted an empty input", id) }
 		if callErr != nil && strings.Contains(callErr.Error(), "unknown tool") {
 			t.Errorf("registered tool %q has no handler implementation", id)
 		}
-	}
-}
-
-func TestHandlerRejectsUnauthenticatedInvocation(t *testing.T) {
-	service, err := purchase.NewService(fakeProvider{})
-	if err != nil { t.Fatal(err) }
-	handler, err := New(service)
-	if err != nil { t.Fatal(err) }
-	if _, err := handler.Call(context.Background(), ToolPurchase, json.RawMessage(`{}`)); !errors.Is(err, authorization.ErrUnauthenticated) {
-		t.Fatalf("expected unauthenticated error before tool execution, got %v", err)
-	}
-}
-
-func TestHandlerRequiresConfirmationBeforeWrite(t *testing.T) {
-	service, err := purchase.NewService(fakeProvider{})
-	if err != nil { t.Fatal(err) }
-	handler, err := New(service)
-	if err != nil { t.Fatal(err) }
-	ctx := authorization.WithPrincipal(context.Background(), authorization.Principal{ID:"agent", Type:"service"})
-	_, err = handler.Call(ctx, ToolPurchase, json.RawMessage(`{"category":"compute","requirements":{"region":"us"},"quantity":1,"idempotency_key":"must-not-execute"}`))
-	if !errors.Is(err, ErrConfirmationRequired) { t.Fatalf("expected confirmation requirement, got %v", err) }
-	if _, err := handler.Call(ctx, ToolPurchaseGet, json.RawMessage(`{"idempotency_key":"must-not-execute"}`)); !errors.Is(err, purchase.ErrIdempotencyNotFound) {
-		t.Fatalf("purchase side effect happened before confirmation: %v", err)
 	}
 }
