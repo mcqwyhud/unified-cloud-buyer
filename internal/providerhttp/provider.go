@@ -57,9 +57,11 @@ func (p *Provider) Discover(ctx context.Context,request purchase.Request)([]purc
 	if len(operation.OfferEnrichments)>0 {
 		for i,enrichment:=range operation.OfferEnrichments {
 			source:=map[string]any{"request":request}
+			templateSource,sourceErr:=normalizeTemplateSource(source)
+			if sourceErr!=nil { return nil,fmt.Errorf("normalize discover enrichment template source: %w",sourceErr) }
 			query:=make(map[string]string,len(enrichment.QueryTemplates))
 			for key,template:=range enrichment.QueryTemplates {
-				rendered,renderErr:=renderTemplateValue(template,source,false)
+				rendered,renderErr:=renderTemplateValue(template,templateSource,false)
 				if renderErr!=nil { return nil,fmt.Errorf("discover offer enrichment %d query %s: %w",i,key,renderErr) }
 				value,ok:=rendered.(string); if !ok { return nil,fmt.Errorf("discover offer enrichment %d query %s must render to a string",i,key) }
 				query[key]=value
@@ -303,14 +305,26 @@ func (p *Provider) Renew(ctx context.Context,request purchase.RenewalRequest,res
 }
 
 
+func normalizeTemplateSource(source any) (any,error) {
+	encoded,err:=json.Marshal(source)
+	if err!=nil { return nil,err }
+	decoder:=json.NewDecoder(bytes.NewReader(encoded))
+	decoder.UseNumber()
+	var decoded any
+	if err:=decoder.Decode(&decoded); err!=nil { return nil,err }
+	return decoded,nil
+}
+
 // mergeOfferEnrichment applies a configured mapping to one offer. If any mapped
 // source is absent, the enrichment is skipped for that offer rather than
 // producing a partial object (for example, a currency without an amount).
 func mergeOfferEnrichment(offer purchase.Offer,response any,request purchase.Request,enrichment providerconfig.OfferEnrichment)(purchase.Offer,bool,error) {
 	source:=map[string]any{"response":response,"offer":offer,"request":request}
+	templateSource,err:=normalizeTemplateSource(source)
+	if err!=nil { return offer,false,err }
 	mapped:=map[string]any{}
 	for target,pathTemplate:=range enrichment.ResponseMapping {
-		rendered,err:=renderTemplateValue(pathTemplate,source,false)
+		rendered,err:=renderTemplateValue(pathTemplate,templateSource,false)
 		if err!=nil { return offer,false,err }
 		path,ok:=rendered.(string); if !ok { return offer,false,fmt.Errorf("response mapping %s must resolve to a string path",target) }
 		value,exists:=getPath(source,path)
