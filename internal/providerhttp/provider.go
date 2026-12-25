@@ -54,6 +54,40 @@ func (p *Provider) Discover(ctx context.Context,request purchase.Request)([]purc
 	body,err:=normalizeResponse(operation,response.Body,true); if err!=nil{return nil,err}
 	var result struct { Offers []purchase.Offer `json:"offers"` }
 	if err:=json.Unmarshal(body,&result); err!=nil { return nil,fmt.Errorf("decode normalized offers: %w",err) }
+	if len(operation.OfferEnrichments)>0 {
+		for i,enrichment:=range operation.OfferEnrichments {
+			source:=map[string]any{"request":request}
+			templateSource,sourceErr:=normalizeTemplateSource(source)
+			if sourceErr!=nil { return nil,fmt.Errorf("normalize discover enrichment template source: %w",sourceErr) }
+			query:=make(map[string]string,len(enrichment.QueryTemplates))
+			for key,template:=range enrichment.QueryTemplates {
+				rendered,renderErr:=renderTemplateValue(template,templateSource,false)
+				if renderErr!=nil { return nil,fmt.Errorf("discover offer enrichment %d query %s: %w",i,key,renderErr) }
+				value,ok:=rendered.(string); if !ok { return nil,fmt.Errorf("discover offer enrichment %d query %s must render to a string",i,key) }
+				query[key]=value
+			}
+			name:=fmt.Sprintf("discover_offer_enrichment_%d",i)
+			enrichmentOperation:=providerconfig.Operation{Effect:"read",Method:enrichment.Method,Path:enrichment.Path,AuthProfile:enrichment.AuthProfile,MaxResponseBytes:operation.MaxResponseBytes,Timeout:operation.Timeout}
+			for key:=range enrichment.QueryTemplates { enrichmentOperation.AllowedQueryParameters=append(enrichmentOperation.AllowedQueryParameters,key) }
+			if enrichmentOperation.AuthProfile=="" { enrichmentOperation.AuthProfile=operation.AuthProfile }
+			cfg:=p.config
+			cfg.Operations=make(map[string]providerconfig.Operation,len(p.config.Operations)+1)
+			for key,value:=range p.config.Operations { cfg.Operations[key]=value }
+			cfg.Operations[name]=enrichmentOperation
+			response,responseErr:=p.runtime.DoWithOptions(ctx,cfg,name,nil,providerruntime.RequestOptions{Query:query})
+			if responseErr!=nil { return nil,fmt.Errorf("discover offer enrichment %d: %w",i,responseErr) }
+			var decoded any
+			decoder:=json.NewDecoder(bytes.NewReader(response.Body))
+			decoder.UseNumber()
+			if decodeErr:=decoder.Decode(&decoded); decodeErr!=nil { return nil,fmt.Errorf("decode discover offer enrichment %d: %w",i,decodeErr) }
+			for j:=range result.Offers {
+				offer:=result.Offers[j]
+				merged,matched,mergeErr:=mergeOfferEnrichment(offer,decoded,request,enrichment)
+				if mergeErr!=nil { return nil,fmt.Errorf("discover offer enrichment %d offer %s: %w",i,offer.ID,mergeErr) }
+				if matched { result.Offers[j]=merged }
+			}
+		}
+	}
 	offers:=make([]purchase.Offer,0,len(result.Offers))
 	for i:=range result.Offers {
 		offer:=result.Offers[i]
@@ -268,6 +302,50 @@ func (p *Provider) Renew(ctx context.Context,request purchase.RenewalRequest,res
 	if err:=json.Unmarshal(body,&renewal); err!=nil { return purchase.Renewal{},fmt.Errorf("%w: decode normalized renewal: %v",providerruntime.ErrResultUnknown,err) }
 	if renewal.ProviderID=="" { renewal.ProviderID=p.ID() }
 	return renewal,nil
+}
+
+
+func normalizeTemplateSource(source any) (any,error) {
+	encoded,err:=json.Marshal(source)
+	if err!=nil { return nil,err }
+	decoder:=json.NewDecoder(bytes.NewReader(encoded))
+	decoder.UseNumber()
+	var decoded any
+	if err:=decoder.Decode(&decoded); err!=nil { return nil,err }
+	return decoded,nil
+}
+
+// mergeOfferEnrichment applies a configured mapping to one offer. If any mapped
+// source is absent, the enrichment is skipped for that offer rather than
+// producing a partial object (for example, a currency without an amount).
+func mergeOfferEnrichment(offer purchase.Offer,response any,request purchase.Request,enrichment providerconfig.OfferEnrichment)(purchase.Offer,bool,error) {
+	source:=map[string]any{"response":response,"offer":offer,"request":request}
+	templateSource,err:=normalizeTemplateSource(source)
+	if err!=nil { return offer,false,err }
+	mapped:=map[string]any{}
+	for target,pathTemplate:=range enrichment.ResponseMapping {
+		rendered,err:=renderTemplateValue(pathTemplate,templateSource,false)
+		if err!=nil { return offer,false,err }
+		path,ok:=rendered.(string); if !ok { return offer,false,fmt.Errorf("response mapping %s must resolve to a string path",target) }
+		value,exists:=getPath(templateSource,path)
+		if !exists { return offer,false,nil }
+		if err:=setPath(mapped,target,value); err!=nil { return offer,false,err }
+	}
+	for target,defaultValue:=range enrichment.ResponseDefaults {
+		if _,exists:=getPath(mapped,target); !exists {
+			if err:=setPath(mapped,target,defaultValue); err!=nil { return offer,false,err }
+		}
+	}
+	encoded,err:=json.Marshal(offer); if err!=nil { return offer,false,err }
+	var offerData map[string]any
+	if err:=json.Unmarshal(encoded,&offerData); err!=nil { return offer,false,err }
+	for target,value:=range mapped {
+		if err:=setPath(offerData,target,value); err!=nil { return offer,false,err }
+	}
+	encoded,err=json.Marshal(offerData); if err!=nil { return offer,false,err }
+	var merged purchase.Offer
+	if err:=json.Unmarshal(encoded,&merged); err!=nil { return offer,false,err }
+	return merged,true,nil
 }
 
 func matchesRequirements(attributes map[string]json.RawMessage,requirements map[string]json.RawMessage)(bool,error) {

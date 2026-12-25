@@ -15,12 +15,14 @@ config/credentials.yaml 已加入 .gitignore。程序不从环境变量读取 AP
 ## 配置文件
 
 - provider.yaml：Vultr API 地址、主机白名单和认证。
-- workflows/discover.yaml：读取 VPS 套餐；offer.product_id 和 attributes.plan 都映射为 Vultr plan ID，供调用方精确筛选套餐。
-- workflows/os_list.yaml：读取操作系统列表，供 SUI 按 osName 解析 os_id。
+- workflows/discover.yaml：读取 VPS 套餐；offer.product_id 和 attributes.plan 都映射为 Vultr plan ID，供调用方精确筛选套餐；同时映射月价 USD，供 max_price 和 lowest_price 使用。
+- workflows/os_list.yaml：读取操作系统列表，供调用方按 osName 解析 os_id。
 - workflows/list.yaml：列出实例资源。
 - workflows/purchase.yaml + workflows/templates/purchase.json：创建 VPS；SSH Key 参数映射到 Vultr API 的 sshkey_id 字段。
 - workflows/resource_get.yaml：读取实例详情。
 - workflows/release.yaml：通过 DELETE 删除指定实例，成功状态为 HTTP 204。
+
+Vultr 套餐 API 返回 monthly_cost 数值；UST 将其无损转换为十进制字符串后参与价格比较。价格周期为 month，币种为 USD。套餐目录没有保证实时结算报价，最终费用仍以供应商账户和下单结果为准。
 
 没有 renew.yaml，因此当前配置明确表示 Vultr 不支持本工具中的续费操作。
 

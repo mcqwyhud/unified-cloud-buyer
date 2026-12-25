@@ -66,6 +66,65 @@ required: [region, vcpu]
 	if len(offers)!=0 { t.Fatalf("expected no matching offer, got %+v",offers) }
 }
 
+func TestProviderDiscoverMergesConfiguredOfferEnrichment(t *testing.T) {
+	server:=httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){
+		w.Header().Set("Content-Type","application/json")
+		switch r.URL.Path {
+		case "/plans":
+			_ = json.NewEncoder(w).Encode(map[string]any{"offers":[]purchase.Offer{
+				{ID:"1xCPU-2GB",ProductID:"1xCPU-2GB",Available:true,Attributes:map[string]json.RawMessage{"region":json.RawMessage(`"fi-hel1"`)}},
+				{ID:"2xCPU-4GB",ProductID:"2xCPU-4GB",Available:true,Attributes:map[string]json.RawMessage{"region":json.RawMessage(`"fi-hel1"`)}},
+			}})
+		case "/prices":
+			if r.URL.Query().Get("zone")!="fi-hel1" { t.Errorf("unexpected price zone: %q",r.URL.Query().Get("zone")) }
+			_ = json.NewEncoder(w).Encode(map[string]any{"prices":map[string]any{
+				"currency":"EUR",
+				"zone":[]any{map[string]any{
+					"name":"fi-hel1",
+					"server_plan_1xCPU-2GB":map[string]any{"amount":1,"price":2.2321},
+					"server_plan_2xCPU-4GB":map[string]any{"amount":1,"price":4.4642},
+				}},
+			}})
+		default: http.NotFound(w,r)
+		}
+	}))
+	defer server.Close()
+	cfg:=providerconfig.Config{
+		SchemaVersion:"1",
+		Provider:providerconfig.Provider{ID:"demo",Name:"Demo"},
+		API:providerconfig.API{BaseURL:server.URL,AllowedHosts:[]string{"127.0.0.1"},Timeout:providerconfig.Duration(5e9)},
+		Operations:map[string]providerconfig.Operation{
+			"discover":{
+				Effect:"read",Method:"GET",Path:"/plans",
+				OfferEnrichments:[]providerconfig.OfferEnrichment{{
+					Method:"GET",Path:"/prices",
+					QueryTemplates:map[string]string{"zone":"{{request.parameters.zone}}"},
+					ResponseMapping:map[string]string{
+						"attributes.region":"request.parameters.zone",
+						"price.amount":"response.prices.zone.0.server_plan_{{offer.product_id}}.price",
+						"price.currency":"response.prices.currency",
+					},
+					ResponseDefaults:map[string]any{"price.period":"hour"},
+				}},
+			},
+		},
+	}
+	provider,err:=New(cfg,providerruntime.New(server.Client())); if err!=nil { t.Fatal(err) }
+	req:=purchase.Request{
+		Category:"compute.virtual-machine",
+		Requirements:map[string]json.RawMessage{"region":json.RawMessage(`"fi-hel1"`)},
+		Parameters:map[string]json.RawMessage{"zone":json.RawMessage(`"fi-hel1"`)},
+		Quantity:1,IdempotencyKey:"discover-price",
+	}
+	offers,err:=provider.Discover(context.Background(),req); if err!=nil { t.Fatal(err) }
+	if len(offers)!=2 { t.Fatalf("expected two offers, got %+v",offers) }
+	if offers[0].Price==nil || offers[0].Price.Amount!="2.2321" || offers[0].Price.Currency!="EUR" || offers[0].Price.Period!="hour" {
+		t.Fatalf("unexpected first offer price: %+v",offers[0].Price)
+	}
+	if string(offers[0].Attributes["region"])!=`"fi-hel1"` { t.Fatalf("unexpected enriched region: %s",offers[0].Attributes["region"]) }
+	if offers[1].Price==nil || offers[1].Price.Amount!="4.4642" { t.Fatalf("unexpected second offer price: %+v",offers[1].Price) }
+}
+
 func TestProviderResourceLookupAndRenewal(t *testing.T) {
 	server:=httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){
 		w.Header().Set("Content-Type","application/json")
