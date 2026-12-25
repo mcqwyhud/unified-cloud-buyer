@@ -75,7 +75,9 @@ func (p *Provider) Discover(ctx context.Context,request purchase.Request)([]purc
 			response,responseErr:=p.runtime.DoWithOptions(ctx,cfg,name,nil,providerruntime.RequestOptions{Query:query})
 			if responseErr!=nil { return nil,fmt.Errorf("discover offer enrichment %d: %w",i,responseErr) }
 			var decoded any
-			if decodeErr:=json.Unmarshal(response.Body,&decoded); decodeErr!=nil { return nil,fmt.Errorf("decode discover offer enrichment %d: %w",i,decodeErr) }
+			decoder:=json.NewDecoder(bytes.NewReader(response.Body))
+			decoder.UseNumber()
+			if decodeErr:=decoder.Decode(&decoded); decodeErr!=nil { return nil,fmt.Errorf("decode discover offer enrichment %d: %w",i,decodeErr) }
 			for j:=range result.Offers {
 				offer:=result.Offers[j]
 				merged,matched,mergeErr:=mergeOfferEnrichment(offer,decoded,request,enrichment)
