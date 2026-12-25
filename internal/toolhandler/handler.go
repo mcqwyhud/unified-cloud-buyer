@@ -24,7 +24,7 @@ func New(purchases *purchase.Service, registries ...*catalog.Registry) (*Handler
 // Call is the protocol-neutral entry point used by CLI and future MCP adapters.
 func (h *Handler) Call(ctx context.Context,name string,input json.RawMessage)(any,error) {
 	switch name {
-	case "purchase":
+	case ToolPurchase:
 		var request purchase.Request
 		if err:=decode(input,&request); err!=nil { return nil,err }
 		if request.CapabilityID!="" {
@@ -34,19 +34,19 @@ func (h *Handler) Call(ctx context.Context,name string,input json.RawMessage)(an
 			if err:=h.registry.Validate(request.CapabilityID,request.CapabilityVersion,attributes); err!=nil{return nil,fmt.Errorf("validate purchase requirements: %w",err)}
 		}
 		return h.purchases.Purchase(ctx,request)
-	case "purchase.get":
+	case ToolPurchaseGet:
 		var request struct { IdempotencyKey string `json:"idempotency_key"` }
 		if err:=decode(input,&request); err!=nil{return nil,err}
 		return h.purchases.GetPurchase(ctx,request.IdempotencyKey)
-	case "resource.renew.get":
+	case ToolResourceRenewGet:
 		var request struct { IdempotencyKey string `json:"idempotency_key"` }
 		if err:=decode(input,&request); err!=nil{return nil,err}
 		return h.purchases.GetRenewal(ctx,request.IdempotencyKey)
-	case "resource.release.get":
+	case ToolResourceReleaseGet:
 		var request struct { IdempotencyKey string `json:"idempotency_key"` }
 		if err:=decode(input,&request); err!=nil{return nil,err}
 		return h.purchases.GetRelease(ctx,request.IdempotencyKey)
-	case "provider.call":
+	case ToolProviderCall:
 		var request struct {
 			ProviderID string          `json:"provider_id"`
 			Operation  string          `json:"operation"`
@@ -54,7 +54,7 @@ func (h *Handler) Call(ctx context.Context,name string,input json.RawMessage)(an
 		}
 		if err := decode(input, &request); err != nil { return nil, err }
 		return h.purchases.CallWorkflow(ctx, request.ProviderID, request.Operation, request.Input)
-	case "provider.execute":
+	case ToolProviderExecute:
 		var request struct {
 			ProviderID string          `json:"provider_id"`
 			Operation string           `json:"operation"`
@@ -63,19 +63,19 @@ func (h *Handler) Call(ctx context.Context,name string,input json.RawMessage)(an
 		}
 		if err := decode(input, &request); err != nil { return nil, err }
 		return h.purchases.ExecuteWorkflow(ctx, request.ProviderID, request.Operation, request.IdempotencyKey, request.Input)
-	case "resource.get":
+	case ToolResourceGet:
 		var request struct { ProviderID string `json:"provider_id"`; ResourceID string `json:"resource_id"` }
 		if err:=decode(input,&request); err!=nil{return nil,err}
 		return h.purchases.GetResource(ctx,request.ProviderID,request.ResourceID)
-	case "resource.renew":
+	case ToolResourceRenew:
 		var request purchase.RenewalRequest
 		if err:=decode(input,&request); err!=nil { return nil,err }
 		return h.purchases.Renew(ctx,request)
-	case "resource.renew.batch":
+	case ToolResourceRenewBatch:
 		var request purchase.BatchRenewalRequest
 		if err:=decode(input,&request); err!=nil { return nil,err }
 		return h.purchases.RenewBatch(ctx,request)
-	case "resource.release":
+	case ToolResourceRelease:
 		var request purchase.ReleaseRequest
 		if err:=decode(input,&request); err!=nil { return nil,err }
 		return h.purchases.Release(ctx,request)
