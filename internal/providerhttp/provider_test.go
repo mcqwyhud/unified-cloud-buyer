@@ -100,6 +100,7 @@ func TestProviderDiscoverMergesConfiguredOfferEnrichment(t *testing.T) {
 					Method:"GET",Path:"/prices",
 					QueryTemplates:map[string]string{"zone":"{{request.parameters.zone}}"},
 					ResponseMapping:map[string]string{
+						"attributes.region":"request.parameters.zone",
 						"price.amount":"response.prices.zone.0.server_plan_{{offer.product_id}}.price",
 						"price.currency":"response.prices.currency",
 					},
@@ -120,6 +121,7 @@ func TestProviderDiscoverMergesConfiguredOfferEnrichment(t *testing.T) {
 	if offers[0].Price==nil || offers[0].Price.Amount!="2.2321" || offers[0].Price.Currency!="EUR" || offers[0].Price.Period!="hour" {
 		t.Fatalf("unexpected first offer price: %+v",offers[0].Price)
 	}
+	if string(offers[0].Attributes["region"])!=`"fi-hel1"` { t.Fatalf("unexpected enriched region: %s",offers[0].Attributes["region"]) }
 	if offers[1].Price==nil || offers[1].Price.Amount!="4.4642" { t.Fatalf("unexpected second offer price: %+v",offers[1].Price) }
 }
 
