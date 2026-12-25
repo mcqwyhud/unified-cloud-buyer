@@ -7,6 +7,7 @@ import (
 	"testing"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/mcqwyhud/unified-service-tool/internal/catalog"
 
@@ -182,4 +183,20 @@ func TestBatchRenewalRejectsDuplicateResourceIDs(t *testing.T) {
 		Period:purchase.RenewalPeriod{Unit:"day",Count:30}, IdempotencyKey:"duplicate-resource",
 	}
 	if err := req.Validate(); err == nil { t.Fatal("expected duplicate resource ID validation error") }
+}
+
+
+func TestRegisteredToolIDsAreImplementedByHandler(t *testing.T) {
+	service, err := purchase.NewService(fakeProvider{})
+	if err != nil { t.Fatal(err) }
+	handler, err := New(service)
+	if err != nil { t.Fatal(err) }
+
+	for _, id := range RegisteredToolIDs() {
+		_, callErr := handler.Call(context.Background(), id, json.RawMessage(`{}`))
+		if callErr == nil { t.Errorf("tool %q unexpectedly accepted an empty input", id) }
+		if callErr != nil && strings.Contains(callErr.Error(), "unknown tool") {
+			t.Errorf("registered tool %q has no handler implementation", id)
+		}
+	}
 }
