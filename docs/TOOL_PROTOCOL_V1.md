@@ -121,3 +121,13 @@ INVALID_ARGUMENT、IDEMPOTENCY_CONFLICT、EXECUTION_IN_PROGRESS、RESULT_UNKNOWN
 7. 重复请求、并发请求、崩溃恢复和 result_unknown 均不会自动产生第二次副作用。
 8. 各协议适配器使用同一 Handler/Application Service，业务校验和幂等测试共用。
 9. 在不改变 MCP 代码的情况下，MCP 能发现并调用新增的普通工具。
+
+
+## 11. CLI Manifest 发现入口
+
+`ust tools list` 将当前内嵌 Manifest 原样输出为 JSON，供 MCP 等外部协议适配器发现工具。
+
+- 此命令不加载供应商凭据、不初始化采购服务或数据库，也不执行任何工具。
+- 输出必须与 Go SDK 的 `Manifest()` 完全一致；不得在 CLI 中维护第二份工具清单。
+- 外部适配器应校验 `schemaVersion`、工具 ID 唯一性、effect 和 inputSchema；无法安全表达的 Schema 必须拒绝注册，不得放宽约束。
+- Manifest 发现不是授权。每次执行仍由外部适配器完成自己的身份认证和授权检查。
