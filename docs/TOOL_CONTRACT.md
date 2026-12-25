@@ -31,7 +31,7 @@ Go SDK、CLI 和外部协议适配器共用同一 Application Service。Tool Han
 
 工作流中的请求映射和模板从 `input.*` 读取调用参数。响应按 YAML 中的映射规则返回；集合输出名称由 `response_collection_name` 决定，未设置时默认 `offers`。CLI 示例：`ust tool provider.call request.json`。
 
-通用只读入口仅执行 `effect: read` 工作流。通用写入口 `provider.execute` 仅执行 `effect: write` 工作流，并使用独立持久化幂等记录；它必须拒绝 `effect: read`、`effect: destructive`，以及 `purchase`、`renew`、`renew_batch`、`release`、`resource_get` 等专用业务操作。采购、续费、批量续费、资源查询和释放继续使用专用工具，以保留身份、资源校验、幂等记录和结果未知保护。供应商配置声明的 effect 必须由运行时读取并验证，不能由调用方输入覆盖。
+通用只读入口仅执行 `effect: read` 工作流。通用写入口 `provider.execute` 仅执行 `effect: write` 工作流，并使用独立持久化幂等记录；它必须拒绝 `effect: read`、`effect: destructive`，以及 `purchase`、`renew`、`renew_batch`、`release`、`resource_get` 等专用业务操作。采购、续费、批量续费、资源查询和释放继续使用专用工具，以保留资源校验、幂等记录和结果未知保护。供应商配置声明的 effect 必须由运行时读取并验证，不能由调用方输入覆盖。
 
 ## 批量续费请求
 
