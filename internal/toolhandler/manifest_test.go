@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/mcqwyhud/unified-service-tool/internal/authorization"
 	"github.com/mcqwyhud/unified-service-tool/internal/purchase"
 )
 
@@ -33,7 +32,7 @@ func TestManifest(t *testing.T) {
 
 	service, err := purchase.NewService(fakeProvider{})
 	if err != nil { t.Fatal(err) }
-	handler, err := NewWithPolicy(service, authorization.Policy{Version:"manifest-test-v1"})
+	handler, err := New(service)
 	if err != nil { t.Fatal(err) }
 	registeredIDs := handler.ToolIDs()
 	if len(manifestIDs) != len(registeredIDs) {
