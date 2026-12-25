@@ -21,7 +21,10 @@ func New(purchases *purchase.Service, registries ...*catalog.Registry) (*Handler
 	return handler,nil
 }
 
-// ToolIDs returns the stable tool identifiers supported by this handler.\nfunc (h *Handler) ToolIDs() []string { return RegisteredToolIDs() }\n\n// Call is the protocol-neutral entry point used by CLI and future MCP adapters.
+// ToolIDs returns the stable tool identifiers supported by this handler.
+func (h *Handler) ToolIDs() []string { return RegisteredToolIDs() }
+
+// Call is the protocol-neutral entry point used by CLI and future MCP adapters.
 func (h *Handler) Call(ctx context.Context,name string,input json.RawMessage)(any,error) {
 	switch name {
 	case ToolPurchase:
