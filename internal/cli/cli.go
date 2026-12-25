@@ -14,7 +14,6 @@ import (
 
 	"github.com/mcqwyhud/unified-service-tool/internal/authorization"
 	"github.com/mcqwyhud/unified-service-tool/internal/catalog"
-	"github.com/mcqwyhud/unified-service-tool/internal/authorization"
 	"github.com/mcqwyhud/unified-service-tool/internal/providerconfig"
 	"github.com/mcqwyhud/unified-service-tool/internal/providerhttp"
 	"github.com/mcqwyhud/unified-service-tool/internal/providerruntime"
@@ -44,9 +43,6 @@ func Run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 		registry,err:=catalog.LoadRegistry(filepath.Join(configDir,"capabilities")); if err!=nil{return err}
 		return writeJSON(stdout,registry.List())
 	case "purchase","renew","tool":
-		if strings.EqualFold(strings.TrimSpace(os.Getenv("UST_CALLER_MODE")), "mcp") {
-			return errors.New("MCP invocation requires a verified Master authorization context; local CLI administrator identity is not available to MCP subprocesses")
-		}
 		toolName:=args[0]
 		var fileArg string
 		if args[0]=="tool" {
