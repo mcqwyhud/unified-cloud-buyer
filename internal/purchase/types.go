@@ -1,6 +1,7 @@
 package purchase
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -39,6 +40,32 @@ type Price struct {
 	Amount   string `json:"amount"`
 	Currency string `json:"currency"`
 	Period   string `json:"period"`
+}
+
+// UnmarshalJSON accepts provider price amounts encoded as either JSON strings
+// or JSON numbers, then stores them as decimal strings for exact comparisons.
+func (p *Price) UnmarshalJSON(data []byte) error {
+	var raw struct {
+		Amount   json.RawMessage `json:"amount"`
+		Currency string          `json:"currency"`
+		Period   string          `json:"period"`
+	}
+	if err := json.Unmarshal(data, &raw); err != nil { return err }
+	if len(raw.Amount) == 0 || bytes.Equal(bytes.TrimSpace(raw.Amount), []byte("null")) {
+		return errors.New("price amount is required")
+	}
+	var amount string
+	if raw.Amount[0] == '"' {
+		if err := json.Unmarshal(raw.Amount, &amount); err != nil { return err }
+	} else {
+		decoder := json.NewDecoder(bytes.NewReader(raw.Amount))
+		decoder.UseNumber()
+		var number json.Number
+		if err := decoder.Decode(&number); err != nil { return fmt.Errorf("price amount must be a string or number: %w", err) }
+		amount = number.String()
+	}
+	p.Amount, p.Currency, p.Period = amount, raw.Currency, raw.Period
+	return nil
 }
 
 type Offer struct {
