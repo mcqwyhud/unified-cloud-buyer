@@ -14,6 +14,7 @@ import (
 
 	"github.com/mcqwyhud/unified-service-tool/internal/authorization"
 	"github.com/mcqwyhud/unified-service-tool/internal/catalog"
+	"github.com/mcqwyhud/unified-service-tool/internal/authorization"
 	"github.com/mcqwyhud/unified-service-tool/internal/providerconfig"
 	"github.com/mcqwyhud/unified-service-tool/internal/providerhttp"
 	"github.com/mcqwyhud/unified-service-tool/internal/providerruntime"
@@ -54,12 +55,14 @@ func Run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 			if toolName=="renew" { toolName="resource.renew" }
 		}
 		input,err:=readInput(stdin,fileArg); if err!=nil{return err}
-		handler,closeStore,err:=newHandler(); if err!=nil{return err}; defer closeStore()
 		currentUser, err := user.Current()
 		if err != nil { return fmt.Errorf("identify local CLI user: %w", err) }
-		// The OS account is an authenticated local principal, not an administrator.
-		// Default policy still requires confirmation for writes and denies destructive actions.
-		ctx = authorization.WithPrincipal(ctx, authorization.Principal{ID:"local:"+currentUser.Uid, Type:"local_process"})
+		principal := authorization.Principal{ID:"local:"+currentUser.Uid, Type:"local_admin"}
+		handler,closeStore,err:=newHandler(principal); if err!=nil{return err}; defer closeStore()
+		// SSH access is the local CLI trust boundary: a user able to execute UST
+		// commands on this host is treated as a local administrator. Remote MCP
+		// adapters must never inherit or synthesize this local principal.
+		ctx = authorization.WithPrincipal(ctx, principal)
 		result,err:=handler.Call(ctx,toolName,input); if err!=nil{return err}
 		return writeJSON(stdout,result)
 	default:
@@ -74,7 +77,7 @@ func configsSummary(configs []providerconfig.Config) []providerSummary {
 	return out
 }
 
-func newHandler() (*toolhandler.Handler,func(),error) {
+func newHandler(principal authorization.Principal) (*toolhandler.Handler,func(),error) {
 	configDir,err:=resolveConfigDir(); if err!=nil{return nil,func(){},err}
 	configs,err:=providerconfig.LoadDirectory(configDir); if err!=nil{return nil,func(){},err}
 	if len(configs)==0 { return nil,func(){},errors.New("no provider configurations are installed") }
@@ -92,7 +95,15 @@ func newHandler() (*toolhandler.Handler,func(),error) {
 	store,err:=purchase.OpenSQLiteStore(dbPath); if err!=nil{return nil,func(){},err}
 	service,err:=purchase.NewServiceWithStore(store,providers...)
 	if err!=nil { store.Close(); return nil,func(){},err }
-	handler,err:=toolhandler.New(service,registry)
+	policy := authorization.Policy{
+		Version:"local-cli-admin-v1",
+		Rules:[]authorization.Rule{
+			{PrincipalID:principal.ID, ToolID:"*", Effect:authorization.EffectRead, Decision:authorization.DecisionAllow},
+			{PrincipalID:principal.ID, ToolID:"*", Effect:authorization.EffectWrite, Decision:authorization.DecisionAllow},
+			{PrincipalID:principal.ID, ToolID:"*", Effect:authorization.EffectDestructive, Decision:authorization.DecisionAllow},
+		},
+	}
+	handler,err:=toolhandler.NewWithPolicy(service,policy,registry)
 	if err!=nil { store.Close(); return nil,func(){},err }
 	return handler,func(){_ = store.Close()},nil
 }
