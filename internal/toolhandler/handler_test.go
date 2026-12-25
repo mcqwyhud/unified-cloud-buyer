@@ -212,9 +212,9 @@ func TestRegisteredToolIDsAreImplementedByHandler(t *testing.T) {
 func TestHandlerRejectsUnauthenticatedInvocation(t *testing.T) {
 	service, err := purchase.NewService(fakeProvider{})
 	if err != nil { t.Fatal(err) }
-	handler, err := newTestHandler(service)
+	handler, err := New(service)
 	if err != nil { t.Fatal(err) }
-	if _, err := handler.Call(testAuthorizedContext(), ToolPurchase, json.RawMessage(`{}`)); !errors.Is(err, authorization.ErrUnauthenticated) {
+	if _, err := handler.Call(context.Background(), ToolPurchase, json.RawMessage(`{}`)); !errors.Is(err, authorization.ErrUnauthenticated) {
 		t.Fatalf("expected unauthenticated error before tool execution, got %v", err)
 	}
 }
@@ -222,7 +222,7 @@ func TestHandlerRejectsUnauthenticatedInvocation(t *testing.T) {
 func TestHandlerRequiresConfirmationBeforeWrite(t *testing.T) {
 	service, err := purchase.NewService(fakeProvider{})
 	if err != nil { t.Fatal(err) }
-	handler, err := newTestHandler(service)
+	handler, err := New(service)
 	if err != nil { t.Fatal(err) }
 	ctx := authorization.WithPrincipal(context.Background(), authorization.Principal{ID:"agent", Type:"service"})
 	_, err = handler.Call(ctx, ToolPurchase, json.RawMessage(`{"category":"compute","requirements":{"region":"us"},"quantity":1,"idempotency_key":"must-not-execute"}`))
