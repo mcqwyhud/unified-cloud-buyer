@@ -6,7 +6,7 @@
 
 ## 2. 密钥管理
 
-- 供应商 API 凭据统一保存在 config/credentials.yaml。
+- 供应商 API 凭据统一保存在 config/credentials.yaml，采用可人工直接编辑的明文 YAML；不做静态加密或解密。
 - config/credentials.yaml 已加入 .gitignore；仓库只提供无真实密钥的 credentials.example.yaml。
 - provider.yaml 只保存 credential_ref，不保存 Token、API Key 或密码。
 - 程序不从环境变量读取供应商 API 凭据；缺失凭据时失败关闭。
