@@ -1,4 +1,4 @@
-# Tool Protocol V1：发现、授权与执行状态契约
+# Tool Protocol V1：工具发现与执行状态契约
 
 本文定义 UST 对外协议适配器（包括 SUI MCP）共同遵循的工具契约。UST 是业务执行、参数校验、幂等和执行状态的最终权威；身份认证和用户权限由调用 UST 的外部入口负责。
 
@@ -6,7 +6,7 @@
 
 - Go SDK、CLI、Tool Handler 和外部协议适配器复用同一 Application Service。
 - UST 不实现 MCP，也不要求常驻 HTTP 服务或 Worker。
-- Manifest 是发现元数据，不是授权凭证；客户端展示的 effect、description 和 Schema 均不能替代 UST 执行端校验。
+- Manifest 是工具发现和业务影响描述；客户端展示的 effect、description 和 Schema 均不能替代 UST 执行端校验。
 - UST 不维护管理员、用户、角色、权限策略或认证会话，也不验证 JWT、principal、role、permission 或 approval。
 - SSH 登录并能够执行 UST CLI 的用户即处于本机管理员信任边界；远程适配器（例如 SUI MCP）必须在调用 UST 前自行完成认证和授权。
 - 所有入口在副作用发生前执行相同的参数、业务规则、资源状态、幂等和安全校验；这些执行校验不能被外部适配器替代。
@@ -25,7 +25,7 @@
 - Manifest 中的工具集合必须与 Handler 实际注册集合自动一致，测试不能只验证 JSON 自身格式。
 - provider.call 只能调用 effect=read 的供应商工作流。
 - provider.execute 只能调用 effect=write 的供应商工作流；必须拒绝 read、destructive 及专用业务操作（purchase、renew、renew_batch、release、resource_get）。不能仅依赖 Manifest effect。
-- destructive 操作只能经专用生命周期业务入口，并执行资源身份、状态和权限校验。
+- destructive 操作只能经专用生命周期业务入口，并执行资源身份和状态校验。
 - 供应商配置不存在的工作流不得出现在运行时可执行能力中。Manifest 描述 UST 的稳定工具入口，不承诺某供应商具备某项能力。
 
 ## 3. 调用边界
@@ -42,7 +42,7 @@ UST 不提供通用的“确认凭证”或“已批准”参数。调用方不�
 
 ## 4. 统一执行请求与响应
 
-适配器提交 tool_id、input、可选 request_id，以及写/破坏性请求必需的 idempotency_key。principal 和授权上下文通过进程内可信 context 传递，不属于 JSON 请求体。
+适配器提交 tool_id、input、可选 request_id，以及写/破坏性请求必需的 idempotency_key。调用方身份和权限上下文不属于 UST 工具协议。
 
 统一响应外层字段：
 - schemaVersion：响应契约版本。
@@ -60,7 +60,6 @@ UST 不提供通用的“确认凭证”或“已批准”参数。调用方不�
 - succeeded：操作已完成且结果已持久化。
 - failed：操作明确失败，且已确认没有未知副作用。
 - pending：操作已受理或仍在执行；不代表资源已经就绪。
-- requires_confirmation：等待授权确认，尚未触发副作用。
 - result_unknown：外部写请求可能已被供应商接受，但 UST 无法确认最终结果。
 
 内部细节（例如 reserved、submitting、accepted、provisioning、fulfilled、rejected）可保留，但必须映射到上述稳定状态。不能把 accepted/provisioning 映射成 succeeded。
@@ -78,7 +77,7 @@ UST 不提供通用的“确认凭证”或“已批准”参数。调用方不�
 ## 6. 幂等与执行记录
 
 所有写和 destructive 操作必须提供 idempotency_key。UST 对 key 与规范化请求摘要绑定：
-- 同一主体/工具/幂等键及相同请求：返回已有执行记录或当前状态。
+- 同一工具/幂等键及相同请求：返回已有执行记录或当前状态。
 - 相同幂等键但请求摘要不同：返回冲突。
 - 并发重复提交：只有一个执行者能够取得执行权。
 - 写请求越过外部副作用边界前，必须持久化 submitting。
@@ -107,7 +106,7 @@ INVALID_ARGUMENT、IDEMPOTENCY_CONFLICT、EXECUTION_IN_PROGRESS、RESULT_UNKNOWN
 
 - Manifest schemaVersion 与执行响应 schemaVersion 独立演进。
 - 工具 ID 一经发布不得改变含义；废弃工具先标记 deprecated 并保留迁移窗口。
-- 新增工具必须同时增加 Handler 注册、Manifest Schema、权限策略测试、执行状态测试和适配器契约测试。
+- 新增工具必须同时增加 Handler 注册、Manifest Schema、参数校验测试、执行状态测试和适配器契约测试。
 - 新增供应商工作流不应要求修改 MCP；只有新增稳定业务工具时才需要扩展 Manifest。
 - 协议变更必须提供 JSON Schema 和契约测试样例。
 
