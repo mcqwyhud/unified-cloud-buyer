@@ -1,6 +1,8 @@
 package toolhandler
 
-// Stable tool identifiers shared by dispatch, discovery and contract tests.
+import "encoding/json"
+
+// Stable identifiers used by the dispatch implementation.
 const (
 	ToolPurchase = "purchase"
 	ToolPurchaseGet = "purchase.get"
@@ -14,19 +16,21 @@ const (
 	ToolResourceRelease = "resource.release"
 )
 
-// RegisteredToolIDs returns a copy-safe ordered list of the stable tool IDs.
-// Keep dispatch cases tied to these constants; contract tests verify each is handled.
+// RegisteredToolIDs derives the public tool list from the manifest so discovery
+// has one catalog source. The contract test verifies every manifest ID is routed
+// by Handler.Call and that no duplicate IDs are published.
 func RegisteredToolIDs() []string {
-	return []string{
-		ToolPurchase,
-		ToolPurchaseGet,
-		ToolResourceRenewGet,
-		ToolResourceReleaseGet,
-		ToolProviderCall,
-		ToolProviderExecute,
-		ToolResourceGet,
-		ToolResourceRenew,
-		ToolResourceRenewBatch,
-		ToolResourceRelease,
+	var manifest struct {
+			Tools []struct {
+			ID string `json:"id"`
+		} `json:"tools"`
 	}
+	if err := json.Unmarshal(Manifest(), &manifest); err != nil {
+		return nil
+	}
+	ids := make([]string, 0, len(manifest.Tools))
+	for _, tool := range manifest.Tools {
+		ids = append(ids, tool.ID)
+	}
+	return ids
 }
