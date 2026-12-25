@@ -8,66 +8,25 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/mcqwyhud/unified-service-tool/internal/authorization"
 	"github.com/mcqwyhud/unified-service-tool/internal/catalog"
 	"github.com/mcqwyhud/unified-service-tool/internal/purchase"
 )
 
-type Handler struct { purchases *purchase.Service; registry *catalog.Registry; policy authorization.Policy }
+type Handler struct { purchases *purchase.Service; registry *catalog.Registry }
 
 func New(purchases *purchase.Service, registries ...*catalog.Registry) (*Handler,error) {
 	if purchases==nil { return nil,errors.New("purchase service is required") }
-	handler:=&Handler{purchases:purchases, policy: authorization.Policy{Version:"default-v1"}}
+	handler:=&Handler{purchases:purchases}
 	if len(registries)>0 { handler.registry=registries[0] }
 	return handler,nil
 }
 
-// NewWithPolicy constructs a handler whose every invocation is authorized.
-func NewWithPolicy(purchases *purchase.Service, policy authorization.Policy, registries ...*catalog.Registry) (*Handler, error) {
-	if purchases == nil { return nil, errors.New("purchase service is required") }
-	if err := policy.Validate(); err != nil { return nil, fmt.Errorf("validate authorization policy: %w", err) }
-	handler, err := New(purchases, registries...)
-	if err != nil { return nil, err }
-	handler.policy = policy
-	return handler, nil
-}
-
-var (
-	ErrConfirmationRequired = errors.New("tool execution requires an explicit confirmation")
-	ErrAuthorizationDenied = errors.New("tool execution denied by authorization policy")
-)
-
-func toolEffect(toolID string) (authorization.Effect, error) {
-	var manifest struct {
-		Tools []struct { ID string `json:"id"`; Effect authorization.Effect `json:"effect"` } `json:"tools"`
-	}
-	if err := json.Unmarshal(Manifest(), &manifest); err != nil { return "", fmt.Errorf("read tool manifest: %w", err) }
-	for _, tool := range manifest.Tools {
-		if tool.ID == toolID {
-			if tool.Effect != authorization.EffectRead && tool.Effect != authorization.EffectWrite && tool.Effect != authorization.EffectDestructive {
-				return "", fmt.Errorf("tool %q has invalid effect metadata", toolID)
-			}
-			return tool.Effect, nil
-		}
-	}
-	return "", fmt.Errorf("unknown tool %q", toolID)
-}
 
 // ToolIDs returns the stable tool identifiers supported by this handler.
 func (h *Handler) ToolIDs() []string { return RegisteredToolIDs() }
 
 // Call is the protocol-neutral entry point used by CLI and future MCP adapters.
 func (h *Handler) Call(ctx context.Context,name string,input json.RawMessage)(any,error) {
-	effect, err := toolEffect(name)
-	if err != nil { return nil, err }
-	decision, err := h.policy.Authorize(ctx, authorization.Request{ToolID:name, Effect:effect})
-	if err != nil { return nil, err }
-	switch decision.Decision {
-	case authorization.DecisionDeny: return nil, ErrAuthorizationDenied
-	case authorization.DecisionRequireConfirmation: return nil, ErrConfirmationRequired
-	case authorization.DecisionAllow:
-	default: return nil, ErrAuthorizationDenied
-	}
 	switch name {
 	case ToolPurchase:
 		var request purchase.Request
