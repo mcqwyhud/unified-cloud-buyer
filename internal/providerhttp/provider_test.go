@@ -72,8 +72,8 @@ func TestProviderDiscoverMergesConfiguredOfferEnrichment(t *testing.T) {
 		switch r.URL.Path {
 		case "/plans":
 			_ = json.NewEncoder(w).Encode(map[string]any{"offers":[]purchase.Offer{
-				{ID:"1xCPU-2GB",ProductID:"1xCPU-2GB",Available:true},
-				{ID:"2xCPU-4GB",ProductID:"2xCPU-4GB",Available:true},
+				{ID:"1xCPU-2GB",ProductID:"1xCPU-2GB",Available:true,Attributes:map[string]json.RawMessage{"region":json.RawMessage(`"fi-hel1"`)}},
+				{ID:"2xCPU-4GB",ProductID:"2xCPU-4GB",Available:true,Attributes:map[string]json.RawMessage{"region":json.RawMessage(`"fi-hel1"`)}},
 			}})
 		case "/prices":
 			if r.URL.Query().Get("zone")!="fi-hel1" { t.Errorf("unexpected price zone: %q",r.URL.Query().Get("zone")) }
@@ -111,7 +111,7 @@ func TestProviderDiscoverMergesConfiguredOfferEnrichment(t *testing.T) {
 	provider,err:=New(cfg,providerruntime.New(server.Client())); if err!=nil { t.Fatal(err) }
 	req:=purchase.Request{
 		Category:"compute.virtual-machine",
-		Requirements:map[string]json.RawMessage{"vcpu":json.RawMessage("1")},
+		Requirements:map[string]json.RawMessage{"region":json.RawMessage(`"fi-hel1"`)},
 		Parameters:map[string]json.RawMessage{"zone":json.RawMessage(`"fi-hel1"`)},
 		Quantity:1,IdempotencyKey:"discover-price",
 	}
