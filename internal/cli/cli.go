@@ -7,12 +7,10 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"os/user"
 	"path/filepath"
 	"sort"
 	"strings"
 
-	"github.com/mcqwyhud/unified-service-tool/internal/authorization"
 	"github.com/mcqwyhud/unified-service-tool/internal/catalog"
 	"github.com/mcqwyhud/unified-service-tool/internal/providerconfig"
 	"github.com/mcqwyhud/unified-service-tool/internal/providerhttp"
@@ -54,14 +52,7 @@ func Run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 			if toolName=="renew" { toolName="resource.renew" }
 		}
 		input,err:=readInput(stdin,fileArg); if err!=nil{return err}
-		currentUser, err := user.Current()
-		if err != nil { return fmt.Errorf("identify local CLI user: %w", err) }
-		principal := authorization.Principal{ID:"local:"+currentUser.Uid, Type:"local_admin"}
-		handler,closeStore,err:=newHandler(principal); if err!=nil{return err}; defer closeStore()
-		// Direct CLI execution trusts the SSH/local account boundary. For MCP calls,
-		// SUI MCP must complete Master authentication and permission checks before
-		// starting this process; UST does not implement that remote authorization.
-		ctx = authorization.WithPrincipal(ctx, principal)
+		handler,closeStore,err:=newHandler(); if err!=nil{return err}; defer closeStore()
 		result,err:=handler.Call(ctx,toolName,input); if err!=nil{return err}
 		return writeJSON(stdout,result)
 	default:
@@ -76,7 +67,7 @@ func configsSummary(configs []providerconfig.Config) []providerSummary {
 	return out
 }
 
-func newHandler(principal authorization.Principal) (*toolhandler.Handler,func(),error) {
+func newHandler() (*toolhandler.Handler,func(),error) {
 	configDir,err:=resolveConfigDir(); if err!=nil{return nil,func(){},err}
 	configs,err:=providerconfig.LoadDirectory(configDir); if err!=nil{return nil,func(){},err}
 	if len(configs)==0 { return nil,func(){},errors.New("no provider configurations are installed") }
@@ -94,15 +85,7 @@ func newHandler(principal authorization.Principal) (*toolhandler.Handler,func(),
 	store,err:=purchase.OpenSQLiteStore(dbPath); if err!=nil{return nil,func(){},err}
 	service,err:=purchase.NewServiceWithStore(store,providers...)
 	if err!=nil { store.Close(); return nil,func(){},err }
-	policy := authorization.Policy{
-		Version:"local-cli-admin-v1",
-		Rules:[]authorization.Rule{
-			{PrincipalID:principal.ID, ToolID:"*", Effect:authorization.EffectRead, Decision:authorization.DecisionAllow},
-			{PrincipalID:principal.ID, ToolID:"*", Effect:authorization.EffectWrite, Decision:authorization.DecisionAllow},
-			{PrincipalID:principal.ID, ToolID:"*", Effect:authorization.EffectDestructive, Decision:authorization.DecisionAllow},
-		},
-	}
-	handler,err:=toolhandler.NewWithPolicy(service,policy,registry)
+	handler,err:=toolhandler.New(service,registry)
 	if err!=nil { store.Close(); return nil,func(){},err }
 	return handler,func(){_ = store.Close()},nil
 }
