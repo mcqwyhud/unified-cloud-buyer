@@ -26,6 +26,11 @@ func Run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 	if len(args)==0 { printUsage(stdout); return nil }
 	switch args[0] {
 	case "version": _,err:=fmt.Fprintln(stdout,version); return err
+	case "tools":
+		if len(args)!=2 || args[1]!="list" { return errors.New("usage: ust tools list") }
+		// Manifest is the single source of truth for protocol adapters.
+		_,err:=stdout.Write(append(toolhandler.Manifest(), '\n'))
+		return err
 	case "help","-h","--help": printUsage(stdout); return nil
 	case "providers":
 		if len(args)<2 || (args[1]!="list" && args[1]!="validate") { return errors.New("usage: ust providers list|validate") }
@@ -123,6 +128,7 @@ func printUsage(w io.Writer) {
 	fmt.Fprintln(w,"")
 	fmt.Fprintln(w,"用法:")
 	fmt.Fprintln(w,"  ust version")
+	fmt.Fprintln(w,"  ust tools list")
 	fmt.Fprintln(w,"  ust providers list|validate")
 	fmt.Fprintln(w,"  ust capabilities list")
 	fmt.Fprintln(w,"  ust purchase <request.json|->")
