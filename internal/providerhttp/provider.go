@@ -66,6 +66,7 @@ func (p *Provider) Discover(ctx context.Context,request purchase.Request)([]purc
 			}
 			name:=fmt.Sprintf("discover_offer_enrichment_%d",i)
 			enrichmentOperation:=providerconfig.Operation{Effect:"read",Method:enrichment.Method,Path:enrichment.Path,AuthProfile:enrichment.AuthProfile,MaxResponseBytes:operation.MaxResponseBytes,Timeout:operation.Timeout}
+			for key:=range enrichment.QueryTemplates { enrichmentOperation.AllowedQueryParameters=append(enrichmentOperation.AllowedQueryParameters,key) }
 			if enrichmentOperation.AuthProfile=="" { enrichmentOperation.AuthProfile=operation.AuthProfile }
 			cfg:=p.config
 			cfg.Operations=make(map[string]providerconfig.Operation,len(p.config.Operations)+1)
