@@ -35,6 +35,20 @@ operations:
     definitive_failure_status: [400, 401, 403]
 `
 
+func TestOfferEnrichmentConfigLoadsAndValidates(t *testing.T) {
+	yaml:=strings.Replace(validYAML,
+		"    path: /v1/products\n    auth_profile: main",
+		"    path: /v1/products\n    auth_profile: main\n    offer_enrichments:\n      - method: GET\n        path: /v1/prices\n        query_templates:\n          zone: \"{{request.parameters.zone}}\"\n        response_mapping:\n          price.amount: response.prices.zone.0.plan.price\n          price.currency: response.prices.currency\n        response_defaults:\n          price.period: hour",1)
+	cfg,err:=Load(strings.NewReader(yaml))
+	if err!=nil { t.Fatal(err) }
+	enrichments:=cfg.Operations["discover"].OfferEnrichments
+	if len(enrichments)!=1 || enrichments[0].Path!="/v1/prices" || enrichments[0].ResponseDefaults["price.period"]!="hour" {
+		t.Fatalf("unexpected offer enrichment config: %+v",enrichments)
+	}
+	bad:=strings.Replace(yaml,"path: /v1/prices","path: /v1/../prices",1)
+	if _,err:=Load(strings.NewReader(bad)); err==nil { t.Fatal("expected unsafe enrichment path rejection") }
+}
+
 func TestLoadValidConfig(t *testing.T) {
 	cfg, err := Load(strings.NewReader(validYAML))
 	if err != nil { t.Fatal(err) }
