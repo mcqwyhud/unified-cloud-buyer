@@ -4,42 +4,39 @@
 
 ## 已完成的核心能力
 
-- [x] 统一采购领域模型与 Application Service。
-- [x] 统一资源查询、续费与释放接口。
+- [x] 统一采购、报价、订单和资源生命周期领域模型。
 - [x] Go SDK、CLI、协议无关 Tool Handler 共用同一业务层。
-- [x] SQLite 持久化幂等；写操作前保存 submitting。
+- [x] SQLite 持久化幂等、跨进程原子 claim、写请求前保存 submitting。
 - [x] 未知写结果进入 result_unknown，不自动重放。
-- [x] Provider YAML 严格加载和安全校验。
-- [x] JSON / Form / XML 基础编解码。
-- [x] Bearer、Basic、API Key、多自定义请求头本地 YAML 凭证文件认证。
-- [x] 受限 Path / Query / Header / Body 字段映射。
+- [x] Provider YAML 严格加载与安全校验。
+- [x] JSON / Form / XML 基础编解码及多种本地凭证文件认证。
+- [x] 受限 Path / Query / Header / Body 字段映射和独立 JSON 请求体模板。
+- [x] provider.call 通用只读工作流和受限 provider.execute 通用写工作流。
 - [x] 购买响应按配置映射一对多 resources[]，产品特有字段进入动态 attributes。
-- [x] 资源查询按配置执行只读补充查询，并合并到统一 Resource 的动态 attributes。
-- [x] POST JSON 只读 API、JSON 业务成功条件。
-- [x] Vultr 套餐发现、创建、实例查询和实例释放 YAML。
-- [x] CI 执行 go test ./...。
+- [x] 资源查询按配置执行只读 enrichments，并合并到统一 Resource。
+- [x] 阿里云 RPC HMAC-SHA1 通用签名能力。
+- [x] 价格金额无损解析；币种或计价周期不一致时拒绝不可比价格。
+- [x] Vultr、UpCloud、阿里云 ECS、阿里云域名、OnesProxy 静态/动态住宅及 Rainproxy 的配置接入（各供应商操作范围以配置目录为准）。
+- [x] CI 自动执行 Go 测试、Provider 配置校验、静态检查及多平台构建。
 
-## 仍需完成的验证
+## 后续验证与改进
 
-- [ ] 使用 Vultr 受控账户验证套餐发现、创建、查询和删除；删除测试必须使用专门测试实例。
-- [ ] 使用 OnesProxy 受控账户验证静态/动态住宅套餐查询、购买及资源查询；购买会产生费用，必须经明确授权后执行。
-- [ ] 确认供应商返回结构与当前映射长期一致。
-- [ ] 为只返回异步任务编号的供应商补充官方任务查询 workflow；当前不提供自动轮询。
-- [ ] 为通用查询模板补充安全的查询参数值转换能力，以覆盖 JSON 数组参数等 API 输入（例如阿里云 DescribeInstances 的 InstanceIds），再补齐操作系统名称等信息。
-- [ ] 真实供应商未知结果对账流程；当前只提供状态查询，不自动恢复。
-- [x] OnesProxy 静态住宅和动态住宅配置接入；未配置释放，动态住宅续费暂不接入。
-- [ ] 更多供应商按官方 API 逐家接入，并验证其 API 是否能由现有受限映射表达。
+- [ ] 在获得明确授权后，逐家使用受控账户验证供应商 API；采购和释放测试必须评估真实费用及不可逆影响。
+- [ ] 为返回异步任务编号的供应商补充官方任务查询 workflow，并由调用方按需查询；当前没有通用自动轮询引擎。
+- [ ] 建立 result_unknown 的人工对账操作说明；在没有可靠供应商查询依据前不自动恢复或重放。
+- [ ] 根据真实接入需求评估通用分页能力。
+- [ ] 根据真实接入需求评估 OpenAPI 配置生成辅助工具。
+- [ ] 按官方 API 文档逐家接入新供应商，并先判断现有 Runtime 是否能安全表达。
 
 ## 明确暂缓/不做
 
-- 不做 CEL 表达式引擎。
-- 不做 Workflow DAG / Interpreter。
+- 不做 CEL 表达式引擎、Workflow DAG / Interpreter 或任意脚本执行。
 - 不做常驻 HTTP Server、worker、内置定时器。
-- 不做供应商专用 Go 插件或任意脚本执行。
-- 不预先建设通用分页 DSL、异步轮询引擎、OAuth；只有真实供应商接入证明必要时，才增加最小可复用实现。阿里云 RPC 签名已按真实接入需求实现。
-- 不做财务、余额或账单系统。
+- 不做供应商专用 Go 插件或产品类型分支。
+- 不预先建设通用分页 DSL、异步轮询引擎、OAuth 自动换 Token 或 AWS SigV4；由真实供应商 API 需求驱动最小通用扩展。
+- 不做财务、预算、余额管理或账单系统。
 - API 凭证统一从 config/credentials.yaml 读取，不支持环境变量认证。
 
 ## 交付原则
 
-优先保持代码与配置简单。新增通用能力必须由真实 API 用例驱动，并附测试和文档；配置结构校验、Mock 测试、真实 API 验证必须分别标注。
+优先保持代码与配置简单。新增通用能力必须由真实 API 用例驱动，并附测试和文档；配置校验、Mock 测试和真实 API 验证必须分别标注。

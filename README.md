@@ -1,23 +1,22 @@
 # 统一服务工具（Unified Service Tool）
 
-一个按需执行、可嵌入 Go SDK、配置驱动的通用云服务采购工具。VPS、住宅 IP、代理、存储等品类共用同一套采购与资源生命周期业务层。
+一个按需执行、可嵌入 Go SDK、配置驱动的通用云服务采购工具。虚拟机、住宅 IP、代理、域名、存储等品类共用同一套采购与资源生命周期业务层。
 
-> Go SDK、CLI、协议无关 Tool Handler 共用同一业务服务；供应商具体能力由配置目录中的工作流文件决定。
+> Go SDK、CLI、协议无关 Tool Handler 共用同一业务服务；供应商具体能力由配置目录中的 workflow 文件决定。
 
 ## 设计边界
 
 - 按需执行，不监听 HTTP 端口、不运行常驻 Worker。
 - 不实现 MCP 客户端或服务端；外部适配器调用协议无关 Tool Handler。
-- UST 不负责管理员身份认证或权限管理；SSH 用户能够执行本机 CLI 即视为管理员，远程适配器必须在调用 UST 前自行完成认证和授权。
-- 所有 YAML 统一放在 config/。
-- 一个供应商一个目录，一个 API 操作一个 workflow YAML，一个请求体一个 JSON 模板文件；商品与套餐由 discover 实时获取，不维护静态商品目录。
-- 工作流文件存在即代表支持该操作；没有文件就不支持。
-- discover 是可选操作；不支持目录发现的供应商仍可配置购买等工作流，由上层业务系统手工维护目录。发现结果中的价格属于供应商采购报价，不代表上层销售价格。
+- UST 不负责管理员身份认证或权限管理；能够通过 SSH 登录主机并执行 CLI 即处于本机管理员信任边界。远程适配器必须在调用 UST 前自行完成认证和授权。
+- 所有 YAML 配置统一放在 config/。
+- 一个供应商一个目录，一个 API 操作一个 workflow YAML；复杂请求体使用独立 JSON 模板。
+- workflow 文件存在表示配置了该操作；没有文件就不支持该操作。
+- discover 是可选操作；不支持目录发现的供应商仍可配置购买等工作流，由上层手工维护目录。
 - 新增供应商原则上只新增 YAML/JSON 配置，不修改 Go 代码。
 - 不执行配置中的 Shell、Python、JavaScript、CEL 或其他任意代码。
 - 写请求结果未知时进入 result_unknown，不自动重放。
-- 多资源续费使用专用 `resource.renew.batch`，先验证资源身份和可续费状态，再执行幂等批量工作流；通用 `provider.execute` 不可调用续费工作流。
-- 价格是可选筛选信息，不建设财务系统。
+- 价格是可选筛选信息，不建设财务系统；不同币种或计价周期的价格不可直接比较。
 
 ## Go SDK
 
@@ -41,7 +40,7 @@ defer client.Close()
 result, err := client.Purchase(ctx, ust.Request{
     Category: "compute.virtual-machine",
     Requirements: map[string]json.RawMessage{
-        "region": json.RawMessage([]byte("\\\"lax\\\"")),
+        "region": json.RawMessage([]byte("\\"lax\\"")),
     },
     Quantity: 1,
     IdempotencyKey: "stable-request-key",
@@ -76,11 +75,12 @@ ust renew renewal.json
 ust tool resource.get resource.json
 ust tool resource.renew.batch renew-batch.json
 ust tool resource.release release.json
-ust tool provider.call provider-list.json  # 调用供应商只读工作流（包括可选 discover）
+ust tool provider.call provider-list.json
 ```
 
-工具输入为 JSON 文件，也可通过标准输入 - 传入。环境变量：UST_CONFIG_DIR、UST_DB_PATH。
-管理员目录同步可通过 `ust tool provider.call -` 执行只读 `discover`，标准输入示例：
+工具输入为 JSON 文件，也可通过标准输入 `-` 传入。运行参数环境变量：UST_CONFIG_DIR、UST_DB_PATH。供应商 API 凭证不从环境变量读取，只从 config/credentials.yaml 读取。
+
+通用只读工作流调用示例：
 
 ```json
 {
@@ -90,8 +90,7 @@ ust tool provider.call provider-list.json  # 调用供应商只读工作流（�
 }
 ```
 
-UST 只返回规范化供应商目录/采购报价，不计算 SUI 售价；没有 discover 工作流的供应商应由上层手工维护目录。
-
+UST 返回规范化供应商目录/采购报价，不计算 SUI 售价；没有 discover 工作流的供应商由上层手工维护目录。
 
 ## 配置目录
 
@@ -107,26 +106,29 @@ config/
             ├── discover.yaml
             ├── purchase.yaml
             ├── resource_get.yaml
-            ├── list.yaml
             ├── renew.yaml
             ├── release.yaml
             └── templates/*.json
 ```
 
-以上操作文件均按供应商实际支持情况选择创建，不要求全部存在。目录可使用供应商中文名；provider.id 保持稳定的小写英文标识，凭证仍按 provider.id 归档。
+以上操作文件按供应商实际支持情况选择创建，不要求全部存在。目录可使用供应商中文名；provider.id 保持稳定的小写英文标识，凭证按 provider.id 归档。
 
-首次使用请复制 config/credentials.example.yaml 为 config/credentials.yaml，填写供应商密钥，并将文件权限设为仅当前用户可读写（Linux/macOS 可执行 chmod 600 config/credentials.yaml）。API 凭证只从该文件读取，不读取环境变量。
+首次使用请复制 config/credentials.example.yaml 为 config/credentials.yaml，填写供应商密钥，并将文件权限设为仅当前用户可读写（Linux/macOS 可执行 chmod 600 config/credentials.yaml）。凭证文件为便于人工编辑的明文 YAML，已加入 .gitignore，不得提交到 Git。
 
 ## 当前供应商配置
 
-| 供应商 | 已配置操作 | 说明 |
+| 供应商 | 已配置操作概览 | 说明 |
 |---|---|---|
-| [Vultr](config/providers/vultr/) | 发现、购买、列表、查询、释放 | YAML 配置；真实账户端到端验证待完成 |
-| [UpCloud](config/providers/upcloud/) | 发现、购买、查询、释放 | 仅新增配置文件；真实账户端到端验证待完成 |
-| [阿里云](config/providers/%E9%98%BF%E9%87%8C%E4%BA%91/) | ECS 规格发现、购买、查询、释放 | 通用 RPC HMAC-SHA1 签名；真实账户端到端验证待完成 |
-| [OnesProxy 静态住宅](config/providers/OnesProxy静态住宅/) | 发现、购买、列表、查询、续费、余额、带宽查询、业务标签查询 | 原生 ISP、广播 ISP；资源通过订单号查询列表解析 |
-| [OnesProxy 动态住宅](config/providers/OnesProxy动态住宅/) | 发现、购买、查询、账户详情、地区查询、连接生成、余额、子账户列表/详情 | 动态住宅流量套餐；子账户需先在供应商后台创建/分配 |
-| Example | 发现、购买、查询、续费 | .invalid 地址，仅作格式示例 |
+| [Vultr](config/providers/vultr/) | 发现、购买、实例列表/查询、释放 | 无独立续费 workflow |
+| [UpCloud](config/providers/upcloud/) | 发现（按 zone 补充小时价格）、购买、查询、释放 | 释放前服务器必须停止；默认保留附属存储 |
+| [阿里云 ECS](config/providers/阿里云/) | 规格发现、按量购买、查询（含磁盘/系统信息）、释放 | 异步创建；释放有供应商前置条件 |
+| [阿里云域名](config/providers/阿里云域名/) | 域名注册购买 | TaskNo 仅表示任务受理，未配置任务查询 |
+| [OnesProxy 静态住宅](config/providers/OnesProxy静态住宅/) | 发现、购买、订单资源列表、查询、续费及只读辅助查询 | 未配置释放 |
+| [OnesProxy 动态住宅](config/providers/OnesProxy动态住宅/) | 发现、购买、账户/资源查询、地区、连接及子账户只读查询 | 未配置释放和独立续费 |
+| [Rainproxy](config/providers/Rainproxy/) | 静态 Dedicated ISP IP 发现、购买 | 未配置资源查询、续费和释放 |
+| [Example](config/providers/example/) | 格式示例 | .invalid 地址，不可用于真实采购 |
+
+配置存在或 CI 校验通过不代表真实账户端到端验证。详细操作、限制和验证状态见[供应商清单](docs/SUPPORTED_PROVIDERS.md)。
 
 ## 文档
 
@@ -134,8 +136,10 @@ config/
 - [开发进度](docs/DEVELOPMENT.md)
 - [路线图](docs/ROADMAP.md)
 - [业务工具契约](docs/TOOL_CONTRACT.md)
+- [工具协议 V1](docs/TOOL_PROTOCOL_V1.md)
 - [资源生命周期](docs/RESOURCE_LIFECYCLE.md)
 - [供应商配置格式](docs/PROVIDER_FORMAT.md)
+- [供应商清单](docs/SUPPORTED_PROVIDERS.md)
 - [OnesProxy 住宅代理接入说明](docs/ONESPROXY.md)
 - [AI 供应商配置生成规范](docs/AI_PROVIDER_BUILDER.md)
 - [AI 开发协作规范](docs/AI_DEVELOPMENT.md)
