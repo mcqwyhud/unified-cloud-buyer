@@ -19,6 +19,7 @@ offer_enrichments:
     query_templates:
       zone: "{{request.parameters.zone}}"
     response_mapping:
+      attributes.region: request.parameters.zone
       price.amount: "response.prices.zone.0.server_plan_{{offer.product_id}}.price"
       price.currency: response.prices.currency
     response_defaults:
