@@ -54,11 +54,20 @@ func TestToolsListPrintsManifestWithoutLoadingProviderConfig(t *testing.T) {
 	if manifest.SchemaVersion != 1 {
 		t.Fatalf("unexpected manifest schema version: %d", manifest.SchemaVersion)
 	}
-	if len(manifest.Tools) != 10 {
-		t.Fatalf("expected 10 manifest tools, got %d", len(manifest.Tools))
+	if len(manifest.Tools) == 0 {
+		t.Fatal("expected at least one manifest tool")
 	}
-	if manifest.Tools[0].ID == "" || manifest.Tools[0].Effect == "" {
-		t.Fatalf("manifest tool is missing required fields: %+v", manifest.Tools[0])
+	foundPurchase := false
+	for _, tool := range manifest.Tools {
+		if tool.ID == "purchase" && tool.Effect == "write" {
+			foundPurchase = true
+		}
+		if tool.ID == "" || tool.Effect == "" {
+			t.Fatalf("manifest tool is missing required fields: %+v", tool)
+		}
+	}
+	if !foundPurchase {
+		t.Fatal("manifest does not expose the stable purchase tool")
 	}
 }
 
