@@ -9,8 +9,8 @@ import (
 	"os"
 	"os/user"
 	"path/filepath"
-	"strings"
 	"sort"
+	"strings"
 
 	"github.com/mcqwyhud/unified-service-tool/internal/authorization"
 	"github.com/mcqwyhud/unified-service-tool/internal/catalog"
@@ -58,9 +58,9 @@ func Run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 		if err != nil { return fmt.Errorf("identify local CLI user: %w", err) }
 		principal := authorization.Principal{ID:"local:"+currentUser.Uid, Type:"local_admin"}
 		handler,closeStore,err:=newHandler(principal); if err!=nil{return err}; defer closeStore()
-		// SSH access is the local CLI trust boundary: a user able to execute UST
-		// commands on this host is treated as a local administrator. Remote MCP
-		// adapters must never inherit or synthesize this local principal.
+		// Direct CLI execution trusts the SSH/local account boundary. For MCP calls,
+		// SUI MCP must complete Master authentication and permission checks before
+		// starting this process; UST does not implement that remote authorization.
 		ctx = authorization.WithPrincipal(ctx, principal)
 		result,err:=handler.Call(ctx,toolName,input); if err!=nil{return err}
 		return writeJSON(stdout,result)
