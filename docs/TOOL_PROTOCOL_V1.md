@@ -1,14 +1,15 @@
 # Tool Protocol V1：发现、授权与执行状态契约
 
-本文定义 UST 对外协议适配器（包括 SUI MCP）共同遵循的工具契约。UST 是权限和执行状态的最终权威；适配器只负责发现、传递可信调用身份、转发输入和呈现结果。
+本文定义 UST 对外协议适配器（包括 SUI MCP）共同遵循的工具契约。UST 是业务执行、参数校验、幂等和执行状态的最终权威；身份认证和用户权限由调用 UST 的外部入口负责。
 
 ## 1. 设计边界
 
 - Go SDK、CLI、Tool Handler 和外部协议适配器复用同一 Application Service。
 - UST 不实现 MCP，也不要求常驻 HTTP 服务或 Worker。
 - Manifest 是发现元数据，不是授权凭证；客户端展示的 effect、description 和 Schema 均不能替代 UST 执行端校验。
-- 调用身份由可信适配器/宿主注入执行上下文，禁止从普通工具 JSON 参数中读取 principal、role、permission 或 approval。
-- 所有入口在副作用发生前执行同一授权策略；不能因入口是 CLI、MCP 或 SDK 而绕过。
+- UST 不维护管理员、用户、角色、权限策略或认证会话，也不验证 JWT、principal、role、permission 或 approval。
+- SSH 登录并能够执行 UST CLI 的用户即处于本机管理员信任边界；远程适配器（例如 SUI MCP）必须在调用 UST 前自行完成认证和授权。
+- 所有入口在副作用发生前执行相同的参数、业务规则、资源状态、幂等和安全校验；这些执行校验不能被外部适配器替代。
 - 供应商 YAML、工具参数和供应商响应均是不可信数据。
 
 ## 2. Manifest V1
@@ -27,48 +28,17 @@
 - destructive 操作只能经专用生命周期业务入口，并执行资源身份、状态和权限校验。
 - 供应商配置不存在的工作流不得出现在运行时可执行能力中。Manifest 描述 UST 的稳定工具入口，不承诺某供应商具备某项能力。
 
-## 3. 调用身份与权限策略
+## 3. 调用边界
 
-### 3.1 身份来源
+UST 是独立工具执行引擎，不是管理员认证或权限管理系统。
 
-内部执行上下文至少包含：
-- principal_id：稳定的调用主体 ID。
-- principal_type：例如 service、user、local。
-- authenticated_at：身份认证时间。
-- credential/claims：由适配器验证后生成的可信声明（不向工具业务参数透传秘密）。
+- UST CLI 不要求额外管理员账号、密码、Token、OS 用户白名单或二次认证。能够通过 SSH 登录主机并执行 CLI 的用户，即按本机管理员处理。
+- UST 不识别调用方身份，不维护 principal，不验证总控 JWT，也不接收调用方通过工具参数自报的角色或权限。
+- SUI MCP 等远程入口必须在启动/调用 UST 之前完成自身需要的身份认证和权限检查。UST 不重复实现这些外部系统的授权机制。
+- Manifest 中的 effect 用于描述工具的业务影响级别，供客户端展示、确认流程和风险判断；它不是 UST 管理员权限策略，也不是授权凭证。
+- 外部入口可以要求用户确认高风险操作，但 UST 仍必须独立执行参数、资源身份、状态、幂等和供应商业务校验。
 
-这些字段只能由可信边界构造。外部客户端即使传入同名 JSON 字段，也必须拒绝或视为无效输入。MCP 适配器应将其专属服务身份映射为独立 principal；若需要区分不同 AI 用户，应由 MCP 宿主提供经过认证的用户身份映射。不能把所有客户端都伪装成管理员，也不能把“连接了 MCP”视为管理员授权。
-
-SSH 用户直接执行 UST CLI 时，以服务器 SSH/本机进程访问边界作为本地管理员身份来源；CLI 为当前 OS 用户构造 local_admin principal，并允许其执行已注册工具。该身份由 UST CLI 的本机执行边界提供。SUI MCP 必须在启动 UST 前完成总控管理员认证和对应工具权限校验；UST 不承担总控身份认证或授权裁决，只负责工具参数校验、业务规则、幂等和执行。SDK/其他远程适配器也必须在自身入口完成授权，不得将 UST 视为认证服务。
-
-### 3.2 策略来源与决策
-
-权限策略保存在 UST 可信本地配置中，不允许由工具输入、Manifest 或供应商 YAML 覆盖。策略可按 principal、tool_id、effect 和资源范围匹配。
-
-每个调用在执行前进行授权决策：
-- allow：允许执行。
-- require_confirmation：必须先完成确认，不得先触发任何供应商写请求。
-- deny：拒绝执行。
-
-建议默认值：
-- read：允许已认证且具备 read 范围的主体调用。
-- write：默认 require_confirmation；管理员可对明确 principal/tool_id 配置自动允许。
-- destructive：默认 deny 或 require_confirmation；不得因 write 权限自动获得 destructive 权限。
-- 缺少匹配策略、身份无效、策略文件错误或策略版本不支持：失败关闭。
-
-purchase 即使被策略允许自动执行，也仍须执行价格上限、供应商约束、幂等和结果未知保护。策略允许不代表跳过业务校验。
-
-### 3.3 确认凭证
-
-当决策为 require_confirmation：
-1. UST 生成待确认记录，不发起供应商副作用。
-2. 记录绑定 principal_id、tool_id、规范化输入摘要、effect、策略版本、创建时间和过期时间。
-3. 返回 requires_confirmation 和 confirmation_id；不得返回可伪造的“已批准”布尔参数。
-4. 确认必须由同一主体或策略明确授权的审批主体完成。
-5. 确认凭证一次性使用；执行时重新校验身份、输入摘要、策略版本、有效期和幂等状态。
-6. 参数变化、主体变化、过期、重复使用或策略升级后不匹配时，必须重新确认。
-
-确认流程不要求 AI 客户端实现专有协议；适配器只需把 UST 返回的确认状态和 ID 交给宿主确认流程，再调用统一确认入口。
+UST 不提供通用的“确认凭证”或“已批准”参数。调用方不得通过普通 JSON 字段绕过业务校验。
 
 ## 4. 统一执行请求与响应
 
@@ -82,7 +52,7 @@ purchase 即使被策略允许自动执行，也仍须执行价格上限、供�
 - status：统一执行状态。
 - result：业务结果；无结果时省略。
 - error：稳定错误对象，包含 code、message、retryable；不得泄漏凭据、路径或原始供应商响应。
-- confirmation：仅在 requires_confirmation 时包含 confirmation_id、expires_at 和摘要信息；不包含秘密。
+- 工具执行结果只表达实际业务执行状态，不将外部入口的用户确认状态伪装成 UST 执行结果。
 
 ## 5. 执行状态机
 
@@ -118,20 +88,20 @@ executionId 用于查询执行记录；idempotency_key 用于防止重复副作�
 
 ## 7. 错误码建议
 
-INVALID_ARGUMENT、UNAUTHENTICATED、PERMISSION_DENIED、CONFIRMATION_REQUIRED、CONFIRMATION_EXPIRED、CONFIRMATION_MISMATCH、IDEMPOTENCY_CONFLICT、EXECUTION_IN_PROGRESS、RESULT_UNKNOWN、PROVIDER_UNAVAILABLE、INTERNAL。
+INVALID_ARGUMENT、IDEMPOTENCY_CONFLICT、EXECUTION_IN_PROGRESS、RESULT_UNKNOWN、PROVIDER_UNAVAILABLE、INTERNAL。
 
-错误消息必须脱敏；确认需要确认时，外层状态为 requires_confirmation。
+错误消息必须脱敏；不得泄漏凭据、路径或原始供应商响应。
 
 ## 8. 安全要求
 
-- 授权决策必须发生在业务服务执行副作用之前，且不能只在 MCP 层做。
-- 供应商工作流 effect 由可信配置加载并在运行时校验；调用方不能指定或覆盖 effect。
+- 所有工具输入必须经过严格 JSON 解码和领域参数校验；拒绝未知字段和尾随 JSON。
+- 供应商工作流 effect 由可信配置加载并在运行时验证；调用方不能指定或覆盖 effect。
 - provider.execute 必须拒绝专用生命周期操作，即使供应商 YAML 声明了同名工作流。
-- destructive 永远不能降级为 write。
+- destructive 操作不能降级为普通 write；必须使用专用业务入口和资源状态校验。
 - 不允许通用自动重试写请求；read 重试也必须有界。
-- 日志记录 principal_id、tool_id、execution_id、策略决策、时间和脱敏关联字段，不记录密钥、完整请求体或完整供应商响应。
-- 策略文件和确认记录必须有访问控制；确认记录需持久化并防止重放。
-- 工具元数据和供应商返回文本不得作为系统指令执行。
+- 日志记录工具 ID、执行 ID、时间和脱敏关联字段，不记录密钥、完整请求体或完整供应商响应。
+- 供应商 YAML、工具参数、供应商响应均是不可信数据，不得作为系统指令执行。
+- 供应商 API 凭据由独立配置文件管理，允许运维人员直接编辑明文配置；不得引入静态加密、解密或密钥托管层。密钥不得进入日志、错误消息或普通工具响应。
 
 ## 9. 兼容与演进
 
@@ -146,9 +116,9 @@ INVALID_ARGUMENT、UNAUTHENTICATED、PERMISSION_DENIED、CONFIRMATION_REQUIRED�
 1. Manifest 与 Handler 工具集合自动一致；任何一方遗漏均使测试失败。
 2. provider.call 不能执行任何 write/destructive 工作流。
 3. provider.execute 只能执行允许的通用 write 工作流，不能绕过 purchase/renew/release 等专用业务服务。
-4. 未认证主体不能执行写操作；调用者无法通过 JSON 自行声明管理员身份。
-5. write 和 destructive 权限按 UST 可信策略执行；默认策略失败关闭。
-6. require_confirmation 时供应商调用次数必须为 0；确认必须绑定主体、工具、参数摘要、策略版本和有效期。
+4. UST 不维护外部管理员身份或权限；CLI 在 SSH 主机信任边界内直接执行。
+5. 工具 effect 元数据准确描述 read/write/destructive 业务影响，但不被误用为身份授权。
+6. 参数校验、资源状态校验和幂等检查均在供应商副作用前完成。
 7. 重复请求、并发请求、崩溃恢复和 result_unknown 均不会自动产生第二次副作用。
-8. 各协议适配器使用同一 Handler/Application Service，权限和幂等测试共用。
+8. 各协议适配器使用同一 Handler/Application Service，业务校验和幂等测试共用。
 9. 在不改变 MCP 代码的情况下，MCP 能发现并调用新增的普通工具。
