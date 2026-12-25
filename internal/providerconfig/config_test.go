@@ -47,6 +47,10 @@ func TestOfferEnrichmentConfigLoadsAndValidates(t *testing.T) {
 	}
 	bad:=strings.Replace(yaml,"path: /v1/prices","path: /v1/../prices",1)
 	if _,err:=Load(strings.NewReader(bad)); err==nil { t.Fatal("expected unsafe enrichment path rejection") }
+	op:=cfg.Operations["discover"]
+	op.OfferEnrichments[0].ResponseMapping["provider_id"]="response.provider"
+	cfg.Operations["discover"]=op
+	if err:=cfg.Validate(); err==nil { t.Fatal("expected offer identity mapping to be rejected") }
 }
 
 func TestLoadValidConfig(t *testing.T) {
