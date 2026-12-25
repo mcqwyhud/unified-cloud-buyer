@@ -23,7 +23,7 @@ config/
 ## 配置规则
 
 - provider.yaml 只保存供应商身份、API 基础设置及凭证引用，不保存密钥。
-- credentials.yaml 集中保存 API Token、API Key 或 Basic 用户名/密码。
+- credentials.yaml 集中保存 API Token、API Key 或 Basic 用户名/密码，采用可人工直接编辑的明文 YAML，不做静态加密或解密。
 - 一个 API 操作对应一个 workflow YAML。
 - 一个 workflow 可通过 body_file 引用独立 JSON 请求体模板。
 - 文件存在即表示支持该操作；不支持的操作不创建文件。
