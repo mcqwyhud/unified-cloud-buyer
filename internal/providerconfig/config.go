@@ -99,6 +99,17 @@ type Enrichment struct {
 	TargetPath string `yaml:"target_path"`
 }
 
+// OfferEnrichment performs an additional read request and merges mapped values
+// into each discovered offer. Mapping source paths may contain offer placeholders.
+type OfferEnrichment struct {
+	Method string `yaml:"method"`
+	Path string `yaml:"path"`
+	AuthProfile string `yaml:"auth_profile,omitempty"`
+	QueryTemplates map[string]string `yaml:"query_templates,omitempty"`
+	ResponseMapping map[string]string `yaml:"response_mapping"`
+	ResponseDefaults map[string]any `yaml:"response_defaults,omitempty"`
+}
+
 type Operation struct {
 	Effect string `yaml:"effect"`
 	Method string `yaml:"method"`
@@ -131,6 +142,7 @@ type Operation struct {
 	ResponseResourceMapping map[string]string `yaml:"response_resource_mapping,omitempty"`
 	ResponseResourceDefaults map[string]any `yaml:"response_resource_defaults,omitempty"`
 	Enrichments []Enrichment `yaml:"enrichments,omitempty"`
+	OfferEnrichments []OfferEnrichment `yaml:"offer_enrichments,omitempty"`
 	AllowedQueryParameters []string `yaml:"-"`
 }
 
@@ -228,6 +240,17 @@ func (c Config) Validate() error {
 		for target:=range op.ResponseItemDefaults { if !validFieldPath(target) { return fmt.Errorf("operation %s: invalid response_item_defaults path",name) } }
 		for target,source:=range op.ResponseResourceMapping { if !validFieldPath(target) || !validFieldPath(source) { return fmt.Errorf("operation %s: invalid response_resource_mapping path",name) } }
 		for target:=range op.ResponseResourceDefaults { if !validFieldPath(target) { return fmt.Errorf("operation %s: invalid response_resource_defaults path",name) } }
+		if len(op.OfferEnrichments)>0 && name!="discover" { return fmt.Errorf("operation %s: offer_enrichments are only allowed for discover",name) }
+		for i,enrichment:=range op.OfferEnrichments {
+			prefix:=fmt.Sprintf("operation %s offer_enrichment %d",name,i)
+			if enrichment.Method!="GET" && enrichment.Method!="POST" { return fmt.Errorf("%s: method must be GET or POST",prefix) }
+			if err:=validatePath(enrichment.Path); err!=nil { return fmt.Errorf("%s: %w",prefix,err) }
+			if enrichment.AuthProfile!="" { if _,ok:=c.AuthProfiles[enrichment.AuthProfile]; !ok { return fmt.Errorf("%s: unknown auth_profile",prefix) } }
+			if len(enrichment.ResponseMapping)==0 { return fmt.Errorf("%s: response_mapping is required",prefix) }
+			for key:=range enrichment.QueryTemplates { if !validParameterName(key) { return fmt.Errorf("%s: invalid query_templates key",prefix) } }
+			for target:=range enrichment.ResponseMapping { if !validFieldPath(target) { return fmt.Errorf("%s: invalid response_mapping target",prefix) } }
+			for target:=range enrichment.ResponseDefaults { if !validFieldPath(target) { return fmt.Errorf("%s: invalid response_defaults target",prefix) } }
+		}
 		if len(op.Enrichments)>0 && name!="resource_get" { return fmt.Errorf("operation %s: enrichments are only allowed for resource_get",name) }
 		for i,enrichment:=range op.Enrichments {
 			prefix:=fmt.Sprintf("operation %s enrichment %d",name,i)
