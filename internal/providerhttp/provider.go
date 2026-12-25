@@ -327,7 +327,7 @@ func mergeOfferEnrichment(offer purchase.Offer,response any,request purchase.Req
 		rendered,err:=renderTemplateValue(pathTemplate,templateSource,false)
 		if err!=nil { return offer,false,err }
 		path,ok:=rendered.(string); if !ok { return offer,false,fmt.Errorf("response mapping %s must resolve to a string path",target) }
-		value,exists:=getPath(source,path)
+		value,exists:=getPath(templateSource,path)
 		if !exists { return offer,false,nil }
 		if err:=setPath(mapped,target,value); err!=nil { return offer,false,err }
 	}
