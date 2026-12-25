@@ -55,10 +55,11 @@ func (p *Price) UnmarshalJSON(data []byte) error {
 		return errors.New("price amount is required")
 	}
 	var amount string
-	if raw.Amount[0] == '"' {
-		if err := json.Unmarshal(raw.Amount, &amount); err != nil { return err }
+	amountJSON := bytes.TrimSpace(raw.Amount)
+	if amountJSON[0] == '"' {
+		if err := json.Unmarshal(amountJSON, &amount); err != nil { return err }
 	} else {
-		decoder := json.NewDecoder(bytes.NewReader(raw.Amount))
+		decoder := json.NewDecoder(bytes.NewReader(amountJSON))
 		decoder.UseNumber()
 		var number json.Number
 		if err := decoder.Decode(&number); err != nil { return fmt.Errorf("price amount must be a string or number: %w", err) }
