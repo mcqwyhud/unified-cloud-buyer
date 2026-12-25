@@ -67,6 +67,7 @@ irm https://raw.githubusercontent.com/mcqwyhud/unified-service-tool/main/install
 
 ```sh
 ust version
+ust tools list                 # 输出完整 JSON Manifest，供 MCP/其他适配器自动发现
 ust providers list
 ust providers validate
 ust capabilities list
