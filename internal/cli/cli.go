@@ -21,6 +21,7 @@ import (
 
 const version = "0.2.0-dev"
 
+// Run executes a local CLI command. SSH/host access to execute this binary is the local administrator boundary.
 func Run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 	if len(args)==0 { printUsage(stdout); return nil }
 	switch args[0] {
