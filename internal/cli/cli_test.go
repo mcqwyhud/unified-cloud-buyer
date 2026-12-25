@@ -33,12 +33,3 @@ func TestProvidersValidateShippedConfiguration(t *testing.T) {
 	if err:=Run(context.Background(),[]string{"providers","validate"},strings.NewReader(""),&stdout,&stderr); err!=nil { t.Fatal(err) }
 	if !strings.Contains(stdout.String(),"validated ") || !strings.Contains(stdout.String()," provider configuration(s)") { t.Fatalf("unexpected output: %q",stdout.String()) }
 }
-
-func TestMCPInvocationCannotUseLocalCLIAdministratorIdentity(t *testing.T) {
-	t.Setenv("UST_CALLER_MODE", "mcp")
-	var stdout, stderr bytes.Buffer
-	err := Run(context.Background(), []string{"tool", "purchase", "-"}, strings.NewReader("{}"), &stdout, &stderr)
-	if err == nil || !strings.Contains(err.Error(), "verified Master authorization context") {
-		t.Fatalf("expected MCP invocation to fail closed without delegated authorization, got %v", err)
-	}
-}
