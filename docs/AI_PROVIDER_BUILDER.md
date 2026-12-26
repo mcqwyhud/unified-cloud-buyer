@@ -61,13 +61,67 @@ config/providers/<provider-id-or-localized-name>/
 
 每个 workflow 只描述一次 HTTP API 调用，不要把多个 API 步骤伪装成一个 workflow。
 
+## 3.1 声明工作流输入 Schema
+
+凡是需要调用方提供参数的工作流，必须在对应的 `workflows/<operation>.yaml` 中声明 `input_schema`。Schema 是工作流输入契约，不是供应商专属代码；UST、总控、MCP 或其他调用方都可以独立读取。
+
+`input_schema` 描述传给 `provider.call` 的整个 `input` JSON 对象。Discover 模板使用 `request.parameters.*` 时，Schema 应在根对象的 `properties.parameters` 下声明这些参数；使用 `request.requirements.*` 时，则在 `properties.requirements` 下声明。不要把模板内部路径误写成 Schema 根字段。
+
+示例：
+
+```yaml
+effect: read
+method: POST
+path: /offers
+body_file: workflows/templates/discover.json
+input_schema:
+  type: object
+  properties:
+    parameters:
+      type: object
+      properties:
+        region:
+          type: string
+          title: 地域
+          description: 官方 API 要求的地域标识。
+        days:
+          type: integer
+          title: 使用天数
+          minimum: 1
+          default: 30
+      required: [region]
+      additionalProperties: false
+  required: [parameters]
+  additionalProperties: false
+```
+
+UST 当前支持的 Schema 关键字：`type`（object、array、string、integer、number、boolean）、`title`、`description`、`default`、`enum`、`properties`、`required`、`additionalProperties`（布尔值）、`minimum`、`maximum`、`minLength`、`maxLength`、`minItems`、`maxItems`、`items` 和扩展展示标记 `advanced`（布尔值）。
+
+- 只根据官方文档声明参数类型、必填项、默认值、枚举和范围；文档没有说明时不得猜测。
+- `default` 是调用方可展示的默认建议，UST 不会擅自把它注入实际请求。
+- `advanced: true` 仅是调用方可选使用的展示提示，不改变执行语义。
+- 若字段类型或取值不明确，先不声明该字段的强类型约束，并在交付说明中标记待确认；不得用猜测的 enum 或类型误导调用方。
+- v1 不支持 `$ref`、`oneOf`、`anyOf`、脚本表达式或动态选项查询。需要动态选项时先报告需求，不得伪造静态选项。
+- 已有工作流可以暂时不声明 Schema；这种旧配置仍可执行，但调用方会收到 `schema_available: false`，不能把缺少 Schema 当成空参数契约。
+
+查询方式：
+
+```json
+{
+  "provider_id": "example",
+  "operation": "discover"
+}
+```
+
+将上述 JSON 作为 `ust tool provider.schema request.json` 的输入。返回值包含 `provider_id`、`operation`、`schema_version`、`schema_available` 和 `input_schema`。Schema 缺失时 `input_schema` 为 null。实际执行仍使用 `provider.call`；UST 会在发起 HTTP 请求前按声明的 Schema 校验输入。
+
 ## 4. 模板规则
 
 - {{request.requirements.region}}：必填路径，缺失时报错。
 - {{request.parameters.user_data?}}：可选路径，缺失时省略所在 JSON 对象字段。
 - 供应商购买接口要求的产品选项、规格等作为 request.parameters 中的供应商自定义参数，由模板引用。
 - 普通占位符必填；带 ? 的占位符可选。
-- 当前校验保证必填值存在并保留 JSON 原生类型，不自动推断供应商专属枚举。
+- 模板占位符校验保证必填路径存在并保留 JSON 原生类型；只有在 input_schema 中显式声明的 enum、类型和范围才会由 UST 校验，UST 不会从模板或字段名称推断供应商专属规则。
 - 可选占位符暂不允许用于数组元素。
 - 模板必须是合法 JSON；不执行脚本、表达式、函数或动态 URL。
 - 不要把 API Key、Secret、Cookie 或真实用户数据写进配置。
