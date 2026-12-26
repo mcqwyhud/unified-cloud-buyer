@@ -3,6 +3,7 @@ package runtimeconfig
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -18,7 +19,7 @@ func TestDefaultAndResolve(t *testing.T) {
 	if resolved.ProviderConfigDir != filepath.Join(dir, "config") { t.Fatalf("provider dir = %q", resolved.ProviderConfigDir) }
 	if !filepath.IsAbs(resolved.Database) { t.Fatalf("database path is not absolute: %q", resolved.Database) }
 	info, err := os.Stat(path); if err != nil { t.Fatal(err) }
-	if info.Mode().Perm() != 0600 { t.Fatalf("config permissions = %o", info.Mode().Perm()) }
+	if runtime.GOOS != "windows" && info.Mode().Perm() != 0600 { t.Fatalf("config permissions = %o", info.Mode().Perm()) }
 	loaded.Paths.Database = "replacement.db"
 	if err := Write(path, loaded); err != nil { t.Fatalf("replace existing config: %v", err) }
 	replaced, err := Load(path)
