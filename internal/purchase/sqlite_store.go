@@ -20,7 +20,9 @@ func OpenSQLiteStore(filename string) (*SQLiteStore, error) {
 	if filename == "" { return nil, errors.New("SQLite database path is required") }
 	absolute, err := filepath.Abs(filename)
 	if err != nil { return nil, fmt.Errorf("resolve SQLite database path: %w", err) }
-	dsn := (&url.URL{Scheme:"file", Path:absolute}).String() + "?_pragma=busy_timeout(10000)&_pragma=journal_mode(WAL)&_pragma=synchronous(FULL)"
+	dsnPath := absolute
+	if filepath.Separator == '\\' { dsnPath = "/" + filepath.ToSlash(absolute) }
+	dsn := (&url.URL{Scheme:"file", Path:dsnPath}).String() + "?_pragma=busy_timeout(10000)&_pragma=journal_mode(WAL)&_pragma=synchronous(FULL)"
 	db, err := sql.Open("sqlite", dsn)
 	if err != nil { return nil, fmt.Errorf("open SQLite database: %w", err) }
 	db.SetMaxOpenConns(8)
