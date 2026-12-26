@@ -15,9 +15,21 @@ if [ -n "$VERSION" ]; then URL="https://github.com/$REPO/releases/download/$VERS
 
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT HUP INT TERM
-if command -v curl >/dev/null 2>&1; then curl -fsSL "$URL" -o "$TMP/package.tar.gz"
-elif command -v wget >/dev/null 2>&1; then wget -q "$URL" -O "$TMP/package.tar.gz"
-else echo "curl or wget is required." >&2; exit 1; fi
+LEGACY_ASSET="unified-cloud-buyer_${OS}_${ARCH}.tar.gz"
+if command -v curl >/dev/null 2>&1; then
+  if ! curl -fsSL "$URL" -o "$TMP/package.tar.gz"; then
+    if [ -n "$VERSION" ]; then LEGACY_URL="https://github.com/$REPO/releases/download/$VERSION/$LEGACY_ASSET"; else LEGACY_URL="https://github.com/$REPO/releases/latest/download/$LEGACY_ASSET"; fi
+    curl -fsSL "$LEGACY_URL" -o "$TMP/package.tar.gz"
+  fi
+elif command -v wget >/dev/null 2>&1; then
+  if ! wget -q "$URL" -O "$TMP/package.tar.gz"; then
+    if [ -n "$VERSION" ]; then LEGACY_URL="https://github.com/$REPO/releases/download/$VERSION/$LEGACY_ASSET"; else LEGACY_URL="https://github.com/$REPO/releases/latest/download/$LEGACY_ASSET"; fi
+    wget -q "$LEGACY_URL" -O "$TMP/package.tar.gz"
+  fi
+else
+  echo "curl or wget is required." >&2
+  exit 1
+fi
 
 tar -xzf "$TMP/package.tar.gz" -C "$TMP"
 if [ ! -f "$TMP/ust" ] || [ ! -d "$TMP/config" ]; then echo "Downloaded package is missing ust or config/." >&2; exit 1; fi
