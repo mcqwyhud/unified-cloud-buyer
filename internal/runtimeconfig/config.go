@@ -36,7 +36,7 @@ func DefaultPath() (string, error) {
 }
 
 func Default() Config {
-	return Config{SchemaVersion: 1, Paths: Paths{ProviderConfigDir: "config", Database: defaultDatabasePath()}}
+	return Config{SchemaVersion: 1, Paths: Paths{ProviderConfigDir: "config", Database: filepath.Join("data", "state.db")}}
 }
 
 func Load(filename string) (Config, error) {
@@ -91,18 +91,6 @@ func Write(filename string, cfg Config) error {
 	if err := tmp.Sync(); err != nil { tmp.Close(); return err }
 	if err := tmp.Close(); err != nil { return err }
 	return replaceFile(tmpName, filename)
-}
-
-func defaultDatabasePath() string {
-	if value := strings.TrimSpace(os.Getenv("LOCALAPPDATA")); value != "" && filepath.Separator == '\\' {
-		return filepath.Join(value, "ust", "state.db")
-	}
-	if value := strings.TrimSpace(os.Getenv("XDG_STATE_HOME")); value != "" {
-		return filepath.Join(value, "ust", "state.db")
-	}
-	home, err := os.UserHomeDir()
-	if err != nil { return filepath.Join(".local", "state", "ust", "state.db") }
-	return filepath.Join(home, ".local", "state", "ust", "state.db")
 }
 
 func expandHome(value string) string {
