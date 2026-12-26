@@ -1,3 +1,13 @@
+input_schema:
+  type: object
+  title: Discover 参数
+  properties:
+    parameters:
+      type: object
+      title: 采购参数
+      properties: {}
+      additionalProperties: true
+  additionalProperties: false
 effect: read
 method: POST
 path: /v1/openApi/openApiDynamicGetVersionPrice
