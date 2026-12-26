@@ -44,6 +44,7 @@ jobs:
         if: matrix.goos == 'linux' && matrix.goarch == 'amd64'
         run: |
           go test ./...
+          go run ./cmd/ust init
           go run ./cmd/ust providers validate
           go vet ./...
       - name: Build package
@@ -63,6 +64,7 @@ jobs:
           fi
           cp -R config/. dist/package/config/
           cp README.md LICENSE dist/package/
+          cp ust.example.yaml dist/package/ust.yaml
           cd dist/package
           if [ "$ARCHIVE" = "zip" ]; then
             zip -qr "../unified-service-tool_${GOOS}_${GOARCH}.zip" .
