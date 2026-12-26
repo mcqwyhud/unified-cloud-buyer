@@ -1,6 +1,6 @@
 param(
     [string]$Version = "latest",
-    [string]$InstallDir = (Get-Location).Path
+    [string]$InstallDir = (Join-Path (Get-Location).Path "ust")
 )
 
 $ErrorActionPreference = "Stop"
@@ -14,11 +14,8 @@ switch ($architecture) {
 
 $asset = "unified-service-tool_windows_$arch.zip"
 $repo = "mcqwyhud/unified-service-tool"
-if ($Version -eq "latest") {
-    $url = "https://github.com/$repo/releases/latest/download/$asset"
-} else {
-    $url = "https://github.com/$repo/releases/download/$Version/$asset"
-}
+if ($Version -eq "latest") { $url = "https://github.com/$repo/releases/latest/download/$asset" }
+else { $url = "https://github.com/$repo/releases/download/$Version/$asset" }
 
 $temp = Join-Path ([System.IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString())
 New-Item -ItemType Directory -Path $temp | Out-Null
@@ -26,41 +23,33 @@ try {
     $archive = Join-Path $temp $asset
     Invoke-WebRequest -Uri $url -OutFile $archive
     Expand-Archive -Path $archive -DestinationPath $temp -Force
-
     $binary = Join-Path $temp "ust.exe"
     $sourceConfig = Join-Path $temp "config"
-    if (!(Test-Path -LiteralPath $binary -PathType Leaf) -or
-        !(Test-Path -LiteralPath $sourceConfig -PathType Container)) {
+    if (!(Test-Path -LiteralPath $binary -PathType Leaf) -or !(Test-Path -LiteralPath $sourceConfig -PathType Container)) {
         throw "Downloaded package is missing ust.exe or config/."
     }
-
     New-Item -ItemType Directory -Path $InstallDir -Force | Out-Null
     $destinationConfig = Join-Path $InstallDir "config"
     New-Item -ItemType Directory -Path $destinationConfig -Force | Out-Null
     Copy-Item -LiteralPath $binary -Destination (Join-Path $InstallDir "ust.exe") -Force
     Get-ChildItem -LiteralPath $sourceConfig -File -Recurse | ForEach-Object {
-        $relativePath = $_.FullName.Substring($sourceConfig.Length).TrimStart([char[]]"\/")
+        $relativePath = $_.FullName.Substring($sourceConfig.Length).TrimStart([char[]]"\\/")
         $destination = Join-Path $destinationConfig $relativePath
         $destinationDirectory = Split-Path -Parent $destination
         New-Item -ItemType Directory -Path $destinationDirectory -Force | Out-Null
         if (!(Test-Path -LiteralPath $destination)) { Copy-Item -LiteralPath $_.FullName -Destination $destination }
     }
-
     $runtimeConfig = Join-Path $InstallDir "ust.yaml"
     if (!(Test-Path -LiteralPath $runtimeConfig -PathType Leaf)) {
         Push-Location $InstallDir
         try {
             & (Join-Path $InstallDir "ust.exe") init
             if ($LASTEXITCODE -ne 0) { throw "UST configuration initialization failed." }
-        } finally {
-            Pop-Location
-        }
+        } finally { Pop-Location }
     }
-
     Write-Host "Installed ust to $InstallDir"
     Write-Host "Configuration file: $runtimeConfig"
-    Write-Host "Run from $InstallDir with .\\ust.exe <command>, or pass --config with an explicit path."
+    Write-Host "SQLite database default: $(Join-Path $InstallDir 'data/state.db')"
+    Write-Host "Run $InstallDir\\ust.exe <command>, or pass --config with an explicit path."
 }
-finally {
-    Remove-Item $temp -Recurse -Force -ErrorAction SilentlyContinue
-}
+finally { Remove-Item $temp -Recurse -Force -ErrorAction SilentlyContinue }
