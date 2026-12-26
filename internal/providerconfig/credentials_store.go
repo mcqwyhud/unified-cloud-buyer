@@ -151,7 +151,7 @@ func SaveCredentials(configDir, providerID, profileName string, values map[strin
 	if _, err := tmp.Write(data); err != nil { tmp.Close(); return nil, errors.New("credentials could not be written") }
 	if err := tmp.Sync(); err != nil { tmp.Close(); return nil, errors.New("credentials could not be flushed to disk") }
 	if err := tmp.Close(); err != nil { return nil, errors.New("credentials file could not be closed") }
-	if err := os.Rename(tmpName, credentialPath); err != nil {
+	if err := replaceCredentialFile(tmpName, credentialPath); err != nil {
 		return nil, errors.New("credentials file could not be atomically replaced")
 	}
 	if err := os.Chmod(credentialPath, 0600); err != nil {
