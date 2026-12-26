@@ -59,6 +59,8 @@ go run ./cmd/ust providers list
 CI 状态以 GitHub Actions 对应提交的实际运行结果为准。真实账户验证必须单独记录。
 
 
+CI 在 Linux 和 Windows 上运行 Go 单元测试、供应商配置校验及静态分析，并对 Linux、macOS、Windows 的 amd64/arm64 目标执行交叉构建。
+
 ## 本地运行配置
 
 开发时在仓库根目录执行 `go run ./cmd/ust init`，生成本地 `ust.yaml`（该文件不应提交）。运行参数只从该文件读取；需要使用其他配置时传入 `--config <path>`。不要通过 UST_CONFIG_DIR 或 UST_DB_PATH 环境变量配置运行路径。
