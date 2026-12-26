@@ -33,6 +33,9 @@ func LoadDirectory(configDir string) ([]Config, error) {
         if err != nil { return nil, fmt.Errorf("load provider %s: %w", entry.Name(), err) }
         if cfg.Provider.ID != entry.Name() && cfg.Provider.Name != entry.Name() { return nil, fmt.Errorf("provider directory %q must match provider.id %q or provider.name %q", entry.Name(), cfg.Provider.ID, cfg.Provider.Name) }
         cfg.ProviderDir = providerDir
+        if override := credentials.APIOverrides[cfg.Provider.ID]; strings.TrimSpace(override) != "" {
+            cfg.API.BaseURL = override
+        }
         providerCredentials, hasProviderCredentials := credentials.Providers[cfg.Provider.ID]
         usedCredentials := map[string]bool{}
         for profileName, auth := range cfg.AuthProfiles {
@@ -104,5 +107,6 @@ func loadCredentials(filename string) (CredentialsFile, error) {
 	if err := decoder.Decode(&extra); err != io.EOF { return CredentialsFile{}, fmt.Errorf("credentials file must contain exactly one YAML document") }
 	if result.SchemaVersion != "1" { return CredentialsFile{}, fmt.Errorf("unsupported credentials schema_version %q", result.SchemaVersion) }
 	if result.Providers == nil { result.Providers = map[string]map[string]Credential{} }
+	if result.APIOverrides == nil { result.APIOverrides = map[string]string{} }
 	return result, nil
 }
