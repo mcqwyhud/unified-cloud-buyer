@@ -135,13 +135,13 @@ config/
 
 也可以通过 AI 客户端的 MCP 对话配置供应商：先调用 `ust_list_providers` 查看供应商 ID、认证类型和字段，再调用 `ust_configure_provider`。凭据由 MCP 客户端的 elicitation 输入表单直接收集，提交后写入本地 `credentials.yaml`；密钥不会作为普通工具参数传给模型，工具结果也不会回显密钥。该操作要求总控授予 `ust:admin` 权限。API 地址可作为可选的 `api_base_url` 一并配置，但必须使用 `provider.yaml` 中 `api.allowed_hosts` 已允许的主机名。
 
-命令行也可通过标准输入配置，不要把密钥放在命令行参数中：
+命令行也可通过标准输入配置，不要把密钥放在命令行参数或 shell 命令历史中：
 
 ```sh
-printf '%s' '{"token":"YOUR_TOKEN"}' | ust providers configure vultr main -
+ust providers configure vultr main -
 ```
 
-上例仅适用于 bearer Token 类型；其他认证类型请按 `ust_list_providers` 返回的字段名传入。
+随后将 JSON 对象写入标准输入并结束输入。上例仅适用于 bearer Token 类型；其他认证类型请按 `ust_list_providers` 返回的字段名传入。脚本化配置应从权限受限的文件读取输入。
 
 ## 当前供应商配置
 
