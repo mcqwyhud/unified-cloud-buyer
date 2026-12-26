@@ -19,6 +19,11 @@ func TestDefaultAndResolve(t *testing.T) {
 	if !filepath.IsAbs(resolved.Database) { t.Fatalf("database path is not absolute: %q", resolved.Database) }
 	info, err := os.Stat(path); if err != nil { t.Fatal(err) }
 	if info.Mode().Perm() != 0600 { t.Fatalf("config permissions = %o", info.Mode().Perm()) }
+	loaded.Paths.Database = "replacement.db"
+	if err := Write(path, loaded); err != nil { t.Fatalf("replace existing config: %v", err) }
+	replaced, err := Load(path)
+	if err != nil { t.Fatal(err) }
+	if replaced.Paths.Database != "replacement.db" { t.Fatalf("replacement was not persisted: %+v", replaced.Paths) }
 }
 
 func TestRejectUnknownFieldsAndUnsupportedVersion(t *testing.T) {
