@@ -50,6 +50,22 @@ func (h *Handler) Call(ctx context.Context,name string,input json.RawMessage)(an
 		var request struct { IdempotencyKey string `json:"idempotency_key"` }
 		if err:=decode(input,&request); err!=nil{return nil,err}
 		return h.purchases.GetRelease(ctx,request.IdempotencyKey)
+	case ToolProviderSchema:
+		var request struct {
+			ProviderID string `json:"provider_id"`
+			Operation string `json:"operation"`
+		}
+		if err := decode(input, &request); err != nil { return nil, err }
+		schema, err := h.purchases.WorkflowSchema(request.ProviderID, request.Operation)
+		if err != nil { return nil, err }
+		available := len(schema) > 0 && string(schema) != "null"
+		return map[string]any{
+			"provider_id": request.ProviderID,
+			"operation": request.Operation,
+			"schema_version": "1.0",
+			"schema_available": available,
+			"input_schema": schema,
+		}, nil
 	case ToolProviderCall:
 		var request struct {
 			ProviderID string          `json:"provider_id"`
