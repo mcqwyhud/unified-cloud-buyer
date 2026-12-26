@@ -264,12 +264,30 @@ func TestCallWorkflowAllowsReadOnlyDiscoverWithRequestParameters(t *testing.T) {
 		Operations:map[string]providerconfig.Operation{"discover":{
 			Effect:"read",Method:"POST",Path:"/catalog",RequestFormat:"json",
 			BodyFile:"workflows/templates/discover.json",
+			InputSchema:map[string]any{
+				"type":"object",
+				"properties":map[string]any{"parameters":map[string]any{
+					"type":"object",
+					"properties":map[string]any{
+						"proxy_format":map[string]any{"type":"string","enum":[]any{"StaticNativeISPIP","StaticBroadcastISPIP"}},
+						"days":map[string]any{"type":"integer","enum":[]any{30,90,180,360}},
+					},
+					"required":[]any{"proxy_format","days"},
+					"additionalProperties":false,
+				}},
+				"required":[]any{"parameters"},
+				"additionalProperties":false,
+			},
 			ResponseCollectionPath:"data.results",
 			ResponseItemMapping:map[string]string{"id":"country_code","attributes.purchase_price":"per_proxy_price"},
 		}},
 	}
 	provider, err := New(cfg, providerruntime.New(server.Client()))
 	if err != nil { t.Fatal(err) }
+	invalidInput := json.RawMessage(`{"parameters":{"proxy_format":"UNKNOWN","days":30}}`)
+	if _, err := provider.CallWorkflow(context.Background(), "discover", invalidInput); err == nil {
+		t.Fatal("expected declared discover input schema to reject invalid enum")
+	}
 	input := json.RawMessage(`{"parameters":{"proxy_format":"StaticNativeISPIP","days":30}}`)
 	result, err := provider.CallWorkflow(context.Background(), "discover", input)
 	if err != nil { t.Fatal(err) }
