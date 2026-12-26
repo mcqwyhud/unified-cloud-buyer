@@ -1,4 +1,5 @@
 # Local configuration and secrets
+ust.yaml
 .env
 .env.*
 !.env.example
