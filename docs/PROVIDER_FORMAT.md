@@ -91,13 +91,47 @@ auth_profile: main
 - 完整占位符保留原生 JSON 类型：字符串、数字、布尔、数组、对象和 null。模板文件本身必须是合法 JSON，因此占位符在文件中写成字符串形式，渲染后会恢复原生类型。
 - 普通占位符是必填值，缺失时执行前报错。
 - 末尾带 `?` 的占位符是可选值；缺失时从所在对象中省略整个字段。
-- 购买所需的产品选项、规格、周期、数量等参数，全部通过 `request.parameters` 中的供应商自定义参数表达；模板引用普通占位符即表示该参数必填，引用可选占位符即表示可选。Runtime 不预设或解释这些参数的名称和含义。
-- 如果供应商要求调用方从若干选项中选择，参数名和值按官方 API 文档原样通过配置模板表达。当前通用校验负责必填值是否存在及模板类型保留，不自动推断或校验供应商专属枚举规则；不要为此添加产品专属代码。
+- 购买所需的产品选项、规格、周期、数量等参数，全部通过 `request.parameters` 中的供应商自定义参数表达；模板引用普通占位符即表示该参数必填，引用可选占位符即表示可选。Runtime 不预设或解释这些参数的名称和含义；调用方输入规则由工作流 input_schema 显式声明。
+- 如果供应商要求调用方从若干选项中选择，参数名和值按官方 API 文档原样通过配置模板表达。模板占位符校验负责必填值是否存在及 JSON 原生类型保留；工作流 input_schema 可以显式声明 enum、类型和范围，由 UST 统一校验。不要从模板内容推断供应商专属规则，也不要为此添加产品专属代码。
 - 可选占位符暂不允许用于数组元素。
 - 字符串内可嵌入占位符；最终 JSON 由编码器安全转义。
 - 只支持路径引用，不执行脚本、函数、表达式或动态 URL。
 
 旧版 request_mapping / optional_request_mapping 仍为兼容保留；新供应商配置应优先使用 body_file 模板。
+
+## 工作流输入 Schema
+
+工作流可在 YAML 根级声明 `input_schema`，描述调用方通过 `provider.call` 传入的完整 `input` 对象。该字段采用受限 JSON Schema 子集，由 UST 在配置加载时检查结构，并在执行工作流前检查输入值。
+
+Discover 请求模板常用 `request.parameters.*` 或 `request.requirements.*`，因此 Schema 应在根对象中声明对应的 `parameters` 或 `requirements` 属性。例如：
+
+```yaml
+input_schema:
+  type: object
+  properties:
+    parameters:
+      type: object
+      properties:
+        plan_code:
+          type: string
+          title: 套餐
+          description: 官方 API 文档中的套餐编码。
+        duration:
+          type: integer
+          title: 使用天数
+          minimum: 1
+          default: 30
+      required: [plan_code]
+      additionalProperties: false
+  required: [parameters]
+  additionalProperties: false
+```
+
+支持的关键字为：`type`、`title`、`description`、`default`、`enum`、`properties`、`required`、布尔型 `additionalProperties`、`minimum`、`maximum`、`minLength`、`maxLength`、`minItems`、`maxItems`、`items` 和布尔型 `advanced`。不支持的关键字会导致配置校验失败，避免调用方和 UST 对同一 Schema 产生不同解释。
+
+Schema 缺省时保持旧配置兼容：工作流仍可按原方式调用，`provider.schema` 返回 `schema_available: false` 和 `input_schema: null`。Schema 中的 `default` 只供调用方展示，不由 UST 自动填入请求。v1 不提供动态选项查询、`$ref`、`oneOf` 或任意表达式能力。
+
+通过协议无关工具 `provider.schema` 查询 Schema，输入为 `provider_id` 和 `operation`；执行仍通过原有 `provider.call` 完成。Schema 查询不访问供应商 API，也不返回凭证。
 
 ## 操作发现与生命周期
 
