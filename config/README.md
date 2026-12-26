@@ -1,4 +1,8 @@
-# 运行时配置目录
+# 供应商运行配置目录
+
+UST 主运行配置文件为安装目录中的 `ust.yaml`（参见仓库根目录的 `ust.example.yaml`）。其中 `paths.provider_config_dir` 指向本目录，`paths.database` 指向 SQLite 状态数据库。相对路径相对于 `ust.yaml` 所在目录解析。
+
+本目录只负责供应商定义、能力 Schema 和供应商凭证，不存放 UST 全局运行参数。
 
 供应商配置、请求模板和本地凭证统一放在本目录。真实凭证只保存在本机 credentials.yaml，不能提交到 Git。
 
