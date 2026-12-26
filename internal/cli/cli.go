@@ -20,7 +20,11 @@ import (
 	"github.com/mcqwyhud/unified-service-tool/internal/toolhandler"
 )
 
-const version = "0.2.0-dev"
+var version = "dev"
+
+func SetVersion(value string) {
+	if strings.TrimSpace(value) != "" { version = value }
+}
 
 type runtimePaths = runtimeconfig.Resolved
 
