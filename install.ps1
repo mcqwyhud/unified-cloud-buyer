@@ -1,6 +1,6 @@
 param(
     [string]$Version = "latest",
-    [string]$InstallDir = "$env:LOCALAPPDATA\Programs\UnifiedServiceTool"
+    [string]$InstallDir = (Get-Location).Path
 )
 
 $ErrorActionPreference = "Stop"
@@ -33,33 +33,36 @@ try {
         throw "Downloaded package is missing ust.exe or config/."
     }
 
+    New-Item -ItemType Directory -Path $InstallDir -Force | Out-Null
     $destinationConfig = Join-Path $InstallDir "config"
     New-Item -ItemType Directory -Path $destinationConfig -Force | Out-Null
     Copy-Item -LiteralPath $binary -Destination (Join-Path $InstallDir "ust.exe") -Force
-
-    # Copy only missing files. Existing provider settings and credentials are
-    # user data and must survive upgrades unchanged.
     Get-ChildItem -LiteralPath $sourceConfig -File -Recurse | ForEach-Object {
         $relativePath = $_.FullName.Substring($sourceConfig.Length).TrimStart([char[]]"\/")
         $destination = Join-Path $destinationConfig $relativePath
         $destinationDirectory = Split-Path -Parent $destination
         New-Item -ItemType Directory -Path $destinationDirectory -Force | Out-Null
-        if (!(Test-Path -LiteralPath $destination)) {
-            Copy-Item -LiteralPath $_.FullName -Destination $destination
+        if (!(Test-Path -LiteralPath $destination)) { Copy-Item -LiteralPath $_.FullName -Destination $destination }
+    }
+
+    $runtimeConfig = Join-Path $InstallDir "ust.yaml"
+    if (!(Test-Path -LiteralPath $runtimeConfig -PathType Leaf)) {
+        $packagedConfig = Join-Path $temp "ust.yaml"
+        if (Test-Path -LiteralPath $packagedConfig -PathType Leaf) {
+            Copy-Item -LiteralPath $packagedConfig -Destination $runtimeConfig
+        } else {
+            @"
+schema_version: 1
+paths:
+  provider_config_dir: config
+  database: state/ust.db
+"@ | Set-Content -LiteralPath $runtimeConfig -Encoding UTF8
         }
     }
 
-    [Environment]::SetEnvironmentVariable("UST_CONFIG_DIR", $destinationConfig, "User")
-    $userPath = [Environment]::GetEnvironmentVariable("Path", "User")
-    $pathEntries = @($userPath -split ";" | Where-Object { $_ })
-    if ($pathEntries -notcontains $InstallDir) {
-        $newPath = (@($pathEntries) + $InstallDir) -join ";"
-        [Environment]::SetEnvironmentVariable("Path", $newPath, "User")
-    }
-
     Write-Host "Installed ust to $InstallDir"
-    Write-Host "Configuration directory: $destinationConfig"
-    Write-Host "Open a new terminal to use: ust version"
+    Write-Host "Configuration file: $runtimeConfig"
+    Write-Host "Run commands from $InstallDir, or pass --config with an explicit path."
 }
 finally {
     Remove-Item $temp -Recurse -Force -ErrorAction SilentlyContinue
