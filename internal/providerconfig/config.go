@@ -114,6 +114,7 @@ type OfferEnrichment struct {
 
 type Operation struct {
 	Effect string `yaml:"effect"`
+	InputSchema map[string]any `yaml:"input_schema,omitempty"`
 	Method string `yaml:"method"`
 	Path string `yaml:"path"`
 	PathParameters map[string]string `yaml:"path_parameters,omitempty"`
@@ -202,6 +203,7 @@ func (c Config) Validate() error {
 	}
 	
 	for name,op:=range c.Operations {
+		if op.InputSchema != nil { if err := ValidateInputSchemaDefinition(op.InputSchema); err != nil { return fmt.Errorf("operation %s input_schema: %w", name, err) } }
 		if !operationPattern.MatchString(name) { return fmt.Errorf("invalid operation name %q",name) }
 		if op.Effect!="read" && op.Effect!="write" && op.Effect!="destructive" { return fmt.Errorf("operation %s: invalid effect",name) }
 		method:=strings.ToUpper(op.Method)
