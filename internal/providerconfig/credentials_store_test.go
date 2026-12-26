@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"testing"
 )
 
@@ -19,7 +20,7 @@ func TestSaveCredentialsBearerDoesNotReturnSecret(t *testing.T) {
 	if string(fields[0]) == "test-secret-value" { t.Fatal("secret was returned") }
 	info, err := os.Stat(filepath.Join(root, "credentials.yaml"))
 	if err != nil { t.Fatal(err) }
-	if info.Mode().Perm() != 0600 { t.Fatalf("credentials mode is %o, want 600", info.Mode().Perm()) }
+	if runtime.GOOS != "windows" && info.Mode().Perm() != 0600 { t.Fatalf("credentials mode is %o, want 600", info.Mode().Perm()) }
 	loaded, err := loadCredentials(filepath.Join(root, "credentials.yaml"))
 	if err != nil { t.Fatal(err) }
 	if loaded.Providers["vultr"]["main"].Token != "test-secret-value" { t.Fatal("credential was not persisted") }
