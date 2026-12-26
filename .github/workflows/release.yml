@@ -144,7 +144,8 @@ jobs:
           set -euo pipefail
           RELEASE_TAG="v$VERSION"
           if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
-            echo "Release $RELEASE_TAG already exists; refusing to overwrite it."
-            exit 0
+            echo "Release $RELEASE_TAG exists; replacing its generated assets in place."
+            gh release upload "$RELEASE_TAG" dist/* --clobber
+          else
+            gh release create "$RELEASE_TAG" dist/* --title "$RELEASE_TAG" --generate-notes
           fi
-          gh release create "$RELEASE_TAG" dist/* --title "$RELEASE_TAG" --generate-notes
