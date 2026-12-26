@@ -16,6 +16,7 @@ import (
 	"github.com/mcqwyhud/unified-service-tool/internal/providerhttp"
 	"github.com/mcqwyhud/unified-service-tool/internal/providerruntime"
 	"github.com/mcqwyhud/unified-service-tool/internal/purchase"
+	"github.com/mcqwyhud/unified-service-tool/internal/runtimeconfig"
 	"github.com/mcqwyhud/unified-service-tool/internal/toolhandler"
 )
 
@@ -44,6 +45,7 @@ var (
 )
 
 type Options struct {
+	ConfigPath string
 	ConfigDir string
 	DatabasePath string
 	HTTPClient *http.Client
@@ -57,8 +59,27 @@ type Client struct {
 
 func New(options Options) (*Client, error) {
 	configDir := strings.TrimSpace(options.ConfigDir)
-	if configDir == "" { configDir = strings.TrimSpace(os.Getenv("UST_CONFIG_DIR")) }
-	if configDir == "" { configDir = "config" }
+	dbPath := strings.TrimSpace(options.DatabasePath)
+	configPath := strings.TrimSpace(options.ConfigPath)
+	if configPath != "" {
+		cfg, paths, err := runtimeconfig.LoadResolved(configPath)
+		if err != nil { return nil, err }
+		if configDir == "" { configDir = paths.ProviderConfigDir }
+		if dbPath == "" { dbPath = paths.Database }
+		_ = cfg
+	} else if configDir == "" {
+		defaultPath, err := runtimeconfig.DefaultPath()
+		if err != nil { return nil, err }
+		if _, err := os.Stat(defaultPath); err != nil {
+			if os.IsNotExist(err) { return nil, errors.New("UST config file not found; create ust.yaml with 'ust init' or set Options.ConfigDir") }
+			return nil, err
+		}
+		_, paths, err := runtimeconfig.LoadResolved(defaultPath)
+		if err != nil { return nil, err }
+		configDir = paths.ProviderConfigDir
+		if dbPath == "" { dbPath = paths.Database }
+	}
+	if configDir == "" { return nil, errors.New("provider configuration directory is required") }
 	configs, err := providerconfig.LoadDirectory(configDir)
 	if err != nil { return nil, err }
 	if len(configs) == 0 { return nil, errors.New("no provider configurations are installed") }
@@ -66,17 +87,17 @@ func New(options Options) (*Client, error) {
 	if err != nil { return nil, err }
 	providers := make([]purchase.Provider, 0, len(configs))
 	for _, cfg := range configs {
-		opts := providerhttp.Options{Registry: registry}
-		provider, createErr := providerhttp.New(cfg, providerruntime.New(options.HTTPClient), opts)
+		provider, createErr := providerhttp.New(cfg, providerruntime.New(options.HTTPClient), providerhttp.Options{Registry:registry})
 		if createErr != nil { return nil, createErr }
 		providers = append(providers, provider)
 	}
-	dbPath := strings.TrimSpace(options.DatabasePath)
-	if dbPath == "" { dbPath = strings.TrimSpace(os.Getenv("UST_DB_PATH")) }
 	if dbPath == "" {
-		home, homeErr := os.UserHomeDir()
-		if homeErr != nil { return nil, homeErr }
-		dbPath = filepath.Join(home, ".local", "state", "unified-service-tool", "state.db")
+		defaultConfig := runtimeconfig.Default()
+		defaultPath, err := runtimeconfig.DefaultPath()
+		if err != nil { return nil, err }
+		resolved, err := runtimeconfig.Resolve(defaultPath, defaultConfig)
+		if err != nil { return nil, err }
+		dbPath = resolved.Database
 	}
 	if err := os.MkdirAll(filepath.Dir(dbPath), 0700); err != nil { return nil, err }
 	store, err := purchase.OpenSQLiteStore(dbPath)
@@ -92,9 +113,7 @@ func (c *Client) Purchase(ctx context.Context, req Request) (PurchaseResult, err
 func (c *Client) GetPurchase(ctx context.Context, key string) (PurchaseStatus, error) { return c.service.GetPurchase(ctx, key) }
 func (c *Client) GetResource(ctx context.Context, providerID, resourceID string) (Resource, error) { return c.service.GetResource(ctx, providerID, resourceID) }
 func (c *Client) Renew(ctx context.Context, req RenewalRequest) (RenewalResult, error) { return c.service.Renew(ctx, req) }
-func (c *Client) RenewBatch(ctx context.Context, req BatchRenewalRequest) (BatchRenewalResult, error) {
-	return c.service.RenewBatch(ctx, req)
-}
+func (c *Client) RenewBatch(ctx context.Context, req BatchRenewalRequest) (BatchRenewalResult, error) { return c.service.RenewBatch(ctx, req) }
 func (c *Client) GetRenewal(ctx context.Context, key string) (RenewalStatus, error) { return c.service.GetRenewal(ctx, key) }
 func (c *Client) Release(ctx context.Context, req ReleaseRequest) (ReleaseResult, error) { return c.service.Release(ctx, req) }
 func (c *Client) GetRelease(ctx context.Context, key string) (ReleaseStatus, error) { return c.service.GetRelease(ctx, key) }
