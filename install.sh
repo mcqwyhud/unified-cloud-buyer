@@ -32,4 +32,4 @@ if [ ! -f "$INSTALL_DIR/ust.yaml" ]; then
 fi
 printf 'Installed ust to %s/ust\n' "$INSTALL_DIR"
 printf 'Configuration file: %s/ust.yaml\n' "$INSTALL_DIR"
-printf 'Run commands from %s, or pass --config with an explicit path.\n' "$INSTALL_DIR"
+printf 'Run from %s with ./ust <command>, or pass --config with an explicit path.\n' "$INSTALL_DIR"
