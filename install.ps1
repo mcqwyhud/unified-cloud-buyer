@@ -36,6 +36,22 @@ try {
     if (!(Test-Path -LiteralPath $binary -PathType Leaf) -or !(Test-Path -LiteralPath $sourceConfig -PathType Container)) {
         throw "Downloaded package is missing ust.exe or config/."
     }
+    $DestinationBinary = [System.IO.Path]::GetFullPath((Join-Path $InstallDir "ust.exe"))
+    try {
+        $RunningProcesses = Get-CimInstance Win32_Process -ErrorAction Stop | Where-Object {
+            $_.ExecutablePath -and [string]::Equals($_.ExecutablePath, $DestinationBinary, [System.StringComparison]::OrdinalIgnoreCase)
+        }
+    } catch {
+        throw "Unable to check whether UST is running; installation was stopped to avoid overwriting an active executable."
+    }
+    foreach ($ProcessInfo in $RunningProcesses) {
+        Write-Host "Stopping running UST process (PID $($ProcessInfo.ProcessId))..."
+        Stop-Process -Id $ProcessInfo.ProcessId -Force -ErrorAction Stop
+        try { Wait-Process -Id $ProcessInfo.ProcessId -Timeout 15 -ErrorAction SilentlyContinue } catch {}
+        if (Get-Process -Id $ProcessInfo.ProcessId -ErrorAction SilentlyContinue) {
+            throw "UST process PID $($ProcessInfo.ProcessId) did not stop; installation aborted."
+        }
+    }
     New-Item -ItemType Directory -Path $InstallDir -Force | Out-Null
     $destinationConfig = Join-Path $InstallDir "config"
     New-Item -ItemType Directory -Path $destinationConfig -Force | Out-Null
