@@ -79,7 +79,24 @@ ust tool resource.release release.json
 ust tool provider.call provider-list.json
 ```
 
-工具输入为 JSON 文件，也可通过标准输入 `-` 传入。运行参数环境变量：UST_CONFIG_DIR、UST_DB_PATH。供应商 API 凭证不从环境变量读取，只从 config/credentials.yaml 读取。
+工具输入为 JSON 文件，也可通过标准输入 `-` 传入。
+
+### 运行配置
+
+UST 使用安装目录/命令当前工作目录中的 `ust.yaml` 作为唯一运行配置文件；安装脚本默认将程序安装到执行安装命令时所在的目录。切换到安装目录运行命令即可自动读取 `ust.yaml`，也可使用 `--config <path>` 指定其他配置文件。相对路径以配置文件所在目录为基准。
+
+```sh
+ust init                         # 初始化 ust.yaml 和 config/ 目录
+ust config show                  # 查看生效路径，不显示任何密钥
+ust config show --json
+ust config set paths.database state/ust.db
+ust info --json
+ust doctor --json
+```
+
+配置示例见 [ust.example.yaml](ust.example.yaml)。`paths.provider_config_dir` 指向供应商配置目录（包含 providers/、capabilities/ 和 credentials.yaml）；`paths.database` 指向 SQLite 状态数据库。Go SDK 可通过 `Options.ConfigPath` 使用同一配置文件，也可通过 `Options.ConfigDir` 和 `Options.DatabasePath` 显式注入路径。
+
+不再读取 `UST_CONFIG_DIR`、`UST_DB_PATH` 等 UST 专用运行环境变量。供应商 API 凭证只从供应商配置目录中的 `credentials.yaml` 读取。
 
 通用只读工作流调用示例：
 
