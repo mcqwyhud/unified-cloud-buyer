@@ -147,6 +147,12 @@ jobs:
           if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
             echo "Release $RELEASE_TAG exists; replacing its generated assets in place."
             gh release upload "$RELEASE_TAG" dist/* --clobber
+            # Remove obsolete asset names only after the replacement assets are uploaded.
+            gh release view "$RELEASE_TAG" --json assets --jq '.assets[].name' | while IFS= read -r asset; do
+              case "$asset" in
+                unified-cloud-buyer_*) gh release delete-asset "$RELEASE_TAG" "$asset" --yes ;;
+              esac
+            done
           else
             gh release create "$RELEASE_TAG" dist/* --title "$RELEASE_TAG" --generate-notes
           fi
