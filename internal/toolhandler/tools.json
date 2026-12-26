@@ -316,6 +316,29 @@
       }
     },
     {
+      "id": "provider.schema",
+      "description": "读取指定供应商工作流声明的输入参数 Schema；不执行供应商 API 请求。",
+      "effect": "read",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "provider_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "operation": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "provider_id",
+          "operation"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "id": "provider.call",
       "description": "调用供应商配置的只读工作流。",
       "effect": "read",
