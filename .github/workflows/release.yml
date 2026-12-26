@@ -105,6 +105,10 @@ jobs:
           else
             tar -czf "../unified-service-tool_${GOOS}_${GOARCH}.tar.gz" .
           fi
+          if [ "$GOOS" = "windows" ]; then
+            unzip -Z1 "../unified-service-tool_${GOOS}_${GOARCH}.zip" | grep -qx "ust.exe"
+            unzip -Z1 "../unified-service-tool_${GOOS}_${GOARCH}.zip" | grep -q "^config/"
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: release-${{ matrix.goos }}-${{ matrix.goarch }}
