@@ -100,7 +100,7 @@ func TestRuntimeIncludesSanitizedProviderErrorMessage(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusUnauthorized)
-		_, _ = w.Write([]byte(`{"error":"invalid token=must-not-leak","message":"API key rejected"}`))
+		_, _ = w.Write([]byte(`{"message":"invalid token=must-not-leak","error":"API key rejected"}`))
 	}))
 	defer server.Close()
 	_, err := New(nil).Do(context.Background(), testConfig(server.URL), "discover", nil)
