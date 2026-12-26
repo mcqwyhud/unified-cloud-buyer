@@ -34,6 +34,17 @@ func New(config providerconfig.Config, runtime *providerruntime.Runtime, options
 }
 func (p *Provider) ID() string { return p.config.Provider.ID }
 
+// WorkflowSchema returns the declared input contract for a configured operation.
+// A JSON null result means the provider has no declared schema (legacy workflow).
+func (p *Provider) WorkflowSchema(operationName string) (json.RawMessage, error) {
+	operation, ok := p.config.Operations[operationName]
+	if !ok { return nil, fmt.Errorf("provider %s does not define workflow %q", p.ID(), operationName) }
+	if operation.InputSchema == nil { return json.RawMessage("null"), nil }
+	encoded, err := json.Marshal(operation.InputSchema)
+	if err != nil { return nil, fmt.Errorf("encode workflow input schema: %w", err) }
+	return json.RawMessage(encoded), nil
+}
+
 func (p *Provider) Discover(ctx context.Context,request purchase.Request)([]purchase.Offer,error) {
 	if p.config.Provider.MaxQuantity>0 && request.Quantity>p.config.Provider.MaxQuantity { return nil,fmt.Errorf("provider %s supports at most %d item(s) per purchase",p.ID(),p.config.Provider.MaxQuantity) }
 	if len(p.config.Provider.Categories)>0 {
@@ -150,6 +161,9 @@ func (p *Provider) CallWorkflow(ctx context.Context, operationName string, input
 		if err := json.Unmarshal(input, &inputValue); err != nil {
 			return nil, fmt.Errorf("decode workflow input: %w", err)
 		}
+	}
+	if err := providerconfig.ValidateInput(operation.InputSchema, inputValue); err != nil {
+		return nil, fmt.Errorf("validate workflow %s input: %w", operationName, err)
 	}
 	// Read-only discover is also exposed here for administrator catalog synchronization.
 	// The same parameters object is available as both request.parameters (discover templates)
