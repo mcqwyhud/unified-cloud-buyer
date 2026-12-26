@@ -2,15 +2,57 @@ name: Release
 
 on:
   push:
+    branches:
+      - main
     tags:
       - "v*"
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: release-${{ github.sha }}
+  cancel-in-progress: false
+
 jobs:
+  prepare:
+    name: Validate version and source
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.23.x"
+          cache: true
+      - name: Resolve release version
+        id: version
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="$(tr -d '[:space:]' < VERSION)"
+          if [ -z "$VERSION" ]; then
+            echo "VERSION file is empty." >&2
+            exit 1
+          fi
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            if [ "$GITHUB_REF_NAME" != "v$VERSION" ]; then
+              echo "Tag $GITHUB_REF_NAME does not match VERSION ($VERSION)." >&2
+              exit 1
+            fi
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+      - name: Test and validate
+        run: |
+          go test ./...
+          go run ./cmd/ust --config ust.example.yaml providers validate
+          go vet ./...
+
   build:
     name: Build ${{ matrix.goos }} / ${{ matrix.goarch }}
+    needs: prepare
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -40,18 +82,11 @@ jobs:
         with:
           go-version: "1.23.x"
           cache: true
-      - name: Test and validate
-        if: matrix.goos == 'linux' && matrix.goarch == 'amd64'
-        run: |
-          go test ./...
-          go run ./cmd/ust init
-          go run ./cmd/ust providers validate
-          go vet ./...
       - name: Build package
         env:
           GOOS: ${{ matrix.goos }}
           GOARCH: ${{ matrix.goarch }}
-          VERSION: ${{ github.ref_name }}
+          VERSION: ${{ needs.prepare.outputs.version }}
           ARCHIVE: ${{ matrix.archive }}
         shell: bash
         run: |
@@ -75,10 +110,13 @@ jobs:
           name: release-${{ matrix.goos }}-${{ matrix.goarch }}
           path: dist/unified-service-tool_${{ matrix.goos }}_${{ matrix.goarch }}.*
           if-no-files-found: error
+          retention-days: 7
 
   publish:
     name: Publish GitHub Release
-    needs: build
+    needs:
+      - prepare
+      - build
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -87,7 +125,21 @@ jobs:
         with:
           path: dist
           merge-multiple: true
-      - uses: softprops/action-gh-release@v2
-        with:
-          files: dist/*
-          generate_release_notes: true
+      - name: Generate SHA-256 checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd dist
+          sha256sum unified-service-tool_* > SHA256SUMS.txt
+      - name: Create versioned release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view "$VERSION" >/dev/null 2>&1; then
+            echo "Release $VERSION already exists; refusing to overwrite it."
+            exit 0
+          fi
+          gh release create "$VERSION" dist/* --title "$VERSION" --generate-notes
