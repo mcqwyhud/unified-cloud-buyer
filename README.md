@@ -83,18 +83,18 @@ ust tool provider.call provider-list.json
 
 ### 运行配置
 
-UST 使用安装目录/命令当前工作目录中的 `ust.yaml` 作为唯一运行配置文件；安装脚本默认将程序安装到执行安装命令时所在的目录。切换到安装目录后，Linux/macOS 使用 `./ust <command>`，Windows 使用 `.\\ust.exe <command>`；也可将安装目录加入 PATH 后直接使用 `ust`。程序自动读取该目录中的 `ust.yaml`，也可使用 `--config <path>` 指定其他配置文件。相对路径以配置文件所在目录为基准。
+UST 使用安装目录/命令当前工作目录中的 `ust.yaml` 作为唯一运行配置文件；安装脚本默认在执行安装命令时的当前目录下创建 `ust/` 并安装到其中。切换到安装目录后，Linux/macOS 使用 `./ust <command>`，Windows 使用 `.\\ust.exe <command>`；也可将安装目录加入 PATH 后直接使用 `ust`。程序自动读取该目录中的 `ust.yaml`，也可使用 `--config <path>` 指定其他配置文件。相对路径以配置文件所在目录为基准。
 
 ```sh
 ust init                         # 初始化 ust.yaml 和 config/ 目录
 ust config show                  # 查看生效路径，不显示任何密钥
 ust config show --json
-ust config set paths.database state/ust.db
+ust config set paths.database data/state.db
 ust info --json
 ust doctor --json
 ```
 
-配置示例见 [ust.example.yaml](ust.example.yaml)。`paths.provider_config_dir` 指向供应商配置目录（包含 providers/、capabilities/ 和 credentials.yaml）；`paths.database` 指向 SQLite 状态数据库。Go SDK 可通过 `Options.ConfigPath` 使用同一配置文件，也可通过 `Options.ConfigDir` 和 `Options.DatabasePath` 显式注入路径。
+配置示例见 [ust.example.yaml](ust.example.yaml)。`paths.provider_config_dir` 指向供应商配置目录（包含 providers/、capabilities/ 和 credentials.yaml）；`paths.database` 默认是相对配置文件目录的 `data/state.db`，因此数据库也位于 UST 安装目录中。Go SDK 可通过 `Options.ConfigPath` 使用同一配置文件，也可通过 `Options.ConfigDir` 和 `Options.DatabasePath` 显式注入路径。
 
 不再读取 `UST_CONFIG_DIR`、`UST_DB_PATH` 等 UST 专用运行环境变量。供应商 API 凭证只从供应商配置目录中的 `credentials.yaml` 读取。
 
