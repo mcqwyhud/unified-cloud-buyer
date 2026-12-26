@@ -22,6 +22,10 @@ func(fakeProvider) CallWorkflow(_ context.Context, operation string, input json.
 	if operation != "list" { return nil, errors.New("unexpected operation") }
 	return json.RawMessage(`{"resources":[{"id":"i-1"}]}`), nil
 }
+func(fakeProvider) WorkflowSchema(operation string) (json.RawMessage, error) {
+	if operation != "list" { return nil, errors.New("unexpected operation") }
+	return json.RawMessage(`{"type":"object","properties":{"page":{"type":"integer"}}}`), nil
+}
 func(fakeProvider) ValidateWorkflow(operation string, input json.RawMessage) error {
 	if operation != "create" { return errors.New("unexpected operation") }
 	return nil
@@ -106,6 +110,21 @@ func TestHandlerPurchaseStatusQuery(t *testing.T) {
 	if _,err:=handler.Call(context.Background(),"purchase",input); err!=nil { t.Fatal(err) }
 	result,err:=handler.Call(context.Background(),"purchase.get",json.RawMessage(`{"idempotency_key":"status-key"}`)); if err!=nil { t.Fatal(err) }
 	if result.(purchase.PurchaseStatus).Status!="fulfilled" { t.Fatalf("unexpected status: %+v",result) }
+}
+
+func TestHandlerReturnsProviderWorkflowSchema(t *testing.T) {
+	service, err := purchase.NewService(fakeProvider{})
+	if err != nil { t.Fatal(err) }
+	handler, _ := newTestHandler(service)
+	input := json.RawMessage(`{"provider_id":"fake","operation":"list"}`)
+	result, err := handler.Call(context.Background(), ToolProviderSchema, input)
+	if err != nil { t.Fatal(err) }
+	response, ok := result.(map[string]any)
+	if !ok { t.Fatalf("expected schema response object, got %T", result) }
+	if response["schema_available"] != true { t.Fatalf("expected schema_available true: %#v", response) }
+	var schema map[string]any
+	if err := json.Unmarshal(response["input_schema"].(json.RawMessage), &schema); err != nil { t.Fatal(err) }
+	if schema["type"] != "object" { t.Fatalf("unexpected schema: %#v", schema) }
 }
 
 func TestHandlerCallsProviderWorkflow(t *testing.T) {
