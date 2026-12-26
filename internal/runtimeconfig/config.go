@@ -46,7 +46,7 @@ func Load(filename string) (Config, error) {
 	if len(data) == 0 || len(data) > 1<<20 { return Config{}, errors.New("config file must be between 1 byte and 1 MiB") }
 	decoder := yaml.NewDecoder(strings.NewReader(string(data)))
 	decoder.KnownFields(true)
-	cfg := Default()
+	var cfg Config
 	if err := decoder.Decode(&cfg); err != nil { return Config{}, fmt.Errorf("decode config file: %w", err) }
 	var extra any
 	if err := decoder.Decode(&extra); err != io.EOF { if err == nil { return Config{}, errors.New("config file must contain exactly one YAML document") }; return Config{}, fmt.Errorf("decode trailing YAML: %w", err) }
