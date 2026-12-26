@@ -1,3 +1,24 @@
+input_schema:
+  type: object
+  title: Discover 参数
+  properties:
+    parameters:
+      type: object
+      title: 采购参数
+      properties:
+        proxy_format:
+          type: string
+          title: 代理格式
+          description: 选择官方支持的静态住宅产品类型。
+          enum: [StaticNativeISPIP, StaticBroadcastISPIP]
+        days:
+          type: integer
+          title: 使用天数
+          enum: [30, 90, 180, 360]
+      required: [proxy_format, days]
+      additionalProperties: true
+  required: [parameters]
+  additionalProperties: false
 effect: read
 method: POST
 path: /v1/openApi/openApiStaticGetVersionPrice
