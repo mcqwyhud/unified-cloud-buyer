@@ -26,15 +26,7 @@ install -m 0755 "$TMP/ust" "$INSTALL_DIR/ust"
 # Preserve existing provider definitions, credentials and runtime configuration.
 cp -Rn "$TMP/config/." "$INSTALL_DIR/config/"
 if [ ! -f "$INSTALL_DIR/ust.yaml" ]; then
-  if [ -f "$TMP/ust.yaml" ]; then cp "$TMP/ust.yaml" "$INSTALL_DIR/ust.yaml"
-  else cat > "$INSTALL_DIR/ust.yaml" <<'YAML'
-schema_version: 1
-paths:
-  provider_config_dir: config
-  database: ~/.local/state/ust/state.db
-YAML
-  fi
-  chmod 600 "$INSTALL_DIR/ust.yaml"
+  (cd "$INSTALL_DIR" && "$INSTALL_DIR/ust" init)
 fi
 printf 'Installed ust to %s/ust\n' "$INSTALL_DIR"
 printf 'Configuration file: %s/ust.yaml\n' "$INSTALL_DIR"
