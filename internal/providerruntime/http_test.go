@@ -106,9 +106,8 @@ func TestRuntimeIncludesSanitizedProviderErrorMessage(t *testing.T) {
 	_, err := New(nil).Do(context.Background(), testConfig(server.URL), "discover", nil)
 	if err == nil { t.Fatal("expected unauthorized provider response") }
 	if !strings.Contains(err.Error(), "HTTP status 401") { t.Fatalf("status missing from error: %v", err) }
-	if !strings.Contains(err.Error(), "[redacted]") || strings.Contains(err.Error(), "must-not-leak") {
-		t.Fatalf("provider error detail was not safely redacted: %v", err)
+	if !strings.Contains(err.Error(), "invalid token=[redacted]") || strings.Contains(err.Error(), "must-not-leak") {
+		t.Fatalf("provider error detail was not safely redacted or preserved: %v", err)
 	}
-	if !strings.Contains(err.Error(), "API key rejected") { t.Fatalf("provider message missing: %v", err) }
 }
 
