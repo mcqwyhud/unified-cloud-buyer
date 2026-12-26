@@ -3,6 +3,7 @@ package runtimeconfig
 import (
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -48,7 +49,7 @@ func Load(filename string) (Config, error) {
 	cfg := Default()
 	if err := decoder.Decode(&cfg); err != nil { return Config{}, fmt.Errorf("decode config file: %w", err) }
 	var extra any
-	if err := decoder.Decode(&extra); err == nil { return Config{}, errors.New("config file must contain exactly one YAML document") }
+	if err := decoder.Decode(&extra); err != io.EOF { if err == nil { return Config{}, errors.New("config file must contain exactly one YAML document") }; return Config{}, fmt.Errorf("decode trailing YAML: %w", err) }
 	if cfg.SchemaVersion != 1 { return Config{}, fmt.Errorf("unsupported schema_version %d", cfg.SchemaVersion) }
 	if strings.TrimSpace(cfg.Paths.ProviderConfigDir) == "" { return Config{}, errors.New("paths.provider_config_dir is required") }
 	if strings.TrimSpace(cfg.Paths.Database) == "" { return Config{}, errors.New("paths.database is required") }
@@ -59,9 +60,9 @@ func Resolve(filename string, cfg Config) (Resolved, error) {
 	absoluteConfig, err := filepath.Abs(filename)
 	if err != nil { return Resolved{}, err }
 	base := filepath.Dir(absoluteConfig)
-	providerDir := cfg.Paths.ProviderConfigDir
+	providerDir := expandHome(cfg.Paths.ProviderConfigDir)
 	if !filepath.IsAbs(providerDir) { providerDir = filepath.Join(base, providerDir) }
-	dbPath := cfg.Paths.Database
+	dbPath := expandHome(cfg.Paths.Database)
 	if !filepath.IsAbs(dbPath) { dbPath = filepath.Join(base, dbPath) }
 	providerDir, err = filepath.Abs(filepath.Clean(providerDir)); if err != nil { return Resolved{}, err }
 	dbPath, err = filepath.Abs(filepath.Clean(dbPath)); if err != nil { return Resolved{}, err }
@@ -102,4 +103,12 @@ func defaultDatabasePath() string {
 	home, err := os.UserHomeDir()
 	if err != nil { return filepath.Join(".local", "state", "ust", "state.db") }
 	return filepath.Join(home, ".local", "state", "ust", "state.db")
+}
+
+func expandHome(value string) string {
+	if value == "~" { if home, err := os.UserHomeDir(); err == nil { return home } }
+	if strings.HasPrefix(value, "~"+string(filepath.Separator)) {
+		if home, err := os.UserHomeDir(); err == nil { return filepath.Join(home, strings.TrimPrefix(value, "~"+string(filepath.Separator))) }
+	}
+	return value
 }
