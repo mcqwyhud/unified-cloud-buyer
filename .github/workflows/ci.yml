@@ -1,9 +1,19 @@
 name: CI
 
 on:
-  push:
-    branches: [main, architecture/tool-protocol-v1]
   pull_request:
+    paths:
+      - '**.go'
+      - '**/*.go'
+      - 'go.mod'
+      - 'go.sum'
+      - 'VERSION'
+      - 'ust.example.yaml'
+      - 'config/**'
+      - 'install.sh'
+      - 'install.ps1'
+      - 'Makefile'
+      - '.github/workflows/**'
 
 permissions:
   contents: read
@@ -28,65 +38,3 @@ jobs:
         run: go run ./cmd/ust --config ust.example.yaml providers validate
       - name: Static analysis
         run: go vet ./...
-
-  build:
-    name: Build ${{ matrix.goos }} / ${{ matrix.goarch }}
-    needs: test
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - goos: linux
-            goarch: amd64
-            archive: tar.gz
-          - goos: linux
-            goarch: arm64
-            archive: tar.gz
-          - goos: darwin
-            goarch: amd64
-            archive: tar.gz
-          - goos: darwin
-            goarch: arm64
-            archive: tar.gz
-          - goos: windows
-            goarch: amd64
-            archive: zip
-          - goos: windows
-            goarch: arm64
-            archive: zip
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
-        with:
-          go-version: "1.23.x"
-          cache: true
-      - name: Build package
-        env:
-          GOOS: ${{ matrix.goos }}
-          GOARCH: ${{ matrix.goarch }}
-          VERSION: ${{ github.sha }}
-          ARCHIVE: ${{ matrix.archive }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p dist/package/config
-          if [ "$GOOS" = "windows" ]; then
-            CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X main.buildVersion=$VERSION" -o dist/package/ust.exe ./cmd/ust
-          else
-            CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X main.buildVersion=$VERSION" -o dist/package/ust ./cmd/ust
-          fi
-          cp -R config/. dist/package/config/
-          cp README.md LICENSE dist/package/
-          cd dist/package
-          if [ "$ARCHIVE" = "zip" ]; then
-            zip -qr "../unified-service-tool_${GOOS}_${GOARCH}.zip" .
-          else
-            tar -czf "../unified-service-tool_${GOOS}_${GOARCH}.tar.gz" .
-          fi
-      - uses: actions/upload-artifact@v4
-        with:
-          name: build-${{ matrix.goos }}-${{ matrix.goarch }}
-          path: dist/unified-service-tool_${{ matrix.goos }}_${{ matrix.goarch }}.*
-          if-no-files-found: error
-          retention-days: 14
