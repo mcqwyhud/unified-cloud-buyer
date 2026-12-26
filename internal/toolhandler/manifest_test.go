@@ -24,7 +24,7 @@ func TestManifest(t *testing.T) {
 		if tool.ID == "" || manifestIDs[tool.ID] || tool.InputSchema["type"] != "object" {
 			t.Fatalf("invalid or duplicate tool: %s", tool.ID)
 		}
-		if tool.Effect != "read" && tool.Effect != "write" && tool.Effect != "destructive" {
+		if tool.Effect != "read" && tool.Effect != "write" && tool.Effect != "destructive" && tool.Effect != "admin" {
 			t.Fatalf("invalid effect: %s", tool.ID)
 		}
 		manifestIDs[tool.ID] = true
