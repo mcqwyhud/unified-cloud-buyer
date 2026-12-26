@@ -59,7 +59,7 @@ try {
 
     Write-Host "Installed ust to $InstallDir"
     Write-Host "Configuration file: $runtimeConfig"
-    Write-Host "Run commands from $InstallDir, or pass --config with an explicit path."
+    Write-Host "Run from $InstallDir with .\\ust.exe <command>, or pass --config with an explicit path."
 }
 finally {
     Remove-Item $temp -Recurse -Force -ErrorAction SilentlyContinue
