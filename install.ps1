@@ -47,16 +47,12 @@ try {
 
     $runtimeConfig = Join-Path $InstallDir "ust.yaml"
     if (!(Test-Path -LiteralPath $runtimeConfig -PathType Leaf)) {
-        $packagedConfig = Join-Path $temp "ust.yaml"
-        if (Test-Path -LiteralPath $packagedConfig -PathType Leaf) {
-            Copy-Item -LiteralPath $packagedConfig -Destination $runtimeConfig
-        } else {
-            @"
-schema_version: 1
-paths:
-  provider_config_dir: config
-  database: state/ust.db
-"@ | Set-Content -LiteralPath $runtimeConfig -Encoding UTF8
+        Push-Location $InstallDir
+        try {
+            & (Join-Path $InstallDir "ust.exe") init
+            if ($LASTEXITCODE -ne 0) { throw "UST configuration initialization failed." }
+        } finally {
+            Pop-Location
         }
     }
 
