@@ -15,7 +15,7 @@ install:
 	install -m 0755 .ust-install "$(DESTDIR)$(INSTALL_DIR)/$(BINARY)"
 	rm -f .ust-install
 	if [ -z "$(DESTDIR)" ] && [ "$(abspath $(INSTALL_DIR))" = "$(CURDIR)" ]; then :; else mkdir -p "$(DESTDIR)$(INSTALL_DIR)/config" && cp -Rn config/. "$(DESTDIR)$(INSTALL_DIR)/config/"; fi
-	if [ ! -f "$(DESTDIR)$(INSTALL_DIR)/ust.yaml" ]; then cd "$(DESTDIR)$(INSTALL_DIR)" && ./ust init; fi
+	if [ ! -f "$(DESTDIR)$(INSTALL_DIR)/ust.yaml" ]; then if [ -n "$(DESTDIR)" ]; then cp ust.example.yaml "$(DESTDIR)$(INSTALL_DIR)/ust.yaml"; else cd "$(DESTDIR)$(INSTALL_DIR)" && ./ust init; fi; fi
 
 uninstall:
 	rm -f "$(DESTDIR)$(INSTALL_DIR)/$(BINARY)"
