@@ -82,6 +82,7 @@ type Credential struct {
 type CredentialsFile struct {
 	SchemaVersion string `yaml:"schema_version"`
 	Providers map[string]map[string]Credential `yaml:"providers"`
+	APIOverrides map[string]string `yaml:"api_overrides,omitempty"`
 }
 
 type ResponseCondition struct { Path string `yaml:"path"`; Equals string `yaml:"equals"` }

@@ -80,6 +80,28 @@ func TestInitAndConfigSet(t *testing.T) {
 	if result.Paths["provider_config_dir"] != filepath.Join(dir, "runtime-config") { t.Fatalf("unexpected resolved provider directory: %+v", result.Paths) }
 }
 
+func TestProvidersConfigureWritesCredentialsWithoutEchoingSecret(t *testing.T) {
+	dir := t.TempDir()
+	configDir := filepath.Join(dir, "config")
+	providerDir := filepath.Join(configDir, "providers", "vultr")
+	if err := os.MkdirAll(providerDir, 0700); err != nil { t.Fatal(err) }
+	provider := "schema_version: \"1\"\nprovider:\n  id: vultr\n  name: Vultr\napi:\n  base_url: https://api.vultr.com/v2\n  allowed_hosts: [api.vultr.com]\n  timeout: 30s\nauth_profiles:\n  main:\n    type: bearer\n    credential_ref: main\n"
+	if err := os.WriteFile(filepath.Join(providerDir, "provider.yaml"), []byte(provider), 0600); err != nil { t.Fatal(err) }
+	configPath := filepath.Join(dir, "ust.yaml")
+	config := "schema_version: 1\npaths:\n  provider_config_dir: " + configDir + "\n  database: state.db\n"
+	if err := os.WriteFile(configPath, []byte(config), 0600); err != nil { t.Fatal(err) }
+	secret := "local-test-secret"
+	var stdout, stderr bytes.Buffer
+	err := Run(context.Background(), []string{"--config", configPath, "providers", "configure", "vultr", "main", "-"},
+		strings.NewReader("{\"token\":\"" + secret + "\"}"), &stdout, &stderr)
+	if err != nil { t.Fatal(err) }
+	if strings.Contains(stdout.String(), secret) { t.Fatal("CLI echoed credential value") }
+	if !strings.Contains(stdout.String(), "saved_fields") { t.Fatalf("unexpected response: %s", stdout.String()) }
+	contents, err := os.ReadFile(filepath.Join(configDir, "credentials.yaml"))
+	if err != nil { t.Fatal(err) }
+	if !strings.Contains(string(contents), secret) { t.Fatal("credential was not saved") }
+}
+
 func TestConfigFlagCanFollowCommand(t *testing.T) {
 	dir := t.TempDir()
 	configPath := filepath.Join(dir, "ust.yaml")
