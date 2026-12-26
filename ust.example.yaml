@@ -1,0 +1,5 @@
+schema_version: 1
+paths:
+  # Relative paths are resolved from this file's directory.
+  provider_config_dir: config
+  database: ~/.local/state/ust/state.db
