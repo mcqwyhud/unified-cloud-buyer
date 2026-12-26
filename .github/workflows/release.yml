@@ -64,7 +64,6 @@ jobs:
           fi
           cp -R config/. dist/package/config/
           cp README.md LICENSE dist/package/
-          cp ust.example.yaml dist/package/ust.yaml
           cd dist/package
           if [ "$ARCHIVE" = "zip" ]; then
             zip -qr "../unified-service-tool_${GOOS}_${GOARCH}.zip" .
