@@ -2,8 +2,8 @@
 set -eu
 
 REPO="mcqwyhud/unified-service-tool"
-# By default install into the directory from which this installer is run.
-INSTALL_DIR=${INSTALL_DIR:-"$PWD"}
+# Run from /opt to install into /opt/ust. INSTALL_DIR overrides this default.
+INSTALL_DIR=${INSTALL_DIR:-"$PWD/ust"}
 VERSION=${VERSION:-}
 
 OS=$(uname -s | tr '[:upper:]' '[:lower:]')
@@ -32,4 +32,5 @@ if [ ! -f "$INSTALL_DIR/ust.yaml" ]; then
 fi
 printf 'Installed ust to %s/ust\n' "$INSTALL_DIR"
 printf 'Configuration file: %s/ust.yaml\n' "$INSTALL_DIR"
-printf 'Run from %s with ./ust <command>, or pass --config with an explicit path.\n' "$INSTALL_DIR"
+printf 'SQLite database default: %s/data/state.db\n' "$INSTALL_DIR"
+printf 'Run %s/ust <command>, or pass --config with an explicit path.\n' "$INSTALL_DIR"
