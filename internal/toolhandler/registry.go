@@ -9,6 +9,7 @@ const (
 	ToolResourceRenewGet = "resource.renew.get"
 	ToolResourceReleaseGet = "resource.release.get"
 	ToolProviderCall = "provider.call"
+	ToolProviderSchema = "provider.schema"
 	ToolProviderExecute = "provider.execute"
 	ToolResourceGet = "resource.get"
 	ToolResourceRenew = "resource.renew"
