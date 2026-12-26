@@ -83,7 +83,7 @@ ust tool provider.call provider-list.json
 
 ### 运行配置
 
-UST 使用安装目录/命令当前工作目录中的 `ust.yaml` 作为唯一运行配置文件；安装脚本默认将程序安装到执行安装命令时所在的目录。切换到安装目录运行命令即可自动读取 `ust.yaml`，也可使用 `--config <path>` 指定其他配置文件。相对路径以配置文件所在目录为基准。
+UST 使用安装目录/命令当前工作目录中的 `ust.yaml` 作为唯一运行配置文件；安装脚本默认将程序安装到执行安装命令时所在的目录。切换到安装目录后，Linux/macOS 使用 `./ust <command>`，Windows 使用 `.\\ust.exe <command>`；也可将安装目录加入 PATH 后直接使用 `ust`。程序自动读取该目录中的 `ust.yaml`，也可使用 `--config <path>` 指定其他配置文件。相对路径以配置文件所在目录为基准。
 
 ```sh
 ust init                         # 初始化 ust.yaml 和 config/ 目录
