@@ -24,9 +24,12 @@
 约束：
 - Manifest 中的工具集合必须与 Handler 实际注册集合自动一致，测试不能只验证 JSON 自身格式。
 - provider.call 只能调用 effect=read 的供应商工作流。
+- provider.schema 是只读元数据工具，返回指定供应商工作流的 input_schema；不访问供应商 API、不返回凭证。缺少 Schema 的旧工作流返回 schema_available=false 和 input_schema=null。
+- provider.call 可调用 effect=read 的 discover 工作流以刷新目录；它不创建采购订单。purchase 仍是独立业务入口，resource_get 仍使用 resource.get 专用工具。
 - provider.execute 只能调用 effect=write 的供应商工作流；必须拒绝 read、destructive 及专用业务操作（purchase、renew、renew_batch、release、resource_get）。不能仅依赖 Manifest effect。
 - destructive 操作只能经专用生命周期业务入口，并执行资源身份和状态校验。
 - 供应商配置不存在的工作流不得出现在运行时可执行能力中。Manifest 描述 UST 的稳定工具入口，不承诺某供应商具备某项能力。
+- 工作流可声明 input_schema。UST 在 provider.call 发起外部请求前执行该 Schema 校验；Schema 仅支持文档定义的受限 JSON Schema 子集。外部适配器可以据此生成自身输入界面，但不能替代 UST 的最终校验。
 
 ## 3. 调用边界
 
