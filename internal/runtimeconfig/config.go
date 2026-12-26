@@ -90,7 +90,7 @@ func Write(filename string, cfg Config) error {
 	if _, err := tmp.Write(data); err != nil { tmp.Close(); return err }
 	if err := tmp.Sync(); err != nil { tmp.Close(); return err }
 	if err := tmp.Close(); err != nil { return err }
-	return os.Rename(tmpName, filename)
+	return replaceFile(tmpName, filename)
 }
 
 func defaultDatabasePath() string {
