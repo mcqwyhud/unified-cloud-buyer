@@ -190,11 +190,62 @@ func runDoctor(configPath string, args []string, stdout io.Writer) error {
 	return nil
 }
 
-type providerSummary struct { ID string `json:"id"`; Name string `json:"name"`; Operations []string `json:"operations"` }
+type providerField struct {
+    Name string `json:"name"`
+    Configured bool `json:"configured"`
+}
+type providerProfile struct {
+    Name string `json:"name"`
+    Fields []providerField `json:"fields"`
+}
+type providerSummary struct {
+    ID string `json:"id"`
+    Name string `json:"name"`
+    Operations []string `json:"operations"`
+    ConfigStatus string `json:"config_status"`
+    MissingCount int `json:"missing_count"`
+    AuthProfiles []providerProfile `json:"auth_profiles"`
+    Verification string `json:"verification"`
+}
+
+// Report local presence only; never include credential values or contact providers.
 func configsSummary(configs []providerconfig.Config) []providerSummary {
-	out := make([]providerSummary,0,len(configs))
-	for _, cfg := range configs { operations := make([]string,0,len(cfg.Operations)); for name := range cfg.Operations { operations = append(operations,name) }; sort.Strings(operations); out = append(out,providerSummary{ID:cfg.Provider.ID,Name:cfg.Provider.Name,Operations:operations}) }
-	return out
+    out := make([]providerSummary, 0, len(configs))
+    for _, cfg := range configs {
+        operations := make([]string, 0, len(cfg.Operations))
+        for name := range cfg.Operations { operations = append(operations, name) }
+        sort.Strings(operations)
+        profiles := make([]providerProfile, 0, len(cfg.AuthProfiles))
+        missing, present := 0, 0
+        for name, auth := range cfg.AuthProfiles {
+            fields := []providerField{}
+            add := func(key, value string) {
+                configured := strings.TrimSpace(value) != ""
+                fields = append(fields, providerField{Name:key, Configured:configured})
+                if configured { present++ } else { missing++ }
+            }
+            switch auth.Type {
+            case "bearer": add("token", auth.Token)
+            case "api_key": add("api_key", auth.APIKey)
+            case "basic": add("username", auth.Username); add("password", auth.Password)
+            case "alibaba_rpc": add("access_key_id", auth.AccessKeyID); add("access_key_secret", auth.AccessKeySecret)
+            case "headers":
+                // Header names are supplied by the provider configuration.
+                // A nonempty map with nonempty values is required.
+                if len(auth.Headers)==0 { add("headers", "") } else {
+                    valid := true
+                    for _, value := range auth.Headers { if strings.TrimSpace(value)=="" { valid=false } }
+                    if valid { add("headers", "configured") } else { add("headers", "") }
+                }
+            }
+            profiles = append(profiles, providerProfile{Name:name, Fields:fields})
+        }
+        sort.Slice(profiles,func(i,j int) bool { return profiles[i].Name < profiles[j].Name })
+        status := "configured"
+        if missing > 0 { if present == 0 { status = "not_configured" } else { status = "partial" } }
+        out = append(out,providerSummary{ID:cfg.Provider.ID, Name:cfg.Provider.Name, Operations:operations, ConfigStatus:status, MissingCount:missing, AuthProfiles:profiles, Verification:"not_checked"})
+    }
+    return out
 }
 
 func newHandler(configPath string) (*toolhandler.Handler,func(),error) {
