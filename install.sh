@@ -21,7 +21,9 @@ else echo "curl or wget is required." >&2; exit 1; fi
 
 tar -xzf "$TMP/package.tar.gz" -C "$TMP"
 if [ ! -f "$TMP/ust" ] || [ ! -d "$TMP/config" ]; then echo "Downloaded package is missing ust or config/." >&2; exit 1; fi
-mkdir -p "$INSTALL_DIR" "$INSTALL_DIR/config"
+mkdir -p "$INSTALL_DIR"
+INSTALL_DIR=$(cd "$INSTALL_DIR" && pwd)
+mkdir -p "$INSTALL_DIR/config"
 install -m 0755 "$TMP/ust" "$INSTALL_DIR/ust"
 # Preserve existing provider definitions, credentials and runtime configuration.
 cp -Rn "$TMP/config/." "$INSTALL_DIR/config/"
