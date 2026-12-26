@@ -72,7 +72,7 @@ func Run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 		configs, err := providerconfig.LoadDirectory(paths.ProviderConfigDir); if err != nil { return err }
 		if commandArgs[1] == "validate" {
 			if _, err := catalog.LoadRegistry(filepath.Join(paths.ProviderConfigDir, "capabilities")); err != nil { return fmt.Errorf("validate capability schemas: %w", err) }
-			_, err = fmt.Fprintf(stdout, "validated %d provider configuration(s)\\n", len(configs)); return err
+			_, err = fmt.Fprintf(stdout, "validated %d provider configuration(s)\n", len(configs)); return err
 		}
 		return writeJSON(stdout, configsSummary(configs))
 	case "capabilities":
