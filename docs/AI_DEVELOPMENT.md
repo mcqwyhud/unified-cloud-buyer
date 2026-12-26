@@ -18,6 +18,8 @@
 
 ## 供应商配置规则
 
+AI 生成或更新供应商配置前，必须阅读 `docs/AI_PROVIDER_BUILDER.md` 和 `docs/PROVIDER_FORMAT.md`；凡工作流需要调用方参数，必须在 workflow YAML 中声明 `input_schema`，不得只生成请求模板。
+
 必须依据官方 API 文档或用户提供资料；区分事实、推断和未知。配置先通过 Schema、映射、模拟请求测试和审核，再用于真实调用。不得根据营销页面猜私有 API，不得将 AI 草稿直接用于真实采购。
 
 ## 安全要求
