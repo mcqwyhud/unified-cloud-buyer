@@ -4,6 +4,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+$InstallDir = [System.IO.Path]::GetFullPath($InstallDir)
 $architecture = [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString()
 switch ($architecture) {
     "Arm64" { $arch = "arm64" }
