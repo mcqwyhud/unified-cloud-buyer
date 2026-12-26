@@ -21,7 +21,7 @@ jobs:
       - name: Run tests
         run: go test ./...
       - name: Validate provider configurations
-        run: go run ./cmd/ust providers validate
+        run: go run ./cmd/ust --config ust.example.yaml providers validate
       - name: Static analysis
         run: go vet ./...
 
@@ -74,6 +74,7 @@ jobs:
           fi
           cp -R config/. dist/package/config/
           cp README.md LICENSE dist/package/
+          cp ust.example.yaml dist/package/ust.yaml
           cd dist/package
           if [ "$ARCHIVE" = "zip" ]; then
             zip -qr "../unified-service-tool_${GOOS}_${GOARCH}.zip" .
