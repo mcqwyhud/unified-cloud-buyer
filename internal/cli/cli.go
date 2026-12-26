@@ -218,7 +218,9 @@ type providerProfile struct {
 type providerSummary struct {
     ID string `json:"id"`
     Name string `json:"name"`
+    DefaultAPIBaseURL string `json:"default_api_base_url"`
     APIBaseURL string `json:"api_base_url"`
+    APIBaseURLOverridden bool `json:"api_base_url_overridden"`
     Operations []string `json:"operations"`
     ConfigStatus string `json:"config_status"`
     MissingCount int `json:"missing_count"`
@@ -261,7 +263,9 @@ func configsSummary(configs []providerconfig.Config) []providerSummary {
         sort.Slice(profiles,func(i,j int) bool { return profiles[i].Name < profiles[j].Name })
         status := "configured"
         if missing > 0 { if present == 0 { status = "not_configured" } else { status = "partial" } }
-        out = append(out,providerSummary{ID:cfg.Provider.ID, Name:cfg.Provider.Name, APIBaseURL:cfg.API.BaseURL, Operations:operations, ConfigStatus:status, MissingCount:missing, AuthProfiles:profiles, Verification:"not_checked"})
+        defaultURL := cfg.API.DefaultBaseURL
+        if defaultURL == "" { defaultURL = cfg.API.BaseURL }
+        out = append(out,providerSummary{ID:cfg.Provider.ID, Name:cfg.Provider.Name, DefaultAPIBaseURL:defaultURL, APIBaseURL:cfg.API.BaseURL, APIBaseURLOverridden:cfg.API.BaseURL != defaultURL, Operations:operations, ConfigStatus:status, MissingCount:missing, AuthProfiles:profiles, Verification:"not_checked"})
     }
     return out
 }
