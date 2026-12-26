@@ -1,3 +1,18 @@
+input_schema:
+  type: object
+  title: Discover 参数
+  properties:
+    requirements:
+      type: object
+      properties:
+        region:
+          type: string
+          title: 地域 ID
+          description: 阿里云地域标识，例如 cn-hangzhou。
+      required: [region]
+      additionalProperties: false
+  required: [requirements]
+  additionalProperties: false
 effect: read
 method: GET
 path: /
