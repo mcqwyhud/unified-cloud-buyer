@@ -51,12 +51,28 @@ func Run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 	case "doctor":
 		return runDoctor(configPath, commandArgs[1:], stdout)
 	case "providers":
-		if len(commandArgs) < 2 || (commandArgs[1] != "list" && commandArgs[1] != "validate") { return errors.New("usage: ust providers list|validate") }
+		if len(commandArgs) < 2 { return errors.New("usage: ust providers list|validate|configure <provider-id> <profile> -") }
 		paths, err := resolvePaths(configPath); if err != nil { return err }
+		if commandArgs[1] == "configure" {
+			if len(commandArgs) != 5 || commandArgs[4] != "-" {
+				return errors.New("usage: ust providers configure <provider-id> <profile> -")
+			}
+			input, err := readInput(stdin, "-"); if err != nil { return errors.New("credential input is invalid") }
+			var values map[string]any
+			if err := json.Unmarshal(input, &values); err != nil || values == nil {
+				return errors.New("credential input must be a JSON object")
+			}
+			saved, err := providerconfig.SaveCredentials(paths.ProviderConfigDir, commandArgs[2], commandArgs[3], values)
+			if err != nil { return err }
+			return writeJSON(stdout, map[string]any{"provider_id":commandArgs[2], "profile":commandArgs[3], "saved_fields":saved, "config_status":"saved"})
+		}
+		if commandArgs[1] != "list" && commandArgs[1] != "validate" { return errors.New("usage: ust providers list|validate|configure <provider-id> <profile> -") }
+		if commandArgs[1] == "validate" && len(commandArgs) != 2 { return errors.New("usage: ust providers validate") }
+		if commandArgs[1] == "list" && len(commandArgs) != 2 { return errors.New("usage: ust providers list") }
 		configs, err := providerconfig.LoadDirectory(paths.ProviderConfigDir); if err != nil { return err }
 		if commandArgs[1] == "validate" {
 			if _, err := catalog.LoadRegistry(filepath.Join(paths.ProviderConfigDir, "capabilities")); err != nil { return fmt.Errorf("validate capability schemas: %w", err) }
-			_, err = fmt.Fprintf(stdout, "validated %d provider configuration(s)\n", len(configs)); return err
+			_, err = fmt.Fprintf(stdout, "validated %d provider configuration(s)\\n", len(configs)); return err
 		}
 		return writeJSON(stdout, configsSummary(configs))
 	case "capabilities":
@@ -196,6 +212,7 @@ type providerField struct {
 }
 type providerProfile struct {
     Name string `json:"name"`
+    AuthType string `json:"auth_type"`
     Fields []providerField `json:"fields"`
 }
 type providerSummary struct {
@@ -238,7 +255,7 @@ func configsSummary(configs []providerconfig.Config) []providerSummary {
                     if valid { add("headers", "configured") } else { add("headers", "") }
                 }
             }
-            profiles = append(profiles, providerProfile{Name:name, Fields:fields})
+            profiles = append(profiles, providerProfile{Name:name, AuthType:auth.Type, Fields:fields})
         }
         sort.Slice(profiles,func(i,j int) bool { return profiles[i].Name < profiles[j].Name })
         status := "configured"
@@ -283,7 +300,7 @@ func printUsage(w io.Writer) {
 	fmt.Fprintln(w,"  ust [--config <path>] info [--json]")
 	fmt.Fprintln(w,"  ust [--config <path>] doctor [--json]")
 	fmt.Fprintln(w,"  ust [--config <path>] tools list")
-	fmt.Fprintln(w,"  ust [--config <path>] providers list|validate")
+	fmt.Fprintln(w,"  ust [--config <path>] providers list|validate|configure <provider-id> <profile> -")
 	fmt.Fprintln(w,"  ust [--config <path>] capabilities list")
 	fmt.Fprintln(w,"  ust [--config <path>] purchase <request.json|->")
 	fmt.Fprintln(w,"  ust [--config <path>] renew <request.json|->")
