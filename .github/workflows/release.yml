@@ -4,15 +4,24 @@ on:
   push:
     branches:
       - main
-    tags:
-      - "v*"
+    paths:
+      - '**.go'
+      - '**/*.go'
+      - 'go.mod'
+      - 'go.sum'
+      - 'VERSION'
+      - 'ust.example.yaml'
+      - 'config/**'
+      - 'install.sh'
+      - 'install.ps1'
+      - 'Makefile'
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: release-${{ github.sha }}
+  group: release-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -36,12 +45,6 @@ jobs:
           if [ -z "$VERSION" ]; then
             echo "VERSION file is empty." >&2
             exit 1
-          fi
-          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
-            if [ "$GITHUB_REF_NAME" != "v$VERSION" ]; then
-              echo "Tag $GITHUB_REF_NAME does not match VERSION ($VERSION)." >&2
-              exit 1
-            fi
           fi
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
       - name: Test and validate
@@ -141,7 +144,7 @@ jobs:
           set -euo pipefail
           cd dist
           sha256sum ust-v* > SHA256SUMS
-      - name: Create versioned release
+      - name: Create or update versioned release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -153,7 +156,6 @@ jobs:
           if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
             echo "Release $RELEASE_TAG exists; replacing its generated assets in place."
             gh release upload "$RELEASE_TAG" dist/* --clobber
-            # Remove obsolete asset names only after the replacement assets are uploaded.
             gh release view "$RELEASE_TAG" --json assets --jq '.assets[].name' | while IFS= read -r asset; do
               case "$asset" in
                 unified-cloud-buyer_*|unified-service-tool_*|SHA256SUMS.txt) gh release delete-asset "$RELEASE_TAG" "$asset" --yes ;;
