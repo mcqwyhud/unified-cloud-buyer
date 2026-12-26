@@ -9,6 +9,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strings"
 	"time"
 
@@ -183,7 +184,11 @@ func (r *Runtime) DoWithOptions(ctx context.Context, cfg providerconfig.Config, 
 		if !contains(op.DefinitiveFailureStatus, resp.StatusCode) { return Response{}, fmt.Errorf("%w: HTTP status %d", ErrResultUnknown, resp.StatusCode) }
 		return Response{}, fmt.Errorf("%w: HTTP status %d", ErrDefinitiveRejection, resp.StatusCode)
 	}
-	if op.Effect == "read" && (resp.StatusCode < 200 || resp.StatusCode > 299) { return Response{}, fmt.Errorf("provider returned HTTP status %d", resp.StatusCode) }
+	if op.Effect == "read" && (resp.StatusCode < 200 || resp.StatusCode > 299) {
+		detail := providerErrorDetail(data)
+		if detail != "" { return Response{}, fmt.Errorf("provider returned HTTP status %d: %s", resp.StatusCode, detail) }
+		return Response{}, fmt.Errorf("provider returned HTTP status %d", resp.StatusCode)
+	}
 
 	normalized, decodeErr := DecodeBody(op.ResponseFormat, data)
 	if decodeErr != nil {
@@ -205,6 +210,41 @@ func (r *Runtime) DoWithOptions(ctx context.Context, cfg providerconfig.Config, 
 		}
 	}
 	return Response{StatusCode: resp.StatusCode, Header: safeHeaders(resp.Header), Body: json.RawMessage(normalized)}, nil
+}
+
+var providerErrorSecretPattern = regexp.MustCompile("(?i)(Bearer\\s+|(?:token|api[_-]?key|secret|password|authorization)\\s*[:=]\\s*)[^\\s,;\"]+")
+
+// providerErrorDetail extracts only conventional JSON error-message fields.
+// It never returns the raw response body and redacts credential-like values.
+func providerErrorDetail(data []byte) string {
+	var payload map[string]any
+	if err := json.Unmarshal(data, &payload); err != nil { return "" }
+	for _, key := range []string{"message", "detail", "error_description", "error"} {
+		value, ok := payload[key]
+		if !ok { continue }
+		if nested, ok := value.(map[string]any); ok {
+			for _, nestedKey := range []string{"message", "detail", "description"} {
+				if text, ok := nested[nestedKey].(string); ok && strings.TrimSpace(text) != "" {
+					return sanitizeProviderErrorText(text)
+				}
+			}
+		}
+		if text, ok := value.(string); ok && strings.TrimSpace(text) != "" {
+			return sanitizeProviderErrorText(text)
+		}
+	}
+	return ""
+}
+
+func sanitizeProviderErrorText(value string) string {
+	value = providerErrorSecretPattern.ReplaceAllString(value, "$1[redacted]")
+	value = strings.Map(func(r rune) rune {
+		if r < 0x20 || r == 0x7f { return ' ' }
+		return r
+	}, value)
+	value = strings.Join(strings.Fields(value), " ")
+	if len(value) > 512 { value = value[:512] }
+	return value
 }
 
 func validAuthHeader(name string) bool {

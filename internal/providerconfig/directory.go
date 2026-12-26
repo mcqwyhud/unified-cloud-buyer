@@ -33,6 +33,7 @@ func LoadDirectory(configDir string) ([]Config, error) {
         if err != nil { return nil, fmt.Errorf("load provider %s: %w", entry.Name(), err) }
         if cfg.Provider.ID != entry.Name() && cfg.Provider.Name != entry.Name() { return nil, fmt.Errorf("provider directory %q must match provider.id %q or provider.name %q", entry.Name(), cfg.Provider.ID, cfg.Provider.Name) }
         cfg.ProviderDir = providerDir
+        cfg.API.DefaultBaseURL = cfg.API.BaseURL
         if override := credentials.APIOverrides[cfg.Provider.ID]; strings.TrimSpace(override) != "" {
             cfg.API.BaseURL = override
         }

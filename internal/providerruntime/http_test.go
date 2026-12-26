@@ -95,3 +95,19 @@ func TestRuntimeRejectsReadRequestBody(t *testing.T) {
 	_, err := New(nil).Do(context.Background(), testConfig(server.URL), "discover", map[string]string{"filter":"x"})
 	if err == nil { t.Fatal("expected read request body rejection") }
 }
+
+func TestRuntimeIncludesSanitizedProviderErrorMessage(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusUnauthorized)
+		_, _ = w.Write([]byte(`{"message":"invalid token=must-not-leak","error":"API key rejected"}`))
+	}))
+	defer server.Close()
+	_, err := New(nil).Do(context.Background(), testConfig(server.URL), "discover", nil)
+	if err == nil { t.Fatal("expected unauthorized provider response") }
+	if !strings.Contains(err.Error(), "HTTP status 401") { t.Fatalf("status missing from error: %v", err) }
+	if !strings.Contains(err.Error(), "invalid token=[redacted]") || strings.Contains(err.Error(), "must-not-leak") {
+		t.Fatalf("provider error detail was not safely redacted or preserved: %v", err)
+	}
+}
+

@@ -133,7 +133,7 @@ config/
 
 首次使用请复制 config/credentials.example.yaml 为 config/credentials.yaml，填写供应商密钥，并将文件权限设为仅当前用户可读写（Linux/macOS 可执行 chmod 600 config/credentials.yaml）。凭证文件为便于人工编辑的明文 YAML，已加入 .gitignore，不得提交到 Git。
 
-也可以通过 AI 客户端的 MCP 对话配置供应商：先调用 `ust_list_providers` 查看供应商 ID、认证类型和字段，再调用 `ust_configure_provider`。凭据由 MCP 客户端的 elicitation 输入表单直接收集，提交后写入本地 `credentials.yaml`；密钥不会作为普通工具参数传给模型，工具结果也不会回显密钥。该操作要求总控授予 `ust:admin` 权限。API 地址可作为可选的 `api_base_url` 一并配置，但必须使用 `provider.yaml` 中 `api.allowed_hosts` 已允许的主机名。
+也可以通过 AI 客户端的 MCP 对话配置供应商：先调用 `ust_list_providers` 查看供应商 ID、认证类型和字段，再调用 `ust_configure_provider`。普通配置流程只收集认证凭据；供应商官方 API 地址已预置在各自的 `provider.yaml` 中，用户无需填写。凭据由 MCP 客户端的 elicitation 输入表单直接收集，提交后写入本地 `credentials.yaml`；密钥不会作为普通工具参数传给模型，工具结果也不会回显密钥。该操作要求总控授予 `ust:admin` 权限。需要代理或私有兼容地址时，再使用 MCP 的高级 API 地址配置工具；该地址仍必须符合 `provider.yaml` 中 `api.allowed_hosts` 主机白名单。
 
 命令行也可通过标准输入配置，不要把密钥放在命令行参数或 shell 命令历史中：
 
