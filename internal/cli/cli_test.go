@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/mcqwyhud/unified-service-tool/internal/providerconfig"
 )
 
 func runCLI(t *testing.T, args ...string) (string, error) {
@@ -109,4 +111,22 @@ func TestConfigFlagCanFollowCommand(t *testing.T) {
 	output, err := runCLI(t, "info", "--config", configPath, "--json")
 	if err != nil { t.Fatal(err) }
 	if !strings.Contains(output, "ust.yaml") { t.Fatalf("config path missing from info: %s", output) }
+}
+
+func TestConfigsSummaryReportsDefaultAndEffectiveAPIEndpoint(t *testing.T) {
+    configs := []providerconfig.Config{{
+        Provider: providerconfig.Provider{ID: "vultr", Name: "Vultr"},
+        API: providerconfig.API{
+            DefaultBaseURL: "https://api.vultr.com/v2",
+            BaseURL: "https://api.vultr.com/custom",
+        },
+        AuthProfiles: map[string]providerconfig.Auth{},
+        Operations: map[string]providerconfig.Operation{"discover": {Effect: "read", Method: "GET", Path: "/os"}},
+    }}
+    summaries := configsSummary(configs)
+    if len(summaries) != 1 { t.Fatalf("expected one provider summary, got %d", len(summaries)) }
+    got := summaries[0]
+    if got.DefaultAPIBaseURL != "https://api.vultr.com/v2" { t.Fatalf("unexpected default API URL: %q", got.DefaultAPIBaseURL) }
+    if got.APIBaseURL != "https://api.vultr.com/custom" { t.Fatalf("unexpected effective API URL: %q", got.APIBaseURL) }
+    if !got.APIBaseURLOverridden { t.Fatal("expected API endpoint override to be reported") }
 }
