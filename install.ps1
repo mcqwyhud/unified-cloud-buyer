@@ -21,7 +21,15 @@ $temp = Join-Path ([System.IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString(
 New-Item -ItemType Directory -Path $temp | Out-Null
 try {
     $archive = Join-Path $temp $asset
-    Invoke-WebRequest -Uri $url -OutFile $archive
+    try {
+        Invoke-WebRequest -Uri $url -OutFile $archive
+    } catch {
+        # Compatibility with assets published by the original v1.0.0 release.
+        $legacyAsset = $asset.Replace("unified-service-tool_", "unified-cloud-buyer_")
+        if ($Version -eq "latest") { $legacyUrl = "https://github.com/$repo/releases/latest/download/$legacyAsset" }
+        else { $legacyUrl = "https://github.com/$repo/releases/download/$Version/$legacyAsset" }
+        Invoke-WebRequest -Uri $legacyUrl -OutFile $archive
+    }
     Expand-Archive -Path $archive -DestinationPath $temp -Force
     $binary = Join-Path $temp "ust.exe"
     $sourceConfig = Join-Path $temp "config"
