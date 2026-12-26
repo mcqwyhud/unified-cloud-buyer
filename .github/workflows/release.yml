@@ -138,8 +138,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if gh release view "$VERSION" >/dev/null 2>&1; then
-            echo "Release $VERSION already exists; refusing to overwrite it."
+          RELEASE_TAG="v$VERSION"
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            echo "Release $RELEASE_TAG already exists; refusing to overwrite it."
             exit 0
           fi
-          gh release create "$VERSION" dist/* --title "$VERSION" --generate-notes
+          gh release create "$RELEASE_TAG" dist/* --title "$RELEASE_TAG" --generate-notes
