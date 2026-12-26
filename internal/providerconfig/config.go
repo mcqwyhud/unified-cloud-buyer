@@ -51,6 +51,7 @@ type Provider struct {
 
 type API struct {
 	BaseURL string `yaml:"base_url"`
+	DefaultBaseURL string `yaml:"-"`
 	AllowedHosts []string `yaml:"allowed_hosts"`
 	Timeout Duration `yaml:"timeout"`
 }
