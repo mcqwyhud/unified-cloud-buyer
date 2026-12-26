@@ -8,27 +8,28 @@ $InstallDir = [System.IO.Path]::GetFullPath($InstallDir)
 $architecture = [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString()
 switch ($architecture) {
     "Arm64" { $arch = "arm64" }
-    "X64"   { $arch = "amd64" }
+    "X64"   { $arch = "x64" }
     default { throw "Unsupported Windows architecture: $architecture" }
 }
 
-$asset = "unified-service-tool_windows_$arch.zip"
 $repo = "mcqwyhud/unified-service-tool"
-if ($Version -eq "latest") { $url = "https://github.com/$repo/releases/latest/download/$asset" }
-else { $url = "https://github.com/$repo/releases/download/$Version/$asset" }
+if ($Version -eq "latest") {
+    $release = Invoke-RestMethod -UseBasicParsing -Uri "https://api.github.com/repos/$repo/releases/latest"
+} else {
+    $release = Invoke-RestMethod -UseBasicParsing -Uri "https://api.github.com/repos/$repo/releases/tags/$Version"
+}
+$asset = "ust-$($release.tag_name)-windows-$arch.zip"
+$package = $release.assets | Where-Object { $_.name -eq $asset } | Select-Object -First 1
+if (-not $package -or -not $package.browser_download_url) { throw "Release $($release.tag_name) is missing $asset." }
 
 $temp = Join-Path ([System.IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString())
 New-Item -ItemType Directory -Path $temp | Out-Null
 try {
     $archive = Join-Path $temp $asset
-    try {
-        Invoke-WebRequest -Uri $url -OutFile $archive
-    } catch {
-        # Compatibility with assets published by the original v1.0.0 release.
-        $legacyAsset = $asset.Replace("unified-service-tool_", "unified-cloud-buyer_")
-        if ($Version -eq "latest") { $legacyUrl = "https://github.com/$repo/releases/latest/download/$legacyAsset" }
-        else { $legacyUrl = "https://github.com/$repo/releases/download/$Version/$legacyAsset" }
-        Invoke-WebRequest -Uri $legacyUrl -OutFile $archive
+    Invoke-WebRequest -UseBasicParsing -Uri $package.browser_download_url -OutFile $archive
+    if ($package.digest -and $package.digest -match "^sha256:([0-9a-fA-F]{64})$") {
+        $expected = $Matches[1]
+        if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne $expected) { throw "UST package SHA-256 mismatch." }
     }
     Expand-Archive -Path $archive -DestinationPath $temp -Force
     $binary = Join-Path $temp "ust.exe"
