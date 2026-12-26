@@ -106,9 +106,14 @@ func defaultDatabasePath() string {
 }
 
 func expandHome(value string) string {
-	if value == "~" { if home, err := os.UserHomeDir(); err == nil { return home } }
-	if strings.HasPrefix(value, "~"+string(filepath.Separator)) {
-		if home, err := os.UserHomeDir(); err == nil { return filepath.Join(home, strings.TrimPrefix(value, "~"+string(filepath.Separator))) }
+	if value == "~" {
+		if home, err := os.UserHomeDir(); err == nil { return home }
+	}
+	if strings.HasPrefix(value, "~/") || strings.HasPrefix(value, "~\\") {
+		if home, err := os.UserHomeDir(); err == nil {
+			rest := strings.TrimLeft(value[2:], "/\\")
+			return filepath.Join(home, filepath.FromSlash(rest))
+		}
 	}
 	return value
 }
