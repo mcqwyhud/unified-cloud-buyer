@@ -15,11 +15,12 @@ Go SDK、CLI 和外部协议适配器共用同一 Application Service。Tool Han
 | `resource.release` | 破坏性写 | Release Request | 释放/删除已有资源 |
 | `resource.release.get` | 读 | `idempotency_key` | 查询释放状态 |
 | `provider.call` | 读 | `provider_id`, `operation`, `input` | 调用供应商配置的任意只读工作流 |
+| `provider.schema` | 读 | `provider_id`, `operation` | 查询指定工作流声明的输入 Schema，不访问供应商 API |
 | `provider.execute` | 写 | `provider_id`, `operation`, `input`, `idempotency_key` | 调用供应商配置的通用写工作流（受专用操作限制） |
 
 ## 通用只读工作流
 
-`provider.call` 用于执行供应商目录中任意名称的只读工作流，不需要为 `list`、`balance`、`status` 等操作增加 Go 工具分支。工作流必须在对应供应商的 `workflows/<operation>.yaml` 中声明，且 `effect` 必须为 `read`。`discover` 和 `resource_get` 保留专用业务工具，不能通过通用入口绕过其业务校验。批量续费同样是专用资源生命周期操作，不能通过 `provider.execute` 直接调用 `renew_batch` 工作流。
+`provider.call` 用于执行供应商目录中任意名称的只读工作流，不需要为 `list`、`balance`、`status` 等操作增加 Go 工具分支。工作流必须在对应供应商的 `workflows/<operation>.yaml` 中声明，且 `effect` 必须为 `read`。`discover` 是只读目录发现工作流，可通过 `provider.call` 执行，以支持调用方手动刷新商品/套餐目录；该入口只执行只读 HTTP 工作流，不会创建采购订单。采购流程内部仍由专用 `purchase` 业务工具执行发现、筛选和提交。`resource_get` 保留专用业务工具，不能通过通用入口绕过资源身份及生命周期校验。批量续费同样是专用资源生命周期操作，不能通过 `provider.execute` 直接调用 `renew_batch` 工作流。
 
 ```json
 {
@@ -30,6 +31,8 @@ Go SDK、CLI 和外部协议适配器共用同一 Application Service。Tool Han
 ```
 
 工作流中的请求映射和模板从 `input.*` 读取调用参数。响应按 YAML 中的映射规则返回；集合输出名称由 `response_collection_name` 决定，未设置时默认 `offers`。CLI 示例：`ust tool provider.call request.json`。
+
+`provider.schema` 读取工作流 YAML 中的 `input_schema`，返回统一的 `schema_version`、`schema_available` 和 `input_schema`。它不执行工作流，也不访问供应商 API。调用方可以通过 `ust tool provider.schema request.json` 获取参数定义，再使用原有 `provider.call` 提交参数。`input_schema` 缺省时返回 `schema_available: false`，保持旧供应商配置兼容。UST 在 `provider.call` 发起 HTTP 请求前校验已声明的 Schema。
 
 通用只读入口仅执行 `effect: read` 工作流。通用写入口 `provider.execute` 仅执行 `effect: write` 工作流，并使用独立持久化幂等记录；它必须拒绝 `effect: read`、`effect: destructive`，以及 `purchase`、`renew`、`renew_batch`、`release`、`resource_get` 等专用业务操作。采购、续费、批量续费、资源查询和释放继续使用专用工具，以保留资源校验、幂等记录和结果未知保护。供应商配置声明的 effect 必须由运行时读取并验证，不能由调用方输入覆盖。
 
@@ -79,6 +82,7 @@ ust tool resource.renew.batch renew-batch.json
 ust tool resource.release release.json
 ust tool resource.release.get release-status.json
 ust tool provider.call provider-list.json
+ust tool provider.schema provider-schema.json
 ```
 
 请求文件也可使用标准输入 `-`。CLI 不启动 HTTP 服务或后台任务。
