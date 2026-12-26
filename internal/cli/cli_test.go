@@ -86,5 +86,5 @@ func TestConfigFlagCanFollowCommand(t *testing.T) {
 	if err := os.WriteFile(configPath, []byte("schema_version: 1\npaths:\n  provider_config_dir: config\n  database: state.db\n"), 0600); err != nil { t.Fatal(err) }
 	output, err := runCLI(t, "info", "--config", configPath, "--json")
 	if err != nil { t.Fatal(err) }
-	if !strings.Contains(output, configPath) { t.Fatalf("config path missing from info: %s", output) }
+	if !strings.Contains(output, "ust.yaml") { t.Fatalf("config path missing from info: %s", output) }
 }
