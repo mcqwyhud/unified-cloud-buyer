@@ -14,7 +14,7 @@ install:
 	mkdir -p "$(DESTDIR)$(INSTALL_DIR)/config"
 	install -m 0755 "$(BINARY)" "$(DESTDIR)$(INSTALL_DIR)/$(BINARY)"
 	cp -Rn config/. "$(DESTDIR)$(INSTALL_DIR)/config/"
-	if [ ! -f "$(DESTDIR)$(INSTALL_DIR)/ust.yaml" ]; then cp ust.example.yaml "$(DESTDIR)$(INSTALL_DIR)/ust.yaml"; chmod 600 "$(DESTDIR)$(INSTALL_DIR)/ust.yaml"; fi
+	if [ ! -f "$(DESTDIR)$(INSTALL_DIR)/ust.yaml" ]; then cd "$(DESTDIR)$(INSTALL_DIR)" && ./ust init; fi
 	rm -f "$(BINARY)"
 
 uninstall:
